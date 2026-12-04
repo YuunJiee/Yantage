@@ -3,7 +3,7 @@ import logging
 from sqlalchemy.orm import Session
 
 from .base import ExchangeProvider
-from .common import sync_asset_balance
+from .common import sync_asset_balance, zero_missing_balances
 from ...constants import AssetCategory, Provider
 from ...repositories.connection_repo import ConnectionRepository
 from ...utils.icons import get_icon_for_ticker
@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 
 class BinanceProvider(ExchangeProvider):
-    def sync(self, db: Session) -> bool:
+    def _sync(self, db: Session) -> bool:
         logger.info("Starting Binance Sync...")
 
         connections = ConnectionRepository(db).list_active_by_provider(Provider.BINANCE.value)
@@ -40,7 +40,7 @@ class BinanceProvider(ExchangeProvider):
                 balance = exchange.fetch_balance()
                 assets_found = {
                     coin: amount
-                    for coin, amount in balance.get('total', {}).items()
+                    for coin, amount in balance['total'].items()
                     if amount > 0
                 }
 
@@ -71,6 +71,7 @@ class BinanceProvider(ExchangeProvider):
                         amount=amount,
                     )
 
+                zero_missing_balances(db, conn.id, assets_found)
                 success_count += 1
 
             except Exception as e:

@@ -50,13 +50,14 @@ def get_usdt_twd_rate(db: Session = None) -> float:
         try:
             setting = SettingRepository(db).get(_RATE_SETTING_KEY)
             if setting:
-                return float(setting.value)
-        except:
-            pass
-            
-    # Hard Fallback
-    logger.warning("Using hardcoded fallback rate for USDT/TWD")
-    return 32.0
+                _rate_cache["rate"] = float(setting.value)
+        except Exception as e:
+            logger.error(f"Failed to read exchange rate from DB: {e}")
+
+    # Cache failures too, or every asset valued would wait on its own request.
+    _rate_cache["timestamp"] = now
+    logger.warning(f"Using fallback USDT/TWD rate {_rate_cache['rate']}")
+    return _rate_cache["rate"]
 
 def fetch_rate_from_max() -> float:
     try:

@@ -3,7 +3,7 @@ import json
 ERC20_ABI = json.loads('[{"constant":true,"inputs":[{"name":"_owner","type":"address"}],"name":"balanceOf","outputs":[{"name":"balance","type":"uint256"}],"type":"function"},{"constant":true,"inputs":[],"name":"decimals","outputs":[{"name":"","type":"uint8"}],"type":"function"}]')
 
 NETWORKS = {
-    'Ethereum': 'https://rpc.ankr.com/eth',
+    'Ethereum': 'https://ethereum-rpc.publicnode.com',
     'Scroll':   'https://rpc.scroll.io',
     'BSC':      'https://bsc-dataseed.binance.org/',
     'Arbitrum': 'https://arb1.arbitrum.io/rpc',

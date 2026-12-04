@@ -6,8 +6,9 @@ import ccxt
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from sqlalchemy.orm import Session
 
-from ..constants import AssetCategory
+from ..constants import AssetCategory, Provider
 from ..repositories.asset_repo import AssetRepository
+from ..utils.tickers import to_yahoo_ticker
 
 logger = logging.getLogger(__name__)
 
@@ -15,8 +16,7 @@ _binance = ccxt.binance()
 
 
 def fetch_stock_price(ticker: str) -> float:
-    if ticker.isdigit() and len(ticker) == 4:
-        ticker = f"{ticker}.TW"
+    ticker = to_yahoo_ticker(ticker)
     for attempt in range(3):
         try:
             data = yf.Ticker(ticker)
@@ -32,7 +32,7 @@ def fetch_stock_price(ticker: str) -> float:
 
 
 def fetch_crypto_price(ticker: str) -> float:
-    symbol = ticker.replace("-USD", "")
+    symbol = ticker.upper().replace("-USD", "")
     if symbol == "BTCB": symbol = "BTC"
     elif symbol == "WETH": symbol = "ETH"
     if symbol in ("USDT", "USDC"): return 1.0
@@ -56,6 +56,9 @@ def update_prices(db: Session) -> None:
     stock_jobs:  list[tuple[int, str]] = []
 
     for asset in assets:
+        # MAX assets are priced in TWD by their own sync; prices here are USD.
+        if asset.source == Provider.MAX.value:
+            continue
         is_crypto = asset.category == AssetCategory.CRYPTO or (
             asset.sub_category and "Crypto" in asset.sub_category
         )

@@ -4,6 +4,7 @@ from datetime import datetime
 from sqlalchemy.orm import Session
 
 from .base import ExchangeProvider
+from .common import zero_missing_balances
 from ... import schemas
 from ...constants import AssetCategory, Provider
 from ...repositories.asset_repo import AssetRepository
@@ -17,7 +18,7 @@ BASE_URL = "https://max-api.maicoin.com"
 
 
 class MaxProvider(ExchangeProvider):
-    def sync(self, db: Session) -> bool:
+    def _sync(self, db: Session) -> bool:
         logger.info("Starting MAX Sync...")
 
         connections = ConnectionRepository(db).list_active_by_provider(Provider.MAX.value)
@@ -39,15 +40,16 @@ class MaxProvider(ExchangeProvider):
                 path = "/api/v3/wallet/spot/accounts"
                 headers, payload_data = sign_max_request(path, conn.api_key, conn.api_secret)
                 query_params = {k: v for k, v in payload_data.items() if k != 'path'}
-                resp = requests.get(f"{BASE_URL}{path}", headers=headers, params=query_params)
+                resp = requests.get(f"{BASE_URL}{path}", headers=headers, params=query_params, timeout=15)
 
                 if resp.status_code != 200:
                     logger.error(f"MAX API Error {resp.status_code}: {resp.text}")
                     continue
 
+                accounts = resp.json()
                 active_balances = {
                     acc.get('currency', '').upper(): float(acc.get('balance', 0))
-                    for acc in resp.json()
+                    for acc in accounts
                     if float(acc.get('balance', 0)) > 0
                 }
 
@@ -69,6 +71,7 @@ class MaxProvider(ExchangeProvider):
                         pr = requests.get(
                             f"{BASE_URL}/api/v3/tickers",
                             params=[('markets[]', m) for m in markets],
+                            timeout=15,
                         )
                         if pr.status_code == 200:
                             for t in pr.json():
@@ -115,6 +118,13 @@ class MaxProvider(ExchangeProvider):
                             new_asset.id,
                         )
 
+                # Coins locked in orders or staked are still owned: don't zero them.
+                held = {
+                    acc.get('currency', '').upper()
+                    for acc in accounts
+                    if any(float(acc.get(k) or 0) > 0 for k in ('balance', 'locked', 'staked'))
+                }
+                zero_missing_balances(db, conn.id, held)
                 success_count += 1
 
             except Exception as e:

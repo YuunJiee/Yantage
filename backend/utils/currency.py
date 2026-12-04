@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from ..constants import AssetCategory, Provider
+from .tickers import is_taiwan_ticker
 
 if TYPE_CHECKING:
     from ..models import Asset
@@ -13,9 +14,5 @@ def is_usd_denominated(asset: "Asset") -> bool:
     if asset.category == AssetCategory.CRYPTO:
         return True
     if asset.category == AssetCategory.STOCK and asset.ticker:
-        if asset.ticker.endswith(".TW") or (
-            asset.ticker.isdigit() and len(asset.ticker) == 4
-        ):
-            return False
-        return True
+        return not is_taiwan_ticker(asset.ticker)
     return False

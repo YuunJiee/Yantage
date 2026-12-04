@@ -40,3 +40,6 @@ backend/sql_app.db-wal
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Database backups (contain API keys)
+/backups/

@@ -36,7 +36,7 @@ BACKEND_PID=$!
 echo -e "${GREEN}🎨 Starting Frontend (Dev Mode)...${NC}"
 cd frontend
 # Using -- -p 3001 to ensure port is passed to Next.js
-npm run dev -- -p 3001 &
+npm run dev -- -H 127.0.0.1 -p 3001 &
 FRONTEND_PID=$!
 cd ..
 

@@ -36,7 +36,7 @@ def _fetch_erc20_balance(w3: Web3, contract_address: str, wallet_address: str, d
 class WalletProvider(ExchangeProvider):
     sync_interval_minutes = 10
 
-    def sync(self, db: Session) -> bool:
+    def _sync(self, db: Session) -> bool:
         logger.info("Starting Wallet Sync (Multi-Connection)...")
 
         connections = ConnectionRepository(db).list_active_by_provider(Provider.WALLET.value)
@@ -46,6 +46,7 @@ class WalletProvider(ExchangeProvider):
             return False
 
         repo = AssetRepository(db)
+        synced = False
         web3_instances: dict[str, Web3] = {}
 
         for conn in connections:
@@ -75,6 +76,7 @@ class WalletProvider(ExchangeProvider):
                 # A. Native token
                 try:
                     balance_wei = w3.eth.get_balance(checksum_address)
+                    synced = True
                     balance_fmt = float(balance_wei) / 1e18
                     native_ticker = "ETH" if network in ('Ethereum', 'Scroll', 'Arbitrum') else "BNB"
                     asset_name = f"{native_ticker} ({clean_conn_name})"
@@ -151,4 +153,4 @@ class WalletProvider(ExchangeProvider):
                         except Exception:
                             pass
 
-        return True
+        return synced

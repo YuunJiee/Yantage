@@ -28,6 +28,14 @@ def _validate_allocation_data(value: Optional[str]) -> Optional[str]:
         raise ValueError("allocation_data percentages must sum to 100")
     return value
 
+
+def _reject_null(value):
+    """Update fields may be omitted, but null in a required column breaks every later read."""
+    if value is None:
+        raise ValueError("must not be null")
+    return value
+
+
 # Transaction Schemas
 class TransactionBase(BaseModel):
     amount: float
@@ -45,6 +53,8 @@ class TransactionUpdate(BaseModel):
     date: Optional[datetime] = None
     is_transfer: Optional[bool] = None
     note: Optional[str] = None
+
+    _not_null = field_validator('amount', 'buy_price', 'date')(_reject_null)
 
 class Transaction(TransactionBase):
     id: int
@@ -91,6 +101,8 @@ class AssetUpdate(BaseModel):
     decimals: Optional[int] = None
     connection_id: Optional[int] = None
 
+    _not_null = field_validator('name', 'category')(_reject_null)
+
 # Crypto Connection Schema
 class CryptoConnection(BaseModel):
     id: int
@@ -133,6 +145,8 @@ class GoalUpdate(BaseModel):
     target_amount: Optional[float] = Field(default=None, gt=0)
     goal_type: Optional[GoalType] = None
     allocation_data: Optional[str] = None
+
+    _not_null = field_validator('name', 'target_amount', 'goal_type')(_reject_null)
 
     _check_allocation_data = field_validator('allocation_data')(_validate_allocation_data)
 
@@ -196,6 +210,8 @@ class BudgetCategoryUpdate(BaseModel):
     note: Optional[str] = None
     group_name: Optional[BudgetGroup] = None
 
+    _not_null = field_validator('name', 'budget_amount')(_reject_null)
+
 class IncomeItemBase(BaseModel):
     name: str
     amount: float = Field(ge=0)
@@ -206,6 +222,8 @@ class IncomeItemCreate(IncomeItemBase):
 class IncomeItemUpdate(BaseModel):
     name: Optional[str] = None
     amount: Optional[float] = Field(default=None, ge=0)
+
+    _not_null = field_validator('name', 'amount')(_reject_null)
 
 # IncomeItem/BudgetCategory response schemas deliberately do NOT inherit
 # their *Base — the Base's Field(ge=0)/enum constraints are write-time
@@ -281,6 +299,8 @@ class SubscriptionMemberCreate(SubscriptionMemberBase):
 class SubscriptionMemberUpdate(BaseModel):
     name: Optional[str] = None
 
+    _not_null = field_validator('name')(_reject_null)
+
 class SubscriptionMember(SubscriptionMemberBase):
     id: int
     subscription_id: int
@@ -347,6 +367,8 @@ class SubscriptionUpdate(BaseModel):
     total_shares: Optional[int] = Field(default=None, ge=1)
     my_shares: Optional[int] = Field(default=None, ge=1)
     collection_period_months: Optional[int] = None
+
+    _not_null = field_validator('name', 'total_cost', 'total_shares', 'my_shares', 'collection_period_months')(_reject_null)
 
     @model_validator(mode='after')
     def _check_shares(self):

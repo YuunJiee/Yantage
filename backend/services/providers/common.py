@@ -1,3 +1,4 @@
+from collections.abc import Container
 from datetime import datetime
 
 from sqlalchemy.orm import Session
@@ -52,3 +53,11 @@ def sync_asset_balance(
             schemas.TransactionCreate(amount=amount, buy_price=0, date=datetime.now(), is_transfer=False),
             asset.id,
         )
+
+
+def zero_missing_balances(db: Session, connection_id: int, held_tickers: Container[str]) -> None:
+    """Zero assets the exchange no longer reports. Call only after a complete, successful balance fetch."""
+    repo = AssetRepository(db)
+    for asset in repo.list_by_connection(connection_id):
+        if asset.ticker not in held_tickers:
+            repo.record_balance_diff(asset, 0)

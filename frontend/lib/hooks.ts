@@ -232,7 +232,7 @@ export function useCategoryVisibility() {
     }, [visibleCatsRaw]);
 
     const toggle = async (cat: string) => {
-        const next = { ...visibility, [cat]: !visibility[cat] };
+        const next = { ...visibility, [cat]: visibility[cat] === false };
         setVisibility(next);
         try {
             await updateSetting('visible_categories', JSON.stringify(next));

@@ -3,7 +3,7 @@ import logging
 from sqlalchemy.orm import Session
 
 from .base import ExchangeProvider
-from .common import sync_asset_balance
+from .common import sync_asset_balance, zero_missing_balances
 from ...constants import AssetCategory, Provider
 from ...repositories.connection_repo import ConnectionRepository
 from ...utils.hmac_signing import sign_pionex_request
@@ -15,7 +15,7 @@ BASE_URL = "https://api.pionex.com"
 
 
 class PionexProvider(ExchangeProvider):
-    def sync(self, db: Session) -> bool:
+    def _sync(self, db: Session) -> bool:
         logger.info("Starting Pionex Sync...")
 
         connections = ConnectionRepository(db).list_active_by_provider(Provider.PIONEX.value)
@@ -35,7 +35,7 @@ class PionexProvider(ExchangeProvider):
             try:
                 path = "/api/v1/account/balances"
                 headers, final_params = sign_pionex_request(conn.api_key, conn.api_secret, "GET", path)
-                resp = requests.get(f"{BASE_URL}{path}", headers=headers, params=final_params)
+                resp = requests.get(f"{BASE_URL}{path}", headers=headers, params=final_params, timeout=15)
 
                 if resp.status_code != 200:
                     logger.error(f"Pionex API Error {resp.status_code}: {resp.text}")
@@ -47,7 +47,7 @@ class PionexProvider(ExchangeProvider):
                     continue
 
                 assets_found: dict[str, float] = {}
-                for b in data.get('data', {}).get('balances', []):
+                for b in data['data']['balances']:
                     total = float(b.get('free', 0)) + float(b.get('frozen', 0))
                     if total > 0:
                         assets_found[b.get('coin')] = total
@@ -60,7 +60,7 @@ class PionexProvider(ExchangeProvider):
                 # Fetch market prices
                 market_prices: dict[str, float] = {}
                 try:
-                    t_resp = requests.get(f"{BASE_URL}/api/v1/market/tickers")
+                    t_resp = requests.get(f"{BASE_URL}/api/v1/market/tickers", timeout=15)
                     if t_resp.status_code == 200:
                         t_data = t_resp.json()
                         if t_data.get('result', False):
@@ -85,6 +85,7 @@ class PionexProvider(ExchangeProvider):
                         amount=amount,
                     )
 
+                zero_missing_balances(db, conn.id, assets_found)
                 success_count += 1
 
             except Exception as e:

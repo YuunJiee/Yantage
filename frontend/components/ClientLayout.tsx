@@ -2,7 +2,6 @@
 
 import { SWRConfig } from 'swr';
 import { PrivacyProvider } from '@/components/PrivacyProvider';
-import { ThemeProvider } from '@/components/ThemeProvider';
 import { TopBar } from '@/components/TopBar';
 import { ToastProvider } from '@/components/ui/toast';
 
@@ -14,11 +13,6 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
             dedupingInterval: 30000,
             errorRetryCount: 2,
         }}>
-            <ThemeProvider
-                attribute="class"
-                forcedTheme="light"
-                disableTransitionOnChange
-            >
                     <PrivacyProvider>
                         <ToastProvider>
                             <div className="min-h-screen bg-background text-foreground">
@@ -29,7 +23,6 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
                             </div>
                         </ToastProvider>
                     </PrivacyProvider>
-            </ThemeProvider>
         </SWRConfig>
     );
 }

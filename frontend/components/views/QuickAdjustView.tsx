@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn, toLocalIso } from "@/lib/utils";
 import { createTransaction } from '@/lib/api';
 import { useFormSubmit } from '@/lib/useFormSubmit';
 import { mutate } from 'swr';
@@ -21,11 +21,7 @@ export function QuickAdjustView({ asset, onClose, onBack }: QuickAdjustViewProps
     const [value, setValue] = useState('');
     const [price, setPrice] = useState(String(asset.current_price || ''));
 
-    const nowLocal = () => {
-        const now = new Date();
-        return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-    };
-    const [date, setDate] = useState(nowLocal);
+    const [date, setDate] = useState(() => toLocalIso());
 
     const currentBalance = asset.transactions?.reduce((acc, t) => acc + t.amount, 0) ?? 0;
     const needsPrice = asset.category === 'Stock' || asset.category === 'Crypto';
@@ -38,7 +34,7 @@ export function QuickAdjustView({ asset, onClose, onBack }: QuickAdjustViewProps
             await createTransaction(asset.id, {
                 amount: diff,
                 buy_price: parseFloat(price) || asset.current_price || 1,
-                date: new Date(date).toISOString(),
+                date,
             });
         }
         mutate(SWR_KEYS.dashboard);
@@ -146,7 +142,7 @@ export function QuickAdjustView({ asset, onClose, onBack }: QuickAdjustViewProps
                         ← 返回
                     </Button>
                 )}
-                <Button type="submit" disabled={loading || !value || isNaN(parsedValue)} className="ml-auto">
+                <Button type="submit" disabled={loading || !value || !date || isNaN(parsedValue)} className="ml-auto">
                     {loading ? '確認中…' : '確認'}
                 </Button>
             </div>

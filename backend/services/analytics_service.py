@@ -12,6 +12,7 @@ from ..repositories.goal_repo import GoalRepository
 from ..repositories.net_worth_history_repo import NetWorthHistoryRepository
 from ..utils.math import safe_float
 from ..utils.currency import is_usd_denominated
+from ..utils.tickers import is_taiwan_ticker, to_yahoo_ticker
 from ..utils.category_rules import is_negative_category
 from ..constants import AssetCategory, GoalType
 from ..services.exchange_rate_service import get_usdt_twd_rate
@@ -46,13 +47,15 @@ def fetch_yahoo_history(symbols, start_date: date) -> dict:
             progress=False,
         )['Close']
         history_map = {}
+        # Every calendar day, so weekends/holidays carry the last close.
+        days = pd.date_range(fetch_start, today)
         if isinstance(data, pd.DataFrame) and not data.empty:
             for col in data.columns:
-                series = data[col].ffill().bfill()
+                series = data[col].dropna().reindex(days, method="ffill").bfill()
                 history_map[col] = {d.strftime("%Y-%m-%d"): val for d, val in series.items()}
         elif isinstance(data, pd.Series) and not data.empty:
             symbol = symbols[0] if isinstance(symbols, list) else symbols
-            series = data.ffill().bfill()
+            series = data.dropna().reindex(days, method="ffill").bfill()
             history_map[symbol] = {d.strftime("%Y-%m-%d"): val for d, val in series.items()}
         return history_map
     except Exception as e:
@@ -65,8 +68,8 @@ def _yf_ticker_for_asset(asset) -> str | None:
     if asset.category not in (AssetCategory.STOCK, AssetCategory.CRYPTO) or not asset.ticker:
         return None
     t = asset.ticker
-    if t.isdigit() and len(t) == 4:
-        t = f"{t}.TW"
+    if asset.category == AssetCategory.STOCK:
+        t = to_yahoo_ticker(t)
     if ("Crypto" in (asset.sub_category or "") or asset.category == AssetCategory.CRYPTO) and "-" not in t:
         t = f"{t}-USD"
     return t
@@ -104,7 +107,7 @@ def get_net_worth_history(db: Session, range_str: str = "30d") -> list[dict]:
 
     price_history = fetch_yahoo_history(tickers, start_date) if tickers else {}
     usdtwd_history = fetch_yahoo_history("USDTWD=X", start_date).get("USDTWD=X", {})
-    current_usdtwd = 32.0
+    current_usdtwd = get_usdt_twd_rate(db)
 
     all_txns = []
     for asset in assets:
@@ -112,6 +115,9 @@ def get_net_worth_history(db: Session, range_str: str = "30d") -> list[dict]:
             t_date = txn.date.date() if isinstance(txn.date, datetime) else txn.date
             all_txns.append((t_date, asset.id, txn.amount))
     all_txns.sort(key=lambda x: x[0])
+    # Days before anything was recorded are unknown, not zero.
+    if all_txns:
+        start_date = min(today, max(start_date, all_txns[0][0]))
 
     balances: dict[int, float] = defaultdict(float)
     txn_idx = 0
@@ -149,7 +155,7 @@ def get_net_worth_history(db: Session, range_str: str = "30d") -> list[dict]:
                 if yf_price is not None and (math.isnan(yf_price) or math.isinf(yf_price)):
                     yf_price = None
                 if yf_price is not None:
-                    price = yf_price if t.endswith('.TW') else yf_price * rate
+                    price = yf_price if is_taiwan_ticker(t) else yf_price * rate
                 else:
                     fallback = asset.current_price
                     price = fallback * rate if is_usd_denominated(asset) else fallback
@@ -182,7 +188,9 @@ def compute_goal_forecast(db: Session) -> dict:
 
     avg_growth = 0.0
     if history_data and len(history_data) > 10:
-        avg_growth = (history_data[-1]['value'] - history_data[0]['value']) / 6.0
+        days = (date.fromisoformat(history_data[-1]['date']) - date.fromisoformat(history_data[0]['date'])).days
+        if days > 0:
+            avg_growth = (history_data[-1]['value'] - history_data[0]['value']) / (days / 30.4375)
 
     goals = GoalRepository(db).list_all()
     nw_goals = [g for g in goals if g.goal_type == GoalType.NET_WORTH]
@@ -196,7 +204,7 @@ def compute_goal_forecast(db: Session) -> dict:
         remaining = goal.target_amount - current_nw
         if remaining <= 0:
             prediction, months_to_go = "已達成", 0
-        elif avg_growth <= 0:
+        elif avg_growth <= 0 or remaining / avg_growth > 1200:  # over 100 years
             prediction, months_to_go = "成長趨勢不明", 999
         else:
             months_to_go = remaining / avg_growth

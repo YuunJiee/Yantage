@@ -40,6 +40,7 @@ docker compose up --build
 | `docker compose down` | 停止 |
 | `docker compose down -v` | 停止並**清除資料** ⚠️ |
 | `docker compose logs -f` | 即時查看 log |
+| `scripts/backup.sh` | 完整備份資料庫到 `backups/`（含 API key，請妥善保管） |
 
 ---
 
@@ -50,10 +51,10 @@ docker compose up --build
 # 必須以 `backend.main` 這個套件路徑啟動，不能 cd 進 backend/ 再跑 uvicorn main:app
 pip install -r backend/requirements.txt
 cp .env.example .env
-uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
+uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
 
 # 前端（Node.js 18+）
-cd frontend && npm install && npm run dev
+cd frontend && npm install && npm run dev -- -H 127.0.0.1
 ```
 
 ---

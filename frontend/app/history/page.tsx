@@ -5,6 +5,7 @@ import { ArrowDownLeft, ArrowUpRight, TrendingUp, TrendingDown } from "lucide-re
 import { usePrivacy } from "@/components/PrivacyProvider";
 import { cn, formatMoney } from "@/lib/utils";
 import { usePrivateMoney } from "@/lib/usePrivateMoney";
+import { isProviderManaged } from "@/lib/providerRules";
 import { useDashboard, useNetWorthHistory } from "@/lib/hooks";
 import type { Asset, Transaction } from "@/lib/types";
 import { TransactionEditDialog } from "@/components/TransactionEditDialog";
@@ -85,13 +86,13 @@ export default function HistoryPage() {
     if (isError) return <PageError onRetry={refresh} />;
 
     const handleRowClick = (txn: EnrichedTransaction) => {
-        if (txn.assetSource !== 'max') setSelectedTx(txn);
+        if (!isProviderManaged(txn.assetSource)) setSelectedTx(txn);
     };
 
     const displayNetWorth = (n: number) => privateMoney(Math.round(n), '••••••');
 
     const formatChange = (n: number) =>
-        isPrivacyMode ? '••••' : `${n >= 0 ? '+' : ''}${formatMoney(Math.round(Math.abs(n)))}`;
+        isPrivacyMode ? '••••' : `${n >= 0 ? '+' : '-'}${formatMoney(Math.round(Math.abs(n)))}`;
 
     return (
         <div className="mx-auto max-w-3xl px-4 py-8">
@@ -152,7 +153,7 @@ export default function HistoryPage() {
                                     <div
                                         key={idx}
                                         onClick={() => handleRowClick(txn)}
-                                        className={cn('px-4 py-3', txn.assetSource === 'max' ? 'cursor-default' : 'cursor-pointer hover:bg-muted/40 transition-colors')}
+                                        className={cn('px-4 py-3', isProviderManaged(txn.assetSource) ? 'cursor-default' : 'cursor-pointer hover:bg-muted/40 transition-colors')}
                                     >
                                         <div className="flex justify-between items-start">
                                             <div>
@@ -192,7 +193,7 @@ export default function HistoryPage() {
                                             <tr
                                                 key={idx}
                                                 onClick={() => handleRowClick(txn)}
-                                                className={cn('transition-colors', txn.assetSource === 'max' ? 'cursor-default' : 'hover:bg-muted/40 cursor-pointer')}
+                                                className={cn('transition-colors', isProviderManaged(txn.assetSource) ? 'cursor-default' : 'hover:bg-muted/40 cursor-pointer')}
                                             >
                                                 <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
                                                     {(() => {

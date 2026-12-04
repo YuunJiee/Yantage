@@ -1,7 +1,6 @@
 import os
 import sys
 from pathlib import Path
-from logging.config import fileConfig
 
 from sqlalchemy import create_engine
 from alembic import context
@@ -16,9 +15,8 @@ DATABASE_URL = f"sqlite:///{_data_dir / 'sql_app.db'}"
 
 config = context.config
 target_metadata = Base.metadata
-
-if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+# No fileConfig(): it disables every logger the app already created when
+# migrations run at startup (main.py configures logging).
 
 
 def run_migrations_offline() -> None:

@@ -106,7 +106,6 @@ frontend/
 │   ├── TransactionEditDialog.tsx
 │   ├── IconPicker.tsx
 │   ├── PrivacyProvider.tsx
-│   ├── ThemeProvider.tsx
 │   ├── dashboard/                 # DashboardClient 的子元件
 │   │   ├── NetWorthHero.tsx
 │   │   └── SortableSections.tsx   # 拖拉排序 + localStorage 持久化，跟顯示內容脫鉤
@@ -201,7 +200,7 @@ frontend/
 - **Schemas**: 所有 Pydantic schema 放在 `schemas.py`，不在 router 內定義。
 - **Comments**: 只寫非顯而易見的 WHY，不寫 WHAT。
 - **語言**: 所有 UI 文字直接用繁體中文字串，無 i18n 抽象層。
-- **主題**: 強制 light mode（`forcedTheme="light"`），無深色模式切換。
+- **主題**: 只有 light mode，無深色模式切換。
 
 ---
 

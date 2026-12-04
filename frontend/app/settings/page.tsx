@@ -11,6 +11,7 @@ import { IntegrationDialog } from "@/components/IntegrationDialog";
 import { SectionLabel } from "@/components/ui/section-label";
 import { PageError } from "@/components/ui/skeleton";
 import { updateSetting, fetchDashboardData, apiFetch, API_URL } from '@/lib/api';
+import { toLocalIso } from '@/lib/utils';
 import { useSetting } from '@/lib/hooks';
 
 export default function SettingsPage() {
@@ -48,7 +49,7 @@ export default function SettingsPage() {
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `asset_dashboard_backup_${new Date().toISOString().split('T')[0]}.json`;
+            a.download = `asset_dashboard_export_${toLocalIso().slice(0, 10)}.json`;
             a.click();
         } catch (e) {
             console.error("Export failed:", e);
@@ -183,7 +184,7 @@ export default function SettingsPage() {
                 <SectionLabel>資料管理</SectionLabel>
                 <div className="rounded-2xl border border-border bg-card divide-y divide-border/50">
                     <div className="flex items-center justify-between px-4 py-3">
-                        <p className="text-sm font-medium">備份資料</p>
+                        <p className="text-sm font-medium">匯出資產</p>
                         <div className="flex gap-2">
                             <Button variant="outline" onClick={handleExport}>
                                 <Download className="w-3.5 h-3.5 mr-1.5" /> JSON

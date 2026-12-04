@@ -18,7 +18,7 @@ class AssetRepository:
             .first()
         )
 
-    def list_all(self, skip: int = 0, limit: int = 100) -> list[models.Asset]:
+    def list_all(self, skip: int = 0, limit: int | None = None) -> list[models.Asset]:
         return (
             self.db.query(models.Asset)
             .options(joinedload(models.Asset.transactions))
@@ -103,6 +103,7 @@ class AssetRepository:
             sub_category=data.sub_category,
             include_in_net_worth=data.include_in_net_worth,
             icon=data.icon,
+            payment_due_day=data.payment_due_day,
             current_price=data.current_price if data.current_price is not None else (0.0 if data.ticker else 1.0),
             last_updated_at=datetime.now(),
             network=data.network,

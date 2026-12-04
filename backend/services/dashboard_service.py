@@ -35,5 +35,7 @@ def calculate_dashboard_metrics(db: Session) -> schemas.DashboardData:
         total_roi=total_roi,
         exchange_rate=usdtwd,
         assets=[schemas.Asset.model_validate(a) for a in assets],
-        updated_at=datetime.now(timezone.utc),
+        updated_at=max(
+            (a.last_updated_at for a in assets if a.last_updated_at), default=datetime.now()
+        ).astimezone(timezone.utc),
     )

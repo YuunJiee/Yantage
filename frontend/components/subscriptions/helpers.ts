@@ -1,3 +1,4 @@
+import { toLocalIso } from '@/lib/utils';
 import type { Subscription, CyclePayment } from '@/lib/types';
 
 // total_cost = 每月費用（所有份數合計），每人每次收款 = (月費/份數) × 月數
@@ -20,5 +21,5 @@ export function formatDate(d: string) {
 }
 
 export function todayStr() {
-    return new Date().toISOString().slice(0, 10);
+    return toLocalIso().slice(0, 10);
 }

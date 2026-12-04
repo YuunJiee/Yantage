@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useToast } from '@/components/ui/toast';
 import { Sheet } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { MoneyInput } from '@/components/ui/MoneyInput';
 import { CustomSelect } from "@/components/ui/custom-select";
 import { createAsset, createTransaction, deleteAsset } from '@/lib/api';
 import { useTickerLookup } from '@/lib/useTickerLookup';
+import { toLocalIso, toTwTicker } from '@/lib/utils';
 import { mutate } from 'swr';
 import { SWR_KEYS, useIntegrations } from '@/lib/hooks';
 import { IconPicker, getDefaultIcon } from './IconPicker';
@@ -41,12 +42,24 @@ export function AddAssetDialog({ isOpen, onClose, defaultCategory }: AddAssetDia
     // than its own list — see docs/specs/assets-transactions.md Decision 9.
     const categories = DASHBOARD_CATEGORY_ORDER.map(cat => ({ value: cat, label: CATEGORY_ZH[cat] ?? cat }));
 
+    // What the last lookup filled in, so a newer lookup may replace it but never user input.
+    const autoFilled = useRef({ name: '', price: '' });
+
     const { fetchedPrice, clearPrice } = useTickerLookup(
         formData.ticker,
         formData.category,
         market,
-        (name) => setFormData(prev => ({ ...prev, name: prev.name || name })),
-        (price) => setFormData(prev => ({ ...prev, manualAvgCost: prev.manualAvgCost || price.toString() })),
+        (name) => {
+            const last = autoFilled.current.name;
+            autoFilled.current.name = name;
+            setFormData(prev => ({ ...prev, name: !prev.name || prev.name === last ? name : prev.name }));
+        },
+        (price) => {
+            const last = autoFilled.current.price;
+            const next = price.toString();
+            autoFilled.current.price = next;
+            setFormData(prev => ({ ...prev, manualAvgCost: !prev.manualAvgCost || prev.manualAvgCost === last ? next : prev.manualAvgCost }));
+        },
     );
 
     // Reset form and sync category when dialog opens
@@ -57,6 +70,7 @@ export function AddAssetDialog({ isOpen, onClose, defaultCategory }: AddAssetDia
                 subCategory: SUB_CATEGORIES[defaultCategory || 'Fluid']?.[0] || '',
             });
             setMarket('TW');
+            autoFilled.current = { name: '', price: '' };
             clearPrice();
 
             // Web3 Reset
@@ -77,9 +91,7 @@ export function AddAssetDialog({ isOpen, onClose, defaultCategory }: AddAssetDia
 
             // Handle Taiwan Stocks
             if (formData.category === 'Stock' && market === 'TW') {
-                if (finalTicker && !finalTicker.endsWith('.TW')) {
-                    finalTicker = `${finalTicker}.TW`;
-                }
+                if (finalTicker) finalTicker = toTwTicker(finalTicker);
             }
 
             // Handle Crypto (Append -USD)
@@ -121,7 +133,7 @@ export function AddAssetDialog({ isOpen, onClose, defaultCategory }: AddAssetDia
                     await createTransaction(assetRes.id, {
                         amount: initialBalance,
                         buy_price: buyPrice,
-                        date: new Date().toISOString(),
+                        date: toLocalIso(),
                     });
                 } catch (txError) {
                     // Don't leave a zero-balance orphan asset behind if the
@@ -156,8 +168,8 @@ export function AddAssetDialog({ isOpen, onClose, defaultCategory }: AddAssetDia
             setFormData(prev => ({ ...prev, ticker: currentTicker }));
         }
 
-        // Auto-fix TW Stock Ticker if it's 4 digits
-        if (formData.category === 'Stock' && market === 'TW' && /^\d{4}$/.test(currentTicker)) {
+        // Auto-fix bare TW stock/ETF codes
+        if (formData.category === 'Stock' && market === 'TW' && /^\d{4,6}[A-Z]?$/i.test(currentTicker)) {
             setFormData(prev => ({ ...prev, ticker: `${currentTicker}.TW` }));
         }
 

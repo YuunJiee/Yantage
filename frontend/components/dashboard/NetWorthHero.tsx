@@ -11,7 +11,7 @@ export function NetWorthHero({ data }: { data: DashboardData }) {
     const { isPrivacyMode } = usePrivacy();
     const privateMoney = usePrivateMoney();
 
-    const formattedTime = new Date(data.updated_at).toLocaleTimeString('zh-TW', {
+    const formattedTime = new Date(data.updated_at).toLocaleString('zh-TW', {
         timeZone: 'Asia/Taipei', hour12: false,
     });
 
@@ -37,7 +37,7 @@ export function NetWorthHero({ data }: { data: DashboardData }) {
                     {data.total_pl >= 0
                         ? <TrendingUp className="w-3.5 h-3.5" />
                         : <TrendingDown className="w-3.5 h-3.5" />}
-                    {isPrivacyMode ? '••••' : `${data.total_pl >= 0 ? '+' : ''}${formatMoney(Math.abs(data.total_pl))}`}
+                    {isPrivacyMode ? '••••' : `${data.total_pl >= 0 ? '+' : '-'}${formatMoney(Math.abs(data.total_pl))}`}
                     <span className="text-muted-foreground font-normal">
                         ({data.total_roi.toFixed(1)}%)
                     </span>

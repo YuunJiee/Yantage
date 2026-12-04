@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { lookupTicker } from './api';
+import { toTwTicker } from './utils';
 
 interface UseTickerLookupResult {
     fetchedPrice: number | null;
@@ -20,23 +21,23 @@ export function useTickerLookup(
     const [fetchedPrice, setFetchedPrice] = useState<number | null>(null);
 
     useEffect(() => {
-        if (!ticker || ticker.trim().length < 2) {
-            setFetchedPrice(null);
-            return;
-        }
+        setFetchedPrice(null);
+        if (!ticker || ticker.trim().length < 2) return;
         if (category !== 'Stock' && category !== 'Crypto') return;
 
         let tickerToLookup = ticker;
-        if (category === 'Stock' && market === 'TW' && !tickerToLookup.endsWith('.TW')) {
-            tickerToLookup = `${tickerToLookup}.TW`;
+        if (category === 'Stock' && market === 'TW') {
+            tickerToLookup = toTwTicker(tickerToLookup);
         }
         if (category === 'Crypto' && !tickerToLookup.includes('-')) {
             tickerToLookup = `${tickerToLookup}-USD`;
         }
 
+        let cancelled = false;
         const id = setTimeout(async () => {
             try {
                 const result = await lookupTicker(tickerToLookup);
+                if (cancelled) return;
                 if (result.name && !result.error) onNameFetched(result.name);
                 if (result.price) {
                     setFetchedPrice(result.price);
@@ -45,11 +46,11 @@ export function useTickerLookup(
                     setFetchedPrice(null);
                 }
             } catch {
-                setFetchedPrice(null);
+                if (!cancelled) setFetchedPrice(null);
             }
         }, 500);
 
-        return () => clearTimeout(id);
+        return () => { cancelled = true; clearTimeout(id); };
     // onNameFetched / onPriceFetched are inline callbacks — exclude from deps to avoid loop
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [ticker, category, market]);

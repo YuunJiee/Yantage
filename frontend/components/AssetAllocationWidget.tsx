@@ -23,7 +23,7 @@ export function AssetAllocationWidget({ assets }: AssetAllocationWidgetProps) {
     const data = useMemo(() => {
         const map = new Map<string, number>();
         assets.forEach(asset => {
-            if (asset.include_in_net_worth === false) return;
+            if (asset.include_in_net_worth === false || asset.category === 'Liabilities') return;
             const key = viewMode === 'Category' ? (asset.category || 'Other') : (asset.sub_category || 'Other');
             map.set(key, (map.get(key) || 0) + getAssetDisplayValue(asset));
         });

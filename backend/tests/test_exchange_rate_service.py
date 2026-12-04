@@ -8,6 +8,7 @@ from backend.services import exchange_rate_service
 
 def _reset_cache():
     exchange_rate_service._rate_cache["timestamp"] = 0
+    exchange_rate_service._rate_cache["rate"] = 32.0
 
 
 def test_get_rate_updates_db_setting_on_successful_fetch(db):

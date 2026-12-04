@@ -26,7 +26,7 @@ Both are intentionally small and have no dependency on other domains' correctnes
 | `price_update_interval_minutes` | `60` | Scheduler cadence for the price-update job; writing this key live-reschedules the running job. |
 | `budget_start_day` | `1` | Day-of-month the budget cycle resets on (Budgets domain). |
 | `chart_theme` | `Morandi` | Cosmetic, currently unused by any read path found in the inventory — kept as a default for forward compatibility, not actively consumed today. |
-| `visible_categories` | `["Fluid","Investment","Fixed","Receivables","Liabilities"]` | JSON array; drives dashboard category visibility (Assets/Dashboard domain reads this). |
+| `visible_categories` | all six categories `true` | JSON object (category → boolean); drives dashboard category visibility (Assets/Dashboard domain reads this). |
 | `wealth_simulator_monthly_contribution` / `_annual_return` / `_years` / `_initial_amount` | `10000` / `6` / `20` / `0` | Inputs for a wealth simulator feature — not found wired to any current UI in the frontend inventory; treated as a **Non-Goal / unimplemented default** until a consuming feature exists (see Open Questions). |
 | `emergency_fund_monthly_expense` / `_target_months` / `_cash` | `30000` / `6` / `0` | Same status as above — defaults exist server-side but the Budget page's emergency-fund widget computes its "3 months" target from budget categories directly (`budgetMetrics.ts`), not from these settings keys. Likely dead/aspirational config; flagged for a decision below. |
 | `exchange_rate_usdtwd` | *(no built-in default — written by the Integrations domain)* | Cache of the last known USDT/TWD rate. Not owned by this domain; only mentioned here because it lives in the same table. |

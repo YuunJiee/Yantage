@@ -6,6 +6,7 @@ import { updateTransaction, deleteTransaction } from "@/lib/api";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { useToast } from "@/components/ui/toast";
+import { toLocalIso } from "@/lib/utils";
 import { Trash2 } from "lucide-react";
 
 import type { Transaction } from '@/lib/types';
@@ -27,20 +28,20 @@ export function TransactionEditDialog({ isOpen, onClose, transaction, onSuccess 
 
     useEffect(() => {
         if (transaction) {
-            const d = new Date(transaction.date || new Date());
-            const localIso = new Date(d.getTime() - (d.getTimezoneOffset() * 60000)).toISOString().slice(0, 16);
-            setDate(localIso);
+            setDate(toLocalIso(new Date(transaction.date || new Date())));
             setAmount(transaction.amount?.toString() || "0");
             setPrice(transaction.buy_price?.toString() || "0");
         }
     }, [transaction]);
+
+    const isValid = !!date && !isNaN(parseFloat(amount)) && !isNaN(parseFloat(price));
 
     const handleSave = async () => {
         if (!transaction) return;
         setLoading(true);
         try {
             await updateTransaction(transaction.id, {
-                date: new Date(date).toISOString(),
+                date,
                 amount: parseFloat(amount),
                 buy_price: parseFloat(price)
             });
@@ -126,7 +127,7 @@ export function TransactionEditDialog({ isOpen, onClose, transaction, onSuccess 
                     )}
                     <div className="flex gap-2">
                         <Button variant="outline" onClick={onClose} disabled={loading}>取消</Button>
-                        <Button onClick={handleSave} disabled={loading}>{loading ? '儲存中…' : '儲存'}</Button>
+                        <Button onClick={handleSave} disabled={loading || !isValid}>{loading ? '儲存中…' : '儲存'}</Button>
                     </div>
                 </div>
             </div>

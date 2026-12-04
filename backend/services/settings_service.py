@@ -12,7 +12,7 @@ DEFAULT_SETTINGS: dict[str, str] = {
     "price_update_interval_minutes": "60",
     "budget_start_day": "1",
     "chart_theme": "Morandi",
-    "visible_categories": '["Fluid","Investment","Fixed","Receivables","Liabilities"]',
+    "visible_categories": '{"Fluid":true,"Stock":true,"Crypto":true,"Fixed":true,"Receivables":true,"Liabilities":true}',
     "wealth_simulator_monthly_contribution": "10000",
     "wealth_simulator_annual_return": "6",
     "wealth_simulator_years": "20",

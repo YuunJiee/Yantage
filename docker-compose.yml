@@ -31,6 +31,8 @@ services:
       - yantage_data:/data
     environment:
       YANTAGE_DATA_DIR: /data
+      # Timestamps are stored as naive local time; also sets the snapshot day.
+      TZ: Asia/Taipei
       # Allow the frontend container (and browser through it) to call the API
       ALLOWED_ORIGINS: "http://localhost:3001"
       LOG_LEVEL: INFO
