@@ -43,3 +43,8 @@ backend/sql_app.db-wal
 
 # Database backups (contain API keys)
 /backups/
+
+# Deploy logs / lock on the NAS
+update.log
+auto-deploy.log
+.auto-deploy.lock
