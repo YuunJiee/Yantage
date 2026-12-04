@@ -130,8 +130,8 @@ export function EditAssetView({ asset, onClose, onBack }: EditAssetViewProps) {
                             />
                         </div>
                         <div className="flex-1 space-y-2">
-                            <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">名稱</Label>
-                            <Input
+                            <Label htmlFor="edit-asset-name" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">名稱</Label>
+                            <Input id="edit-asset-name"
                                 value={formData.name}
                                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                             />
@@ -139,8 +139,8 @@ export function EditAssetView({ asset, onClose, onBack }: EditAssetViewProps) {
                     </div>
 
                     <div className="space-y-2">
-                        <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">分類</Label>
-                        <CustomSelect
+                        <Label htmlFor="edit-asset-category" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">分類</Label>
+                        <CustomSelect id="edit-asset-category"
                             value={formData.category}
                             onChange={(val) => setFormData({
                                 ...formData,
@@ -153,8 +153,8 @@ export function EditAssetView({ asset, onClose, onBack }: EditAssetViewProps) {
 
                     {formData.category !== 'Receivables' && (
                         <div className="space-y-2">
-                            <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">子類別</Label>
-                            <CustomSelect
+                            <Label htmlFor="edit-asset-subcategory" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">子類別</Label>
+                            <CustomSelect id="edit-asset-subcategory"
                                 value={formData.subCategory}
                                 onChange={(val) => setFormData({ ...formData, subCategory: val })}
                                 options={(SUB_CATEGORIES[formData.category] || []).map(sub => ({ value: sub, label: getSubCategoryLabel(sub) }))}
@@ -164,8 +164,8 @@ export function EditAssetView({ asset, onClose, onBack }: EditAssetViewProps) {
 
                     {(formData.category === 'Stock' || formData.category === 'Crypto') && (
                         <div className="space-y-2">
-                            <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">股票代號</Label>
-                            <Input
+                            <Label htmlFor="edit-asset-ticker" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">股票代號</Label>
+                            <Input id="edit-asset-ticker"
                                 className="h-11 rounded-xl"
                                 value={formData.ticker}
                                 onChange={(e) => setFormData({ ...formData, ticker: e.target.value })}
@@ -175,8 +175,8 @@ export function EditAssetView({ asset, onClose, onBack }: EditAssetViewProps) {
 
                     {formData.category === 'Liabilities' && (
                         <div className="space-y-2">
-                            <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">繳費日期</Label>
-                            <Input
+                            <Label htmlFor="edit-asset-due-day" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">繳費日期</Label>
+                            <Input id="edit-asset-due-day"
                                 type="number"
                                 min="1"
                                 max="31"

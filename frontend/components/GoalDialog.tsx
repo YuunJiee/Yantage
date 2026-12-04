@@ -153,8 +153,8 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
 
                 {/* ── 目標類型 ──────────────────────────── */}
                 <div className="pb-5">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3">目標類型</p>
-                    <CustomSelect
+                    <label htmlFor="goal-type" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3">目標類型</label>
+                    <CustomSelect id="goal-type"
                         value={goalType}
                         onChange={(v) => setGoalType(v as 'NET_WORTH' | 'ASSET_ALLOCATION')}
                         options={goalTypes}
@@ -169,8 +169,8 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
 
                 {/* ── 基本資訊 ───────────────────────────── */}
                 <div className="border-t border-border/20 py-5 space-y-4">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">目標名稱</p>
-                    <Input
+                    <label htmlFor="goal-name" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">目標名稱</label>
+                    <Input id="goal-name"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         required
@@ -180,8 +180,8 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
 
                     {!isAllocation && (
                         <div className="space-y-1.5 mt-4">
-                            <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">目標金額（TWD）</p>
-                            <MoneyInput
+                            <label htmlFor="goal-amount" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">目標金額（TWD）</label>
+                            <MoneyInput id="goal-amount"
                                 className="tabular-nums"
                                 value={targetAmount}
                                 onChange={(e) => setTargetAmount(e.target.value)}
@@ -214,6 +214,7 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
                                             type="number" min="0" max="100" step="1"
                                             value={pct}
                                             onChange={(e) => setPercent(cat, Number(e.target.value))}
+                                            aria-label={`${CATEGORY_ZH[cat] ?? cat} 目標百分比`}
                                             className="tabular-nums text-right pr-7 h-9 w-full"
                                         />
                                         <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground/60 text-sm pointer-events-none">%</span>
@@ -260,7 +261,7 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
                             />
                         ) : (
                             <button type="button" onClick={() => setConfirmDelete(true)}
-                                className="flex items-center gap-1.5 text-sm text-destructive/70 hover:text-destructive transition-colors">
+                                className="-my-1 py-1 flex items-center gap-1.5 text-sm text-destructive/70 hover:text-destructive transition-colors">
                                 <Trash2 className="w-3.5 h-3.5" />
                                 刪除
                             </button>

@@ -119,7 +119,7 @@ export function IntegrationManager() {
                                     <div className="font-semibold text-sm truncate">{conn.name}</div>
                                     <div className="text-xs text-muted-foreground flex items-center gap-1.5">
                                         <span className="capitalize">{conn.provider}</span>
-                                        <span className="opacity-40">•</span>
+                                        <span aria-hidden="true" className="opacity-40">•</span>
                                         <span className="font-mono opacity-70 truncate max-w-[150px]">
                                             {conn.provider === 'wallet' ? conn.address : conn.api_key_masked}
                                         </span>
@@ -153,7 +153,7 @@ export function IntegrationManager() {
                                         cancelClassName="text-xs text-muted-foreground hover:text-foreground transition-colors shrink-0"
                                     />
                                 ) : (
-                                    <Button variant="ghost" onClick={() => setPendingDeleteId(conn.id)} className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive">
+                                    <Button variant="ghost" onClick={() => setPendingDeleteId(conn.id)} aria-label={`刪除 ${conn.name}`} className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive">
                                         <Trash2 className="w-4 h-4" />
                                     </Button>
                                 )}
@@ -172,8 +172,8 @@ export function IntegrationManager() {
             <Sheet isOpen={isOpen} onClose={() => { setIsOpen(false); setAddError(''); }} title="新增整合">
                 <div className="space-y-4 py-2">
                     <div className="space-y-2">
-                        <Label>提供者類型</Label>
-                        <Select value={newType} onChange={(e) => setNewType(e.target.value)}>
+                        <Label htmlFor="integration-type">提供者類型</Label>
+                        <Select id="integration-type" value={newType} onChange={(e) => setNewType(e.target.value)}>
                             {PROVIDERS.map(p => (
                                 <option key={p.id} value={p.id}>{p.label}</option>
                             ))}
@@ -181,24 +181,24 @@ export function IntegrationManager() {
                     </div>
 
                     <div className="space-y-2">
-                        <Label>名稱（可選）</Label>
-                        <Input placeholder="例如：主要帳戶" value={newName} onChange={e => setNewName(e.target.value)} />
+                        <Label htmlFor="integration-name">名稱（可選）</Label>
+                        <Input id="integration-name" placeholder="例如：主要帳戶" value={newName} onChange={e => setNewName(e.target.value)} />
                     </div>
 
                     {newType === 'wallet' ? (
                         <div className="space-y-2">
-                            <Label>錢包地址 (0x...)</Label>
-                            <Input placeholder="0x..." value={address} onChange={e => setAddress(e.target.value)} className="font-mono" />
+                            <Label htmlFor="integration-address">錢包地址 (0x...)</Label>
+                            <Input id="integration-address" placeholder="0x..." value={address} onChange={e => setAddress(e.target.value)} className="font-mono" />
                         </div>
                     ) : (
                         <>
                             <div className="space-y-2">
-                                <Label>API Key</Label>
-                                <Input placeholder="輸入 API Key..." value={apiKey} onChange={e => setApiKey(e.target.value)} className="font-mono" />
+                                <Label htmlFor="integration-key">API Key</Label>
+                                <Input id="integration-key" placeholder="輸入 API Key..." value={apiKey} onChange={e => setApiKey(e.target.value)} className="font-mono" />
                             </div>
                             <div className="space-y-2">
-                                <Label>API Secret</Label>
-                                <Input type="password" placeholder="輸入 Secret..." value={apiSecret} onChange={e => setApiSecret(e.target.value)} className="font-mono" />
+                                <Label htmlFor="integration-secret">API Secret</Label>
+                                <Input id="integration-secret" type="password" placeholder="輸入 Secret..." value={apiSecret} onChange={e => setApiSecret(e.target.value)} className="font-mono" />
                             </div>
                         </>
                     )}

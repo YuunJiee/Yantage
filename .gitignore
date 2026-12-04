@@ -48,3 +48,6 @@ backend/sql_app.db-wal
 update.log
 auto-deploy.log
 .auto-deploy.lock
+
+# Design review notes (unslop-anything)
+.unslop-anything/

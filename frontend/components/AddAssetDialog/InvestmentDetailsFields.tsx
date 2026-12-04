@@ -79,13 +79,13 @@ export function InvestmentDetailsFields({
             {source === 'wallet' && (
                 <div className="grid grid-cols-2 gap-3 pl-3 border-l-2 border-primary/20">
                     <div className="space-y-1.5">
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-[0.15em]">連接</p>
-                        <CustomSelect value={selectedConnectionId} onChange={setSelectedConnectionId}
+                        <label htmlFor="asset-connection" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">連接</label>
+                        <CustomSelect id="asset-connection" value={selectedConnectionId} onChange={setSelectedConnectionId}
                             options={connections.map(c => ({ value: c.id.toString(), label: c.name || `連接 ${c.id}` }))} />
                     </div>
                     <div className="space-y-1.5">
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-[0.15em]">網路</p>
-                        <CustomSelect value={network} onChange={setNetwork}
+                        <label htmlFor="asset-network" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">網路</label>
+                        <CustomSelect id="asset-network" value={network} onChange={setNetwork}
                             options={[
                                 { value: 'Ethereum', label: 'Ethereum' },
                                 { value: 'BSC', label: 'BSC' },
@@ -94,23 +94,23 @@ export function InvestmentDetailsFields({
                             ]} />
                     </div>
                     <div className="space-y-1.5 col-span-2">
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-[0.15em]">合約地址</p>
-                        <Input value={contractAddress} onChange={(e) => setContractAddress(e.target.value)} placeholder="0x..." className="font-mono text-xs" />
+                        <label htmlFor="asset-contract" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">合約地址</label>
+                        <Input id="asset-contract" value={contractAddress} onChange={(e) => setContractAddress(e.target.value)} placeholder="0x..." className="font-mono text-xs" />
                     </div>
                     <div className="space-y-1.5">
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-[0.15em]">小數位數</p>
-                        <Input value={decimals} onChange={(e) => setDecimals(e.target.value)} placeholder="18" type="number" className="font-mono" />
+                        <label htmlFor="asset-decimals" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">小數位數</label>
+                        <Input id="asset-decimals" value={decimals} onChange={(e) => setDecimals(e.target.value)} placeholder="18" type="number" className="font-mono" />
                     </div>
                 </div>
             )}
 
             {/* Ticker */}
             <div className="space-y-1.5">
-                <p className="text-[10px] text-muted-foreground uppercase tracking-[0.15em]">
+                <label htmlFor="asset-ticker" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">
                     {formData.category === 'Crypto' ? '幣種代號' : '股票代號'}
-                </p>
+                </label>
                 <div className="relative">
-                    <Input
+                    <Input id="asset-ticker"
                         value={formData.ticker}
                         onChange={(e) => setFormData(prev => ({ ...prev, ticker: e.target.value }))}
                         onBlur={onTickerBlur}

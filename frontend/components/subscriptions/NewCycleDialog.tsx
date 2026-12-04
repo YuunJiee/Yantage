@@ -40,12 +40,12 @@ export function NewCycleDialog({
         <Sheet isOpen onClose={onClose} title={`新增收款週期 — ${sub.name}`}>
             <div className="space-y-4">
                 <div>
-                    <label className="text-xs text-muted-foreground mb-1 block">週期開始日期</label>
-                    <Input type="date" value={cycleStart} onChange={e => setCycleStart(e.target.value)} />
+                    <label  htmlFor="cycle-start"className="text-xs text-muted-foreground mb-1 block">週期開始日期</label>
+                    <Input id="cycle-start" type="date" value={cycleStart} onChange={e => setCycleStart(e.target.value)} />
                 </div>
                 <div>
-                    <label className="text-xs text-muted-foreground mb-1 block">備註（選填）</label>
-                    <Input placeholder="e.g. 2026 上半年" value={note} onChange={e => setNote(e.target.value)} />
+                    <label  htmlFor="cycle-note"className="text-xs text-muted-foreground mb-1 block">備註（選填）</label>
+                    <Input id="cycle-note" placeholder="e.g. 2026 上半年" value={note} onChange={e => setNote(e.target.value)} />
                 </div>
                 <div className="flex gap-2 justify-end pt-2">
                     <Button variant="ghost" onClick={onClose} disabled={saving}>取消</Button>

@@ -87,10 +87,10 @@ export function QuickAdjustView({ asset, onClose, onBack }: QuickAdjustViewProps
                 </div>
 
                 <div className="space-y-1.5">
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-[0.15em]">
+                    <label htmlFor="adjust-amount" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">
                         {mode === 'set' ? '新餘額' : '增減金額（負數為賣出/支出）'}
-                    </p>
-                    <MoneyInput
+                    </label>
+                    <MoneyInput id="adjust-amount"
                         autoFocus
                         placeholder={mode === 'set' ? '例如：5000' : '例如：-200'}
                         className="tabular-nums text-xl h-12"
@@ -110,8 +110,8 @@ export function QuickAdjustView({ asset, onClose, onBack }: QuickAdjustViewProps
 
                 {/* ── 日期 ────────────────────────────────── */}
                 <div className="space-y-1.5">
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-[0.15em]">日期</p>
-                    <input
+                    <label htmlFor="adjust-date" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">日期</label>
+                    <input id="adjust-date"
                         type="datetime-local"
                         value={date}
                         onChange={e => setDate(e.target.value)}
@@ -122,10 +122,10 @@ export function QuickAdjustView({ asset, onClose, onBack }: QuickAdjustViewProps
                 {/* ── 成交價（股票 / 加密） ─────────────────── */}
                 {needsPrice && (
                     <div className="space-y-1.5">
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-[0.15em]">
+                        <label htmlFor="adjust-price" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">
                             {asset.category === 'Stock' ? '成交價（TWD）' : '成交價（USD）'}
-                        </p>
-                        <MoneyInput
+                        </label>
+                        <MoneyInput id="adjust-price"
                             value={price}
                             onChange={e => setPrice(e.target.value)}
                             placeholder="例如：150.00"

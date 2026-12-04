@@ -41,7 +41,7 @@ export function Sheet({ isOpen, onClose, title, children, className }: SheetProp
                         </DialogPrimitive.Title>
                         <DialogPrimitive.Close
                             onClick={onClose}
-                            className="flex items-center justify-center w-7 h-7 rounded-full text-muted-foreground/60 transition-colors hover:bg-muted hover:text-foreground focus:outline-none"
+                            className="flex items-center justify-center w-7 h-7 rounded-full text-muted-foreground/60 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                             <X className="h-3.5 w-3.5" />
                             <span className="sr-only">關閉</span>

@@ -165,6 +165,7 @@ export function SubscriptionCard({
                                 <Input
                                     className="h-7 text-sm font-semibold w-32"
                                     value={editName}
+                                    aria-label="訂閱名稱"
                                     onChange={e => setEditName(e.target.value)}
                                     autoFocus
                                 />
@@ -172,6 +173,7 @@ export function SubscriptionCard({
                                     className="h-7 text-sm w-24"
                                     type="number"
                                     value={editCost}
+                                    aria-label="每月費用"
                                     onChange={e => setEditCost(e.target.value)}
                                 />
                                 <button onClick={handleSaveEdit} disabled={savingEdit} aria-label="儲存訂閱變更" className="text-emerald-600 hover:text-emerald-700 disabled:opacity-50">
@@ -260,6 +262,7 @@ export function SubscriptionCard({
                                     <input
                                         className="flex-1 h-6 text-xs rounded-lg border border-border/60 bg-muted/40 px-2 focus:outline-none focus:ring-1 focus:ring-ring"
                                         placeholder="新增成員名稱"
+                                        aria-label="新增成員名稱"
                                         value={newMemberName}
                                         onChange={e => setNewMemberName(e.target.value)}
                                         onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddMember(); } }}

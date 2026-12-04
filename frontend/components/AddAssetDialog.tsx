@@ -195,8 +195,8 @@ export function AddAssetDialog({ isOpen, onClose, defaultCategory }: AddAssetDia
                             />
                         </div>
                         <div className="flex-1 space-y-1.5">
-                            <SectionLabel>名稱</SectionLabel>
-                            <Input
+                            <SectionLabel htmlFor="asset-name">名稱</SectionLabel>
+                            <Input id="asset-name"
                                 value={formData.name}
                                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                                 placeholder={
@@ -211,9 +211,9 @@ export function AddAssetDialog({ isOpen, onClose, defaultCategory }: AddAssetDia
 
                 {/* ── 分類 ──────────────────────────────── */}
                 <div className="border-t border-border/20 py-5">
-                    <SectionLabel>分類</SectionLabel>
+                    <SectionLabel htmlFor="asset-category">分類</SectionLabel>
                     <div className="grid grid-cols-2 gap-3">
-                        <CustomSelect
+                        <CustomSelect id="asset-category"
                             value={formData.category}
                             onChange={(val) => setFormData({ ...formData, category: val, subCategory: SUB_CATEGORIES[val]?.[0] || '' })}
                             options={categories}
@@ -227,6 +227,7 @@ export function AddAssetDialog({ isOpen, onClose, defaultCategory }: AddAssetDia
                                     if (val === 'US Stock' || val === 'Mutual Fund') setMarket('US');
                                 }}
                                 options={(SUB_CATEGORIES[formData.category] || []).map(sub => ({ value: sub, label: getSubCategoryLabel(sub) }))}
+                                aria-label="子類別"
                             />
                         )}
                     </div>
@@ -262,11 +263,11 @@ export function AddAssetDialog({ isOpen, onClose, defaultCategory }: AddAssetDia
                     </SectionLabel>
                     <div className="grid grid-cols-2 gap-3">
                         <div className={`space-y-1.5 ${formData.category !== 'Stock' && formData.category !== 'Crypto' ? 'col-span-2' : ''}`}>
-                            <p className="text-[10px] text-muted-foreground uppercase tracking-[0.15em]">
+                            <label htmlFor="asset-amount" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">
                                 {formData.category === 'Stock' ? '股數' :
                                  formData.category === 'Crypto' ? '數量' : '金額'}
-                            </p>
-                            <MoneyInput
+                            </label>
+                            <MoneyInput id="asset-amount"
                                 className="tabular-nums"
                                 value={formData.initialBalance}
                                 onChange={(e) => setFormData({ ...formData, initialBalance: e.target.value })}
@@ -283,8 +284,8 @@ export function AddAssetDialog({ isOpen, onClose, defaultCategory }: AddAssetDia
 
                         {(formData.category === 'Stock' || formData.category === 'Crypto') && (
                             <div className="space-y-1.5">
-                                <p className="text-[10px] text-muted-foreground uppercase tracking-[0.15em]">平均成本</p>
-                                <MoneyInput
+                                <label htmlFor="asset-avg-cost" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">平均成本</label>
+                                <MoneyInput id="asset-avg-cost"
                                     value={formData.manualAvgCost}
                                     onChange={(e) => setFormData({ ...formData, manualAvgCost: e.target.value })}
                                     placeholder={fetchedPrice ? `${fetchedPrice}` : '例如：100'}
@@ -296,8 +297,8 @@ export function AddAssetDialog({ isOpen, onClose, defaultCategory }: AddAssetDia
 
                         {formData.category === 'Liabilities' && (
                             <div className="space-y-1.5">
-                                <p className="text-[10px] text-muted-foreground uppercase tracking-[0.15em]">繳費日（每月）</p>
-                                <Input
+                                <label htmlFor="asset-due-day" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">繳費日（每月）</label>
+                                <Input id="asset-due-day"
                                     type="number" min="1" max="31"
                                     value={formData.paymentDueDay}
                                     onChange={(e) => setFormData({ ...formData, paymentDueDay: e.target.value })}

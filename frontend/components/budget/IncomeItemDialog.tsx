@@ -107,7 +107,7 @@ export function IncomeItemDialog({ open, onOpenChange, onSave, editingItem }: In
                             loading={deleting}
                         />
                     ) : (
-                        <Button variant="ghost" onClick={() => setConfirmDelete(true)} disabled={loading}
+                        <Button variant="ghost" onClick={() => setConfirmDelete(true)} disabled={loading} aria-label="刪除此收入"
                             className="px-3 text-destructive/70 hover:text-destructive hover:bg-transparent">
                             <Trash2 className="h-4 w-4" />
                         </Button>

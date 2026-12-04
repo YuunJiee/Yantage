@@ -78,8 +78,8 @@ export function TransactionEditDialog({ isOpen, onClose, transaction, onSuccess 
 
                 {/* ── 日期 ────────────────────────────────── */}
                 <div className="pb-5">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3">日期與時間</p>
-                    <Input
+                    <label htmlFor="tx-date" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3">日期與時間</label>
+                    <Input id="tx-date"
                         type="datetime-local"
                         value={date}
                         onChange={(e) => setDate(e.target.value)}
@@ -91,16 +91,16 @@ export function TransactionEditDialog({ isOpen, onClose, transaction, onSuccess 
                     <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3">金額</p>
                     <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1.5">
-                            <p className="text-[10px] text-muted-foreground uppercase tracking-[0.15em]">數量</p>
-                            <MoneyInput
+                            <label htmlFor="tx-amount" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">數量</label>
+                            <MoneyInput id="tx-amount"
                                 value={amount}
                                 onChange={(e) => setAmount(e.target.value)}
                                 className="tabular-nums"
                             />
                         </div>
                         <div className="space-y-1.5">
-                            <p className="text-[10px] text-muted-foreground uppercase tracking-[0.15em]">單價</p>
-                            <MoneyInput
+                            <label htmlFor="tx-price" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">單價</label>
+                            <MoneyInput id="tx-price"
                                 value={price}
                                 onChange={(e) => setPrice(e.target.value)}
                                 className="tabular-nums"
@@ -120,7 +120,7 @@ export function TransactionEditDialog({ isOpen, onClose, transaction, onSuccess 
                         />
                     ) : (
                         <button type="button" onClick={() => setConfirmDelete(true)} disabled={loading}
-                            className="flex items-center gap-1.5 text-sm text-destructive/70 hover:text-destructive transition-colors disabled:opacity-50">
+                            className="-my-1 py-1 flex items-center gap-1.5 text-sm text-destructive/70 hover:text-destructive transition-colors disabled:opacity-50">
                             <Trash2 className="w-3.5 h-3.5" />
                             刪除
                         </button>

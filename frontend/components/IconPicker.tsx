@@ -56,6 +56,7 @@ export function IconPicker({ value, onChange, className, iconClassName, defaultI
                 <div className="mb-3">
                     <Input
                         placeholder="搜尋圖示..."
+                        aria-label="搜尋圖示"
                         value={search}
                         onChange={e => setSearch(e.target.value)}
                         className="h-9 text-sm"

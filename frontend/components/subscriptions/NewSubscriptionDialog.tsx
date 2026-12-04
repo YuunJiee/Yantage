@@ -73,8 +73,8 @@ export function NewSubscriptionDialog({ onClose, onSaved }: { onClose: () => voi
         <Sheet isOpen onClose={onClose} title="新增分帳訂閱">
             <div className="space-y-4">
                 <div>
-                    <label className="text-xs text-muted-foreground mb-1 block">訂閱名稱</label>
-                    <Input
+                    <label  htmlFor="sub-name"className="text-xs text-muted-foreground mb-1 block">訂閱名稱</label>
+                    <Input id="sub-name"
                         placeholder="e.g. YouTube Premium"
                         value={form.name}
                         onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
@@ -82,8 +82,8 @@ export function NewSubscriptionDialog({ onClose, onSaved }: { onClose: () => voi
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                     <div>
-                        <label className="text-xs text-muted-foreground mb-1 block">每月費用 (TWD，所有份數)</label>
-                        <Input
+                        <label  htmlFor="sub-cost"className="text-xs text-muted-foreground mb-1 block">每月費用 (TWD，所有份數)</label>
+                        <Input id="sub-cost"
                             type="number"
                             placeholder="0"
                             value={form.total_cost}
@@ -91,8 +91,8 @@ export function NewSubscriptionDialog({ onClose, onSaved }: { onClose: () => voi
                         />
                     </div>
                     <div>
-                        <label className="text-xs text-muted-foreground mb-1 block">收款週期（月）</label>
-                        <Input
+                        <label  htmlFor="sub-period"className="text-xs text-muted-foreground mb-1 block">收款週期（月）</label>
+                        <Input id="sub-period"
                             type="number"
                             placeholder="6"
                             value={form.collection_period_months}
@@ -102,8 +102,8 @@ export function NewSubscriptionDialog({ onClose, onSaved }: { onClose: () => voi
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                     <div>
-                        <label className="text-xs text-muted-foreground mb-1 block">總份數（所有人）</label>
-                        <Input
+                        <label  htmlFor="sub-total-shares"className="text-xs text-muted-foreground mb-1 block">總份數（所有人）</label>
+                        <Input id="sub-total-shares"
                             type="number"
                             placeholder="6"
                             value={form.total_shares}
@@ -111,8 +111,8 @@ export function NewSubscriptionDialog({ onClose, onSaved }: { onClose: () => voi
                         />
                     </div>
                     <div>
-                        <label className="text-xs text-muted-foreground mb-1 block">我負責幾份</label>
-                        <Input
+                        <label  htmlFor="sub-my-shares"className="text-xs text-muted-foreground mb-1 block">我負責幾份</label>
+                        <Input id="sub-my-shares"
                             type="number"
                             placeholder="3"
                             value={form.my_shares}
@@ -131,11 +131,12 @@ export function NewSubscriptionDialog({ onClose, onSaved }: { onClose: () => voi
                                 <div key={i} className="flex gap-2">
                                     <Input
                                         placeholder={`成員 ${i + 1}`}
+                                        aria-label={`成員 ${i + 1} 名稱`}
                                         value={form.members[i] ?? ''}
                                         onChange={e => handleMemberName(i, e.target.value)}
                                     />
                                     {i >= form.members.length - 1 && form.members.length > 1 && (
-                                        <button onClick={() => handleRemoveMember(i)} className="text-muted-foreground hover:text-destructive">
+                                        <button type="button" onClick={() => handleRemoveMember(i)} aria-label={`移除成員 ${i + 1}`} className="text-muted-foreground hover:text-destructive">
                                             <X className="w-4 h-4" />
                                         </button>
                                     )}

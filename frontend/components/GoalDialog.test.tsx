@@ -24,12 +24,12 @@ const existingGoal: Goal = {
 describe('GoalDialog — goal_type is create-time-only (docs/specs/goals.md R6)', () => {
     it('disables the type selector when editing an existing goal', () => {
         render(<GoalDialog isOpen onClose={() => {}} initialGoal={existingGoal} />);
-        expect(screen.getByText('FIRE / 淨值目標').closest('button')).toBeDisabled();
+        expect(screen.getByLabelText('目標類型')).toBeDisabled();
     });
 
     it('leaves the type selector enabled when creating a new goal', () => {
         render(<GoalDialog isOpen onClose={() => {}} initialGoal={null} />);
-        expect(screen.getByText('FIRE / 淨值目標').closest('button')).not.toBeDisabled();
+        expect(screen.getByLabelText('目標類型')).not.toBeDisabled();
     });
 });
 

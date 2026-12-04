@@ -59,7 +59,7 @@ export function BudgetCategoryFormSheet({
 
                 {/* ── 圖示 & 名稱 ──────────────────────────── */}
                 <div className="pb-5">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3">名稱</p>
+                    <label htmlFor="budget-name" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3">名稱</label>
                     <div className="flex gap-3 items-end">
                         <IconPicker
                             value={budgetForm.icon}
@@ -68,7 +68,7 @@ export function BudgetCategoryFormSheet({
                             className="shrink-0 h-11 w-11 rounded-xl border-border"
                             iconClassName="w-5 h-5 text-foreground"
                         />
-                        <Input
+                        <Input id="budget-name"
                             placeholder="例如：食物、交通、娛樂"
                             value={budgetForm.name}
                             onChange={e => setBudgetForm({ ...budgetForm, name: e.target.value })}
@@ -98,8 +98,8 @@ export function BudgetCategoryFormSheet({
 
                 {/* ── 預算金額 ──────────────────────────────── */}
                 <div className="border-t border-border/20 py-5">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3">每月預算（TWD）</p>
-                    <MoneyInput
+                    <label htmlFor="budget-amount" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3">每月預算（TWD）</label>
+                    <MoneyInput id="budget-amount"
                         className="tabular-nums"
                         value={budgetForm.budget_amount}
                         onChange={e => setBudgetForm({ ...budgetForm, budget_amount: e.target.value })}
@@ -123,8 +123,8 @@ export function BudgetCategoryFormSheet({
 
                 {/* ── 備註 ─────────────────────────────────── */}
                 <div className="border-t border-border/20 py-5">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3">備註（選填）</p>
-                    <Input
+                    <label htmlFor="budget-note" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3">備註（選填）</label>
+                    <Input id="budget-note"
                         placeholder="例如：包含外食和買菜"
                         value={budgetForm.note}
                         onChange={e => setBudgetForm({ ...budgetForm, note: e.target.value })}

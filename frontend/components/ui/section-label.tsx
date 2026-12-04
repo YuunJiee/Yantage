@@ -10,10 +10,9 @@ export function SectionLabel({ children }: { children: ReactNode }) {
 }
 
 /** Tighter label for a field group inside a form/Sheet (e.g. "圖示", "分類"). */
-export function FormSectionLabel({ children }: { children: ReactNode }) {
-    return (
-        <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3">
-            {children}
-        </p>
-    );
+export function FormSectionLabel({ children, htmlFor }: { children: ReactNode; htmlFor?: string }) {
+    const className = "block text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3";
+    return htmlFor
+        ? <label htmlFor={htmlFor} className={className}>{children}</label>
+        : <p className={className}>{children}</p>;
 }
