@@ -28,6 +28,7 @@ export function IncomeItemDialog({ open, onOpenChange, onSave, editingItem }: In
 
     useEffect(() => {
         if (open && editingItem) {
+            // Reset each time the sheet opens; it stays mounted while closed.
             setName(editingItem.name);
             setAmount(editingItem.amount.toString());
         } else if (open) {
@@ -64,11 +65,13 @@ export function IncomeItemDialog({ open, onOpenChange, onSave, editingItem }: In
 
     useEffect(() => {
         if (saveError) toast(editingItem ? '更新收入項目失敗' : '新增收入項目失敗', 'error');
-    }, [saveError]);
+    // Toast once per new error; the edited item only picks the wording.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [saveError, toast]);
 
     useEffect(() => {
         if (deleteError) toast('刪除收入項目失敗', 'error');
-    }, [deleteError]);
+    }, [deleteError, toast]);
 
     return (
         <Sheet

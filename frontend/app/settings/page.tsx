@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,18 +17,13 @@ import { useSetting } from '@/lib/hooks';
 export default function SettingsPage() {
     const { value: budgetStartDaySetting, isError: budgetStartDayError, refresh: refreshBudgetStartDay } = useSetting('budget_start_day');
     const { value: updateIntervalSetting, isError: updateIntervalError, refresh: refreshUpdateInterval } = useSetting('price_update_interval_minutes');
-    const [budgetStartDay, setBudgetStartDay] = useState('1');
-    const [updateInterval, setUpdateInterval] = useState('60');
+    // Local edits win over the fetched value until the next save.
+    const [budgetDayDraft, setBudgetStartDay] = useState<string | null>(null);
+    const [intervalDraft, setUpdateInterval] = useState<string | null>(null);
+    const budgetStartDay = budgetDayDraft ?? budgetStartDaySetting ?? '1';
+    const updateInterval = intervalDraft ?? updateIntervalSetting ?? '60';
     const [resetStep, setResetStep] = useState(0);
     const [isIntegrationOpen, setIsIntegrationOpen] = useState(false);
-
-    useEffect(() => {
-        if (budgetStartDaySetting) setBudgetStartDay(budgetStartDaySetting);
-    }, [budgetStartDaySetting]);
-
-    useEffect(() => {
-        if (updateIntervalSetting) setUpdateInterval(updateIntervalSetting);
-    }, [updateIntervalSetting]);
 
     const handleSaveUpdateInterval = async (val: string) => {
         setUpdateInterval(val);

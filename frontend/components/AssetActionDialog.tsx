@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Sheet } from '@/components/ui/sheet';
 import { AssetHistoryView } from './views/AssetHistoryView';
 import { EditAssetView } from './views/EditAssetView';
@@ -25,12 +25,8 @@ interface DynamicContentProps {
 }
 
 export function AssetActionDialog({ isOpen, onClose, asset, initialMode = 'history' }: AssetActionDialogProps) {
+    // Parent remounts this per asset/mode (key), so initialMode only seeds the state.
     const [mode, setMode] = useState(initialMode);
-
-    useEffect(() => {
-        if (!isOpen) return;
-        setMode(initialMode);
-    }, [isOpen, initialMode]);
 
     if (!asset) return null;
 

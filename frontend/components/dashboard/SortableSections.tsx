@@ -49,6 +49,7 @@ export function SortableSections({ sections }: SortableSectionsProps) {
             try {
                 const parsed: SectionId[] = JSON.parse(saved);
                 if (Array.isArray(parsed) && parsed.length === DEFAULT_SECTION_ORDER.length) {
+                    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage only exists after hydration; reading it during render would mismatch the server HTML
                     setSectionOrder(parsed);
                 }
             } catch { /* ignore */ }

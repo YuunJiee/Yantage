@@ -13,6 +13,7 @@ export function PrivacyProvider({ children }: { children: React.ReactNode }) {
     const [isPrivacyMode, setIsPrivacyMode] = useState(false);
 
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage only exists after hydration; reading it during render would mismatch the server HTML
         if (localStorage.getItem('privacy-mode') === 'true') setIsPrivacyMode(true);
     }, []);
 

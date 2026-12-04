@@ -41,6 +41,7 @@ export function AssetAccordion({ category, title, totalAmount, assets, onActionC
 
     useEffect(() => {
         const saved = localStorage.getItem(`accordion_open_${category}`);
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage only exists after hydration; reading it during render would mismatch the server HTML
         if (saved !== null) setIsOpen(saved === 'true');
         const t = setTimeout(() => setIsMounted(true), 100);
         return () => clearTimeout(t);
@@ -283,6 +284,7 @@ export function AssetAccordion({ category, title, totalAmount, assets, onActionC
 
             {selectedAsset && (
                 <AssetActionDialog
+                    key={`${selectedAsset?.id}-${dialogMode}`}
                     isOpen={!!selectedAsset}
                     onClose={handleCloseDialogs}
                     asset={selectedAsset}

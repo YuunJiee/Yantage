@@ -212,6 +212,8 @@ export function useCategoryVisibility() {
     const { value: visibleCatsRaw, refresh } = useSetting('visible_categories');
     const [visibility, setVisibility] = useState<Record<string, boolean>>({});
 
+    // The setting is mirrored from SWR plus a localStorage fallback that only exists after hydration.
+    /* eslint-disable react-hooks/set-state-in-effect */
     useEffect(() => {
         if (!visibleCatsRaw) {
             const cached = localStorage.getItem('setting_visible_categories');
@@ -230,6 +232,7 @@ export function useCategoryVisibility() {
             localStorage.setItem('setting_visible_categories', JSON.stringify(parsed));
         } catch { /* ignore malformed JSON */ }
     }, [visibleCatsRaw]);
+    /* eslint-enable react-hooks/set-state-in-effect */
 
     const toggle = async (cat: string) => {
         const next = { ...visibility, [cat]: visibility[cat] === false };

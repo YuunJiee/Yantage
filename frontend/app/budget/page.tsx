@@ -87,11 +87,13 @@ export default function BudgetPage() {
 
     useEffect(() => {
         if (budgetSaveError) toast(editingBudgetId ? '更新類別失敗' : '新增類別失敗', 'error');
-    }, [budgetSaveError]);
+    // Toast once per new error; the edited item only picks the wording.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [budgetSaveError, toast]);
 
     useEffect(() => {
         if (budgetDeleteError) toast('刪除類別失敗', 'error');
-    }, [budgetDeleteError]);
+    }, [budgetDeleteError, toast]);
 
     // Metrics
     const totalIncome = computeTotalIncome(incomeItems);

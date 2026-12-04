@@ -80,7 +80,7 @@ export function AddAssetDialog({ isOpen, onClose, defaultCategory }: AddAssetDia
             setContractAddress('');
             setDecimals('18');
         }
-    }, [isOpen, defaultCategory]);
+    }, [isOpen, defaultCategory, clearPrice]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
