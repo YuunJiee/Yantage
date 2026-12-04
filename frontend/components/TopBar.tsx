@@ -9,12 +9,14 @@ import { useState } from 'react';
 import { refreshPrices } from '@/lib/api';
 import { SWR_KEYS } from '@/lib/hooks';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/components/ui/toast';
 
 export function TopBar() {
     const { isPrivacyMode, togglePrivacyMode } = usePrivacy();
     const pathname = usePathname();
     const isHome = pathname === '/';
     const [refreshing, setRefreshing] = useState(false);
+    const { toast } = useToast();
 
     const handleRefresh = async () => {
         if (refreshing) return;
@@ -22,6 +24,8 @@ export function TopBar() {
         try {
             await refreshPrices();
             mutate(SWR_KEYS.dashboard);
+        } catch {
+            toast('報價更新失敗，請稍後再試', 'error');
         } finally {
             setRefreshing(false);
         }

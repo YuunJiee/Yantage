@@ -96,7 +96,7 @@
   --secondary: #E0D5C3;
   --secondary-foreground: #3a332a;
   --muted: #eeede8;
-  --muted-foreground: #7a7470;
+  --muted-foreground: #736e6a; /* 4.6:1 on --background */
   --border: #deded9;
   --input: #deded9;
 
@@ -155,8 +155,9 @@
 
 @layer components {
   :root {
-    --color-trend-up: #8ABF9E;
-    --color-trend-down: #D4A59A;
+    /* Same Morandi hues, darkened to 4.6:1 on --background — these colour text, not just shapes */
+    --color-trend-up: #437A58;
+    --color-trend-down: #A75947;
   }
 
   .dark {

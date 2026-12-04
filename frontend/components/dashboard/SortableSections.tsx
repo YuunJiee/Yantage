@@ -4,16 +4,23 @@ import { useState, useEffect, type ReactNode } from 'react';
 import { GripHorizontal } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
-    DndContext, closestCenter, PointerSensor, TouchSensor,
+    DndContext, closestCenter, KeyboardSensor, PointerSensor, TouchSensor,
     useSensor, useSensors, type DragEndEvent,
 } from '@dnd-kit/core';
-import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
+import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { PREF_COOKIES, parseStringList, writeCookie } from '@/lib/prefs';
 
 export type SectionId = 'goals' | 'chart' | 'performers' | 'assets';
 
 const DEFAULT_SECTION_ORDER: SectionId[] = ['goals', 'chart', 'performers', 'assets'];
-const STORAGE_KEY = 'dashboard_section_order';
+const LEGACY_STORAGE_KEY = 'dashboard_section_order';
+
+/** A saved order is used only if it is a permutation of the known sections. */
+export function toSectionOrder(list: string[] | undefined): SectionId[] | undefined {
+    if (!list || list.length !== DEFAULT_SECTION_ORDER.length) return undefined;
+    return DEFAULT_SECTION_ORDER.every(id => list.includes(id)) ? (list as SectionId[]) : undefined;
+}
 
 function SortableSection({ id, children }: { id: SectionId; children: ReactNode }) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
@@ -26,6 +33,7 @@ function SortableSection({ id, children }: { id: SectionId; children: ReactNode 
             <div
                 {...attributes}
                 {...listeners}
+                aria-label="拖曳以調整區塊順序（空白鍵拿起，方向鍵移動）"
                 className="flex justify-center pb-2 cursor-grab active:cursor-grabbing touch-none select-none"
             >
                 <GripHorizontal className="w-4 h-4 text-muted-foreground/20 hover:text-muted-foreground/50 transition-colors" />
@@ -37,27 +45,30 @@ function SortableSection({ id, children }: { id: SectionId; children: ReactNode 
 
 interface SortableSectionsProps {
     sections: { id: SectionId; render: () => ReactNode }[];
+    /** Order read from the cookie on the server; undefined when the cookie was never set. */
+    initialOrder?: string[];
 }
 
-/** Drag-to-reorder dashboard sections, persisted to localStorage across reloads. */
-export function SortableSections({ sections }: SortableSectionsProps) {
-    const [sectionOrder, setSectionOrder] = useState<SectionId[]>(DEFAULT_SECTION_ORDER);
+/** Drag-to-reorder dashboard sections, persisted to a cookie so the server renders the saved order. */
+export function SortableSections({ sections, initialOrder }: SortableSectionsProps) {
+    const [sectionOrder, setSectionOrder] = useState<SectionId[]>(
+        () => toSectionOrder(initialOrder) ?? DEFAULT_SECTION_ORDER,
+    );
 
+    // One-time migration of an order saved before prefs moved to cookies.
     useEffect(() => {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-            try {
-                const parsed: SectionId[] = JSON.parse(saved);
-                if (Array.isArray(parsed) && parsed.length === DEFAULT_SECTION_ORDER.length) {
-                    setSectionOrder(parsed);
-                }
-            } catch { /* ignore */ }
-        }
-    }, []);
+        if (initialOrder) return;
+        const legacy = toSectionOrder(parseStringList(localStorage.getItem(LEGACY_STORAGE_KEY)));
+        localStorage.removeItem(LEGACY_STORAGE_KEY);
+        if (!legacy) return;
+        writeCookie(PREF_COOKIES.sectionOrder, JSON.stringify(legacy));
+        setSectionOrder(legacy);
+    }, [initialOrder]);
 
     const sensors = useSensors(
         useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
         useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
+        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
     );
 
     function handleDragEnd(event: DragEndEvent) {
@@ -65,7 +76,7 @@ export function SortableSections({ sections }: SortableSectionsProps) {
         if (!over || active.id === over.id) return;
         setSectionOrder(prev => {
             const next = arrayMove(prev, prev.indexOf(active.id as SectionId), prev.indexOf(over.id as SectionId));
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+            writeCookie(PREF_COOKIES.sectionOrder, JSON.stringify(next));
             return next;
         });
     }

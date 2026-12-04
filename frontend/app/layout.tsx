@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Lora, Plus_Jakarta_Sans } from "next/font/google";
+import { cookies } from "next/headers";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -30,17 +31,17 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
 };
 
 import { ClientLayout } from "@/components/ClientLayout";
+import { PREF_COOKIES } from "@/lib/prefs";
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const privacy = (await cookies()).get(PREF_COOKIES.privacy)?.value;
   return (
     <html lang="zh-TW" suppressHydrationWarning>
       <head>
@@ -50,7 +51,7 @@ export default function RootLayout({
         className={`${plusJakartaSans.variable} ${lora.variable} antialiased`}
         data-chart-theme="Morandi"
       >
-        <ClientLayout>
+        <ClientLayout initialPrivacy={privacy === undefined ? undefined : privacy === "true"}>
           {children}
         </ClientLayout>
       </body>

@@ -8,6 +8,7 @@ import { AssetActionDialog } from './AssetActionDialog';
 import { AssetRowIcon } from './AssetAccordion/AssetRowIcon';
 import { getAssetDisplayValue } from './AssetAccordion/helpers';
 import { getSubCategoryLabel } from '@/lib/constants';
+import { setCategoryCollapsed } from '@/lib/prefs';
 import type { Asset, AssetGroup } from '@/lib/types';
 
 const CATEGORY_DOT: Record<string, string> = {
@@ -24,14 +25,15 @@ interface AssetAccordionProps {
     title: string;
     totalAmount: number;
     assets: Asset[];
-    color: string;
     onActionClick?: () => void;
     actionIcon?: React.ReactNode;
     percentage?: number;
+    /** Open state read from the cookie on the server; undefined when the cookie was never set. */
+    initialOpen?: boolean;
 }
 
-export function AssetAccordion({ category, title, totalAmount, assets, onActionClick, actionIcon, percentage }: AssetAccordionProps) {
-    const [isOpen, setIsOpen] = useState(true);
+export function AssetAccordion({ category, title, totalAmount, assets, onActionClick, actionIcon, percentage, initialOpen }: AssetAccordionProps) {
+    const [isOpen, setIsOpen] = useState(initialOpen ?? true);
     const [isMounted, setIsMounted] = useState(false);
     const [expandedWeb3Groups, setExpandedWeb3Groups] = useState<Record<string, boolean>>({});
     const privateMoney = usePrivateMoney();
@@ -40,16 +42,22 @@ export function AssetAccordion({ category, title, totalAmount, assets, onActionC
     const [dialogMode, setDialogMode] = useState<'history' | 'edit' | 'adjust'>('history');
 
     useEffect(() => {
-        const saved = localStorage.getItem(`accordion_open_${category}`);
-        if (saved !== null) setIsOpen(saved === 'true');
+        // One-time migration of open state saved before prefs moved to cookies.
+        const legacyKey = `accordion_open_${category}`;
+        const legacy = localStorage.getItem(legacyKey);
+        localStorage.removeItem(legacyKey);
+        if (initialOpen === undefined && legacy !== null) {
+            setCategoryCollapsed(category, legacy !== 'true');
+            setIsOpen(legacy === 'true');
+        }
         const t = setTimeout(() => setIsMounted(true), 100);
         return () => clearTimeout(t);
-    }, [category]);
+    }, [category, initialOpen]);
 
     const toggleOpen = () => {
         const newState = !isOpen;
         setIsOpen(newState);
-        localStorage.setItem(`accordion_open_${category}`, String(newState));
+        setCategoryCollapsed(category, !newState);
     };
 
     const handleCardClick = (asset: Asset) => {
@@ -110,31 +118,39 @@ export function AssetAccordion({ category, title, totalAmount, assets, onActionC
     return (
         <div>
             {/* ── Category Header Row ─────────────────────────── */}
-            <div
-                onClick={toggleOpen}
-                className="flex items-center gap-3 py-3 cursor-pointer select-none group"
-            >
-                {/* Color dot */}
-                <div className={cn("w-2 h-2 rounded-full shrink-0", dot)} />
+            <div className="relative flex items-center gap-3 py-3 select-none group">
+                {/* Stretched over the whole row so the row stays clickable while the action button sits on top */}
+                <h3>
+                    <button
+                        type="button"
+                        onClick={toggleOpen}
+                        aria-expanded={isOpen}
+                        className="flex items-center gap-3 text-left cursor-pointer after:absolute after:inset-0 after:content-['']"
+                    >
+                        {/* Color dot */}
+                        <span className={cn("w-2 h-2 rounded-full shrink-0", dot)} />
 
-                {/* Title — uppercase/tracked so it reads as a group label, distinct from item names below */}
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground/80 flex items-center gap-1.5">
-                    {title}
+                        {/* Title — uppercase/tracked so it reads as a group label, distinct from item names below */}
+                        <span className="text-xs font-semibold uppercase tracking-wider text-foreground/80">
+                            {title}
+                        </span>
+
+                        {/* Allocation % */}
+                        {percentage !== undefined && percentage > 0 && (
+                            <span className="text-[11px] text-muted-foreground font-medium tabular-nums">{percentage}%</span>
+                        )}
+                    </button>
                 </h3>
-
-                {/* Allocation % */}
-                {percentage !== undefined && percentage > 0 && (
-                    <span className="text-[11px] text-muted-foreground/70 font-medium tabular-nums">{percentage}%</span>
-                )}
 
                 {/* Right side */}
                 <div className="ml-auto flex items-center gap-2">
                     {/* Quick actions */}
                     {onActionClick && actionIcon && (
                         <button
+                            type="button"
                             onClick={(e) => { e.stopPropagation(); onActionClick(); }}
-                            className="p-1.5 rounded-full hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                            title="Action"
+                            className="relative z-10 p-1.5 rounded-full hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                            aria-label="管理加密貨幣連接"
                         >
                             <span className="w-3.5 h-3.5 block [&>svg]:w-3.5 [&>svg]:h-3.5">{actionIcon}</span>
                         </button>
@@ -157,7 +173,7 @@ export function AssetAccordion({ category, title, totalAmount, assets, onActionC
             {/* ── Asset List ─────────────────────────────────── */}
             <div className={cn(
                 "grid",
-                isMounted && "transition-all duration-200 ease-in-out",
+                isMounted && "transition-[grid-template-rows,opacity] duration-200 ease-in-out motion-reduce:transition-none",
                 isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
             )}>
                 <div className="overflow-hidden">
@@ -170,17 +186,19 @@ export function AssetAccordion({ category, title, totalAmount, assets, onActionC
                                     const isExpanded = expandedWeb3Groups[item.groupKey];
                                     return (
                                         <div key={item.groupKey}>
-                                            <div
+                                            <button
+                                                type="button"
                                                 onClick={(e) => toggleGroupExpand(e, item.groupKey)}
-                                                className="flex items-center gap-3 py-3 cursor-pointer hover:bg-muted/40 rounded-lg px-1 -mx-1 transition-colors"
+                                                aria-expanded={!!isExpanded}
+                                                className="flex w-[calc(100%+0.5rem)] items-center gap-3 py-3 text-left cursor-pointer hover:bg-muted/40 rounded-lg px-1 -mx-1 transition-colors"
                                             >
                                                 <AssetRowIcon icon={item.icon} category={item.category} subCategory={item.sub_category} />
                                                 <div className="flex-1 min-w-0">
                                                     <div className="flex items-center gap-1.5">
                                                         <span className="text-sm font-medium text-foreground truncate">{item.name}</span>
-                                                        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-semibold">{item.assets.length} 條鏈</span>
+                                                        <span className="text-[10px] text-muted-foreground font-semibold">{item.assets.length} 條鏈</span>
                                                     </div>
-                                                    <div className="text-[11px] text-muted-foreground">Multi-Chain</div>
+                                                    <div className="text-[11px] text-muted-foreground">多鏈</div>
                                                 </div>
                                                 <div className="flex items-center gap-1.5">
                                                     <span className="text-sm font-semibold tabular-nums">
@@ -188,17 +206,18 @@ export function AssetAccordion({ category, title, totalAmount, assets, onActionC
                                                     </span>
                                                     <ChevronDown className={cn("w-3.5 h-3.5 text-muted-foreground/50 transition-transform", isExpanded && "rotate-180")} />
                                                 </div>
-                                            </div>
+                                            </button>
 
                                             {isExpanded && (
                                                 <div className="pl-4 border-l border-border/40 ml-4 mb-1">
                                                     {item.assets.map((asset) => {
                                                         const value = getAssetDisplayValue(asset);
                                                         return (
-                                                            <div
+                                                            <button
+                                                                type="button"
                                                                 key={asset.id}
                                                                 onClick={() => handleCardClick(asset)}
-                                                                className="flex items-center justify-between py-2.5 cursor-pointer hover:bg-muted/40 rounded-lg px-2 -mx-2 transition-colors"
+                                                                className="flex w-[calc(100%+1rem)] items-center justify-between py-2.5 text-left cursor-pointer hover:bg-muted/40 rounded-lg px-2 -mx-2 transition-colors"
                                                             >
                                                                 <div className="flex items-center gap-2">
                                                                     <span className="text-[10px] font-bold text-muted-foreground uppercase w-8 text-center">{asset.network?.substring(0, 3)}</span>
@@ -207,7 +226,7 @@ export function AssetAccordion({ category, title, totalAmount, assets, onActionC
                                                                 <span className="text-xs font-semibold tabular-nums">
                                                                     {privateMoney(value, '••••', { maximumFractionDigits: 0 })}
                                                                 </span>
-                                                            </div>
+                                                            </button>
                                                         );
                                                     })}
                                                 </div>
@@ -221,11 +240,12 @@ export function AssetAccordion({ category, title, totalAmount, assets, onActionC
                                 const value = getAssetDisplayValue(asset);
 
                                 return (
-                                    <div
+                                    <button
+                                        type="button"
                                         key={asset.id}
                                         onClick={() => handleCardClick(asset)}
                                         className={cn(
-                                            "flex items-center gap-3 py-3 cursor-pointer hover:bg-muted/40 rounded-lg px-1 -mx-1 transition-colors group/row",
+                                            "flex w-[calc(100%+0.5rem)] items-center gap-3 py-3 text-left cursor-pointer hover:bg-muted/40 rounded-lg px-1 -mx-1 transition-colors group/row",
                                             asset.include_in_net_worth === false && "opacity-50"
                                         )}
                                     >
@@ -250,12 +270,12 @@ export function AssetAccordion({ category, title, totalAmount, assets, onActionC
                                                     <span className="text-muted-foreground/40 text-[11px]">·</span>
                                                 )}
                                                 {asset.last_updated_at && (
-                                                    <span className="text-[11px] text-muted-foreground/60">
+                                                    <span className="text-[11px] text-muted-foreground">
                                                         {asset.last_updated_at.slice(5, 10).replace('-', '/')}
                                                     </span>
                                                 )}
                                                 {asset.category === 'Liabilities' && asset.payment_due_day && (
-                                                    <span className="text-[11px] text-muted-foreground/80">每月 {asset.payment_due_day} 日</span>
+                                                    <span className="text-[11px] text-muted-foreground">每月 {asset.payment_due_day} 日</span>
                                                 )}
                                             </div>
                                         </div>
@@ -266,12 +286,12 @@ export function AssetAccordion({ category, title, totalAmount, assets, onActionC
                                                 {privateMoney(value, '••••', { maximumFractionDigits: 0 })}
                                             </div>
                                             {totalAmount > 0 && asset.include_in_net_worth !== false && (
-                                                <div className="text-[11px] text-muted-foreground/60 tabular-nums">
+                                                <div className="text-[11px] text-muted-foreground tabular-nums">
                                                     {Math.round((value / totalAmount) * 100)}%
                                                 </div>
                                             )}
                                         </div>
-                                    </div>
+                                    </button>
                                 );
                             })}
                         </div>

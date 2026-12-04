@@ -18,7 +18,7 @@ export function NetWorthTrendChart({ className }: NetWorthTrendChartProps) {
 
     useEffect(() => { setMounted(true); }, []);
 
-    const { history: data, isLoading } = useNetWorthHistory(range);
+    const { history: data, isLoading, isError, refresh } = useNetWorthHistory(range);
 
     // Compute tick positions: snap to the closest data point on/after the 1st of each month.
     // For 30d use weekly ticks; longer ranges skip months based on span.
@@ -56,23 +56,23 @@ export function NetWorthTrendChart({ className }: NetWorthTrendChartProps) {
         return result;
     }, [data, range]);
 
-    if (!mounted) return <div className={cn("h-[320px]", className)} />;
-
     return (
         <div className={className}>
             <div className="flex items-center justify-between mb-3">
-                <h2 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
+                <h2 className="text-xs font-semibold text-muted-foreground">
                     淨值趨勢
                 </h2>
                 <div className="flex gap-3">
                     {CHART_RANGES.map(({ key, label }) => (
                         <button
                             key={key}
+                            type="button"
                             onClick={() => setRange(key)}
+                            aria-pressed={range === key}
                             className={cn(
-                                'text-xs font-medium transition-all duration-200 pb-px',
+                                '-m-1 p-1 text-xs font-medium transition-colors duration-200',
                                 range === key
-                                    ? 'text-foreground border-b border-foreground/50'
+                                    ? 'text-foreground underline underline-offset-4 decoration-foreground/50'
                                     : 'text-muted-foreground hover:text-foreground'
                             )}
                         >
@@ -83,8 +83,14 @@ export function NetWorthTrendChart({ className }: NetWorthTrendChartProps) {
             </div>
 
             <div className="h-[300px] w-full min-w-0 overflow-hidden">
-                {isLoading ? (
+                {/* Chart body waits for mount (recharts measures the DOM); header renders immediately so height stays fixed */}
+                {!mounted || isLoading ? (
                     <div className="h-full w-full flex items-center justify-center text-muted-foreground text-sm">載入中…</div>
+                ) : isError ? (
+                    <div className="h-full w-full flex flex-col items-center justify-center text-muted-foreground gap-1.5">
+                        <p className="text-sm">無法載入趨勢</p>
+                        <button type="button" onClick={() => refresh()} className="text-xs underline underline-offset-2 hover:text-foreground">重試</button>
+                    </div>
                 ) : data.length === 0 ? (
                     <div className="h-full w-full flex flex-col items-center justify-center text-muted-foreground gap-1.5">
                         <p className="text-sm">尚無資料</p>
@@ -119,7 +125,7 @@ export function NetWorthTrendChart({ className }: NetWorthTrendChartProps) {
                                 tickLine={false}
                                 axisLine={false}
                                 tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
-                                tickFormatter={(val) => privateMoney(val, '••••', { notation: 'compact', maximumFractionDigits: 0 })}
+                                tickFormatter={(val) => privateMoney(val, '••••', { notation: 'compact', maximumFractionDigits: 2 })}
                                 domain={['auto', 'auto']}
                             />
                             <Tooltip

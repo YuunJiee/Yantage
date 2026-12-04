@@ -32,7 +32,7 @@ export function PageError({
             {onRetry && (
                 <button
                     onClick={onRetry}
-                    className="text-sm text-primary underline underline-offset-2 hover:opacity-80 transition-opacity"
+                    className="text-sm text-foreground underline underline-offset-2 hover:opacity-80 transition-opacity"
                 >
                     重試
                 </button>

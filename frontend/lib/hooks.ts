@@ -73,7 +73,7 @@ export function useDashboard(fallbackData?: DashboardData) {
  * Each range is cached independently (e.g. '30d', '1y', 'all').
  */
 export function useNetWorthHistory(range: string) {
-    const { data, error, isLoading } = useSWR<HistoryPoint[]>(
+    const { data, error, isLoading, mutate } = useSWR<HistoryPoint[]>(
         SWR_KEYS.history(range),
         () => fetchHistory(range),
         {
@@ -86,6 +86,7 @@ export function useNetWorthHistory(range: string) {
         history: data ?? [],
         isLoading,
         isError: !!error,
+        refresh: mutate,
     };
 }
 
@@ -210,7 +211,10 @@ export function useSetting(key: string) {
  */
 export function useCategoryVisibility() {
     const { value: visibleCatsRaw, refresh } = useSetting('visible_categories');
-    const [visibility, setVisibility] = useState<Record<string, boolean>>({});
+    // Seeded from SWR fallback (server-fetched on the dashboard) so hidden categories never paint first.
+    const [visibility, setVisibility] = useState<Record<string, boolean>>(() => {
+        try { return visibleCatsRaw ? JSON.parse(visibleCatsRaw) : {}; } catch { return {}; }
+    });
 
     useEffect(() => {
         if (!visibleCatsRaw) {

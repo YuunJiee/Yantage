@@ -73,14 +73,15 @@ export function GoalWidget({ dashboardData, onEditGoal, onAddGoal }: {
                     const isComplete = netWorth >= goal.target_amount;
 
                     return (
-                        <div
+                        <button
+                            type="button"
                             key={goal.id}
                             onClick={() => onEditGoal(goal)}
-                            className="cursor-pointer group"
+                            className="block w-full text-left cursor-pointer group"
                         >
                             <div className="flex items-baseline justify-between mb-2">
-                                <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">{goal.name}</span>
-                                <span className="text-[11px] text-muted-foreground/70 tabular-nums">
+                                <span className="text-xs font-semibold text-muted-foreground">{goal.name}</span>
+                                <span className="text-[11px] text-muted-foreground tabular-nums">
                                     {fmt(netWorth)} / {fmt(goal.target_amount)}
                                 </span>
                             </div>
@@ -88,20 +89,20 @@ export function GoalWidget({ dashboardData, onEditGoal, onAddGoal }: {
                                 <div className="flex items-end gap-2">
                                     <span className="font-display text-[1.6rem] font-medium tracking-tight tabular-nums leading-none">{progress.toFixed(1)}%</span>
                                     {forecast && !isComplete && (
-                                        <span className="text-[11px] text-muted-foreground/70 mb-0.5">預計 {forecast.predicted_date}</span>
+                                        <span className="text-[11px] text-muted-foreground mb-0.5">預計 {forecast.predicted_date}</span>
                                     )}
                                     {isComplete && (
-                                        <span className="text-[11px] text-emerald-600 mb-0.5 font-medium">已達成</span>
+                                        <span className="text-[11px] text-emerald-700 mb-0.5 font-medium">已達成</span>
                                     )}
                                 </div>
                                 {!isComplete && (
-                                    <span className="text-[11px] text-muted-foreground/60 tabular-nums">還差 {fmt(remaining)}</span>
+                                    <span className="text-[11px] text-muted-foreground tabular-nums">還差 {fmt(remaining)}</span>
                                 )}
                             </div>
                             <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
-                                <div className="h-full bg-foreground/70 transition-all duration-700 rounded-full" style={{ width: `${progress}%` }} />
+                                <div className="h-full bg-foreground/70 transition-[width] duration-700 motion-reduce:transition-none rounded-full" style={{ width: `${progress}%` }} />
                             </div>
-                        </div>
+                        </button>
                     );
                 }
 
@@ -117,10 +118,10 @@ export function GoalWidget({ dashboardData, onEditGoal, onAddGoal }: {
                     });
 
                     return (
-                        <div key={goal.id} onClick={() => onEditGoal(goal)} className="cursor-pointer">
+                        <button type="button" key={goal.id} onClick={() => onEditGoal(goal)} className="block w-full text-left cursor-pointer">
                             <div className="flex items-baseline justify-between mb-3">
-                                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{goal.name}</span>
-                                <span className={cn('text-xs font-medium', isBalanced ? 'text-emerald-600' : 'text-amber-500')}>
+                                <span className="text-xs font-semibold text-muted-foreground">{goal.name}</span>
+                                <span className={cn('text-xs font-medium', isBalanced ? 'text-emerald-700' : 'text-amber-700')}>
                                     {isBalanced ? '已平衡' : '失衡'}
                                 </span>
                             </div>
@@ -134,11 +135,11 @@ export function GoalWidget({ dashboardData, onEditGoal, onAddGoal }: {
                                         <div key={cat}>
                                             <div className="flex justify-between text-xs mb-1">
                                                 <span className="text-muted-foreground">{CATEGORY_ZH[cat] ?? cat}</span>
-                                                <span className="tabular-nums text-muted-foreground/70">
+                                                <span className="tabular-nums text-muted-foreground">
                                                     {currentPct.toFixed(1)}%
-                                                    <span className="opacity-50"> / {targetPct}%</span>
+                                                    <span> / {targetPct}%</span>
                                                     {diff !== 0 && (
-                                                        <span className={cn('ml-1', diff > 0 ? 'text-amber-500' : 'text-red-400')}>
+                                                        <span className={cn('ml-1', diff > 0 ? 'text-amber-700' : 'text-red-600')}>
                                                             ({diff > 0 ? '+' : ''}{diff.toFixed(1)}%)
                                                         </span>
                                                     )}
@@ -150,7 +151,7 @@ export function GoalWidget({ dashboardData, onEditGoal, onAddGoal }: {
                                                     style={{ left: `${Math.min(targetPct, 100)}%` }}
                                                 />
                                                 <div
-                                                    className={cn('h-full transition-all duration-700 rounded-full', barOk ? 'bg-emerald-500/70' : diff > 5 ? 'bg-amber-400/70' : 'bg-red-400/70')}
+                                                    className={cn('h-full transition-[width] duration-700 motion-reduce:transition-none rounded-full', barOk ? 'bg-emerald-500/70' : diff > 5 ? 'bg-amber-400/70' : 'bg-red-400/70')}
                                                     style={{ width: `${Math.min(currentPct, 100)}%` }}
                                                 />
                                             </div>
@@ -158,7 +159,7 @@ export function GoalWidget({ dashboardData, onEditGoal, onAddGoal }: {
                                     );
                                 })}
                             </div>
-                        </div>
+                        </button>
                     );
                 }
 

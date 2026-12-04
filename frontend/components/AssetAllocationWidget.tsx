@@ -44,15 +44,17 @@ export function AssetAllocationWidget({ assets }: AssetAllocationWidgetProps) {
     return (
         <div>
             <div className="flex items-center justify-between mb-3">
-                <h2 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
+                <h2 className="text-xs font-semibold text-muted-foreground">
                     資產配置
                 </h2>
                 <div className="flex gap-3">
                     {(['Category', 'SubCategory'] as const).map(m => (
                         <button
                             key={m}
+                            type="button"
                             onClick={() => setViewMode(m)}
-                            className={cn('text-xs font-medium transition-colors',
+                            aria-pressed={viewMode === m}
+                            className={cn('-my-1 py-1 text-xs font-medium transition-colors',
                                 viewMode === m ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
                             )}
                         >

@@ -5,7 +5,7 @@ import { PrivacyProvider } from '@/components/PrivacyProvider';
 import { TopBar } from '@/components/TopBar';
 import { ToastProvider } from '@/components/ui/toast';
 
-export function ClientLayout({ children }: { children: React.ReactNode }) {
+export function ClientLayout({ children, initialPrivacy }: { children: React.ReactNode; initialPrivacy?: boolean }) {
     return (
         <SWRConfig value={{
             revalidateOnFocus: false,
@@ -13,7 +13,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
             dedupingInterval: 30000,
             errorRetryCount: 2,
         }}>
-                    <PrivacyProvider>
+                    <PrivacyProvider initialPrivacy={initialPrivacy}>
                         <ToastProvider>
                             <div className="min-h-screen bg-background text-foreground">
                                 <TopBar />

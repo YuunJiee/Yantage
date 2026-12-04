@@ -26,7 +26,7 @@ export function NetWorthHero({ data }: { data: DashboardData }) {
         <>
             {/* ── Net Worth Hero — always first ──────────────── */}
             <section>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3">淨資產</p>
+                <p className="text-xs font-semibold text-muted-foreground mb-3">淨資產</p>
                 <p className="font-display text-[3.25rem] font-medium tracking-tight leading-none">
                     {privateMoney(data.net_worth, '••••••')}
                 </p>
@@ -41,8 +41,9 @@ export function NetWorthHero({ data }: { data: DashboardData }) {
                     <span className="text-muted-foreground font-normal">
                         ({data.total_roi.toFixed(1)}%)
                     </span>
+                    <span className="ml-1 text-muted-foreground font-normal">未實現損益</span>
                 </div>
-                <p className="text-[11px] text-muted-foreground/50 mt-4">更新於 {formattedTime}</p>
+                <p className="text-[11px] text-muted-foreground mt-4">更新於 {formattedTime}</p>
             </section>
 
             {/* ── Stale Warning ──────────────────────────────── */}
