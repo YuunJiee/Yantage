@@ -16,6 +16,8 @@ export function NetWorthTrendChart({ className }: NetWorthTrendChartProps) {
     const [range, setRange] = useState<string>('30d');
     const [mounted, setMounted] = useState(false);
 
+    // Recharts measures the DOM, so render it only after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     useEffect(() => { setMounted(true); }, []);
 
     const { history: data, isLoading, isError, refresh } = useNetWorthHistory(range);

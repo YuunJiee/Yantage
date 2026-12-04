@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { lookupTicker } from './api';
 import { toTwTicker } from './utils';
 
@@ -55,5 +55,6 @@ export function useTickerLookup(
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [ticker, category, market]);
 
-    return { fetchedPrice, clearPrice: () => setFetchedPrice(null) };
+    const clearPrice = useCallback(() => setFetchedPrice(null), []);
+    return { fetchedPrice, clearPrice };
 }

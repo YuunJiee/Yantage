@@ -20,6 +20,7 @@ export function PrivacyProvider({ children, initialPrivacy }: { children: React.
         localStorage.removeItem('privacy-mode');
         if (initialPrivacy !== undefined || legacy === null) return;
         writeCookie(PREF_COOKIES.privacy, legacy);
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time migration from localStorage, which only exists after hydration
         if (legacy === 'true') setIsPrivacyMode(true);
     }, [initialPrivacy]);
 

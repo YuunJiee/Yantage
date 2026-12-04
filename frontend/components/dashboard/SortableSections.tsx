@@ -62,6 +62,7 @@ export function SortableSections({ sections, initialOrder }: SortableSectionsPro
         localStorage.removeItem(LEGACY_STORAGE_KEY);
         if (!legacy) return;
         writeCookie(PREF_COOKIES.sectionOrder, JSON.stringify(legacy));
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time migration from localStorage, which only exists after hydration
         setSectionOrder(legacy);
     }, [initialOrder]);
 

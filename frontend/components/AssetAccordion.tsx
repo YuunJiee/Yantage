@@ -48,6 +48,7 @@ export function AssetAccordion({ category, title, totalAmount, assets, onActionC
         localStorage.removeItem(legacyKey);
         if (initialOpen === undefined && legacy !== null) {
             setCategoryCollapsed(category, legacy !== 'true');
+            // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time migration from localStorage, which only exists after hydration
             setIsOpen(legacy === 'true');
         }
         const t = setTimeout(() => setIsMounted(true), 100);
@@ -303,6 +304,7 @@ export function AssetAccordion({ category, title, totalAmount, assets, onActionC
 
             {selectedAsset && (
                 <AssetActionDialog
+                    key={`${selectedAsset?.id}-${dialogMode}`}
                     isOpen={!!selectedAsset}
                     onClose={handleCloseDialogs}
                     asset={selectedAsset}

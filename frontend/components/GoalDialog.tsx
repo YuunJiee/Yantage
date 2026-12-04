@@ -61,11 +61,13 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
 
     useEffect(() => {
         if (goalError) toast(initialGoal ? '更新目標失敗' : '新增目標失敗', 'error');
-    }, [goalError]);
+    // Toast once per new error; the edited item only picks the wording.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [goalError, toast]);
 
     useEffect(() => {
         if (deleteError) toast('刪除目標失敗', 'error');
-    }, [deleteError]);
+    }, [deleteError, toast]);
 
     const [goalType, setGoalType] = useState<'NET_WORTH' | 'ASSET_ALLOCATION'>('NET_WORTH');
     const [name, setName] = useState('');
@@ -80,6 +82,7 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
 
     useEffect(() => {
         if (initialGoal) {
+            // Reset each time the sheet opens; it stays mounted while closed.
             setGoalType(initialGoal.goal_type || 'NET_WORTH');
             setName(initialGoal.name || '');
             setTargetAmount(String(initialGoal.target_amount || ''));
