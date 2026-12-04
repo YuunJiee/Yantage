@@ -1,12 +1,14 @@
+// Morandi tones to match the rest of the app. `value` is what's stored on a category, so keep the keys.
+// Icon colour on its tile is ≥3.9:1; the swatch is only shown in the picker, beside its name.
 export const COLOR_OPTIONS = [
-    { value: 'emerald', bg: 'bg-emerald-100', text: 'text-emerald-600', bar: 'bg-emerald-500' },
-    { value: 'blue', bg: 'bg-blue-100', text: 'text-blue-600', bar: 'bg-blue-500' },
-    { value: 'purple', bg: 'bg-purple-100', text: 'text-purple-600', bar: 'bg-purple-500' },
-    { value: 'amber', bg: 'bg-amber-100', text: 'text-amber-600', bar: 'bg-amber-500' },
-    { value: 'pink', bg: 'bg-pink-100', text: 'text-pink-600', bar: 'bg-pink-500' },
-    { value: 'cyan', bg: 'bg-cyan-100', text: 'text-cyan-600', bar: 'bg-cyan-500' },
-    { value: 'orange', bg: 'bg-orange-100', text: 'text-orange-600', bar: 'bg-orange-500' },
-    { value: 'rose', bg: 'bg-rose-100', text: 'text-rose-600', bar: 'bg-rose-500' },
+    { value: 'emerald', name: '綠', bg: 'bg-[#E3EBE5]', text: 'text-[#557A63]', swatch: 'bg-[#8FAE9A]' },
+    { value: 'blue',    name: '藍', bg: 'bg-[#E1E7EE]', text: 'text-[#55698A]', swatch: 'bg-[#8DA0B8]' },
+    { value: 'purple',  name: '紫', bg: 'bg-[#E8E3EC]', text: 'text-[#715F86]', swatch: 'bg-[#A497B1]' },
+    { value: 'amber',   name: '黃', bg: 'bg-[#F0E9DC]', text: 'text-[#7F683D]', swatch: 'bg-[#C2A878]' },
+    { value: 'pink',    name: '粉', bg: 'bg-[#F1E3E5]', text: 'text-[#8F5D67]', swatch: 'bg-[#CFA3AB]' },
+    { value: 'cyan',    name: '青', bg: 'bg-[#DFEAEA]', text: 'text-[#4A7778]', swatch: 'bg-[#8BB0B0]' },
+    { value: 'orange',  name: '橘', bg: 'bg-[#F1E5DC]', text: 'text-[#8E6145]', swatch: 'bg-[#C99A7C]' },
+    { value: 'rose',    name: '紅', bg: 'bg-[#EFE0DE]', text: 'text-[#8F554F]', swatch: 'bg-[#C48F89]' },
 ];
 
 export const getColors = (color: string | null) => COLOR_OPTIONS.find(c => c.value === color) ?? COLOR_OPTIONS[0];

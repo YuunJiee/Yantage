@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowDownLeft, ArrowUpRight, TrendingUp, TrendingDown } from "lucide-react";
 import { usePrivacy } from "@/components/PrivacyProvider";
 import { cn, formatMoney } from "@/lib/utils";
@@ -23,13 +24,25 @@ interface EnrichedTransaction extends Transaction {
 type View = 'transactions' | 'monthly';
 
 export default function HistoryPage() {
-    const [view, setView] = useState<View>('transactions');
-    const [range, setRange] = useState<string>('all');
+    // Tab and range live in the URL so refresh, back and shared links keep them; defaults stay out of it.
+    const searchParams = useSearchParams();
+    const router = useRouter();
+    const view: View = searchParams.get('view') === 'monthly' ? 'monthly' : 'transactions';
+    const rangeParam = searchParams.get('range');
+    const range: string = CHART_RANGES.some(r => r.key === rangeParam) ? rangeParam! : 'all';
+    const setParam = (key: string, value: string, fallback: string) => {
+        const next = new URLSearchParams(searchParams);
+        if (value === fallback) next.delete(key); else next.set(key, value);
+        const qs = next.toString();
+        router.replace(qs ? `?${qs}` : '/history', { scroll: false });
+    };
+    const setView = (v: View) => setParam('view', v, 'transactions');
+    const setRange = (key: string) => setParam('range', key, 'all');
     const [selectedTx, setSelectedTx] = useState<EnrichedTransaction | null>(null);
     const { isPrivacyMode } = usePrivacy();
     const privateMoney = usePrivateMoney();
     const { assets, refresh, isLoading, isError } = useDashboard();
-    const { history: allHistory } = useNetWorthHistory('all');
+    const { history: allHistory, isError: historyError, refresh: refreshHistory } = useNetWorthHistory('all');
 
     const transactions = useMemo<EnrichedTransaction[]>(() => {
         const all: EnrichedTransaction[] = [];
@@ -109,9 +122,11 @@ export default function HistoryPage() {
                     {(['transactions', 'monthly'] as View[]).map(v => (
                         <button
                             key={v}
+                            type="button"
                             onClick={() => setView(v)}
+                            aria-pressed={view === v}
                             className={cn(
-                                'rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-200',
+                                'rounded-lg px-3 py-1.5 text-xs font-medium transition-colors duration-200',
                                 view === v
                                     ? 'bg-background text-foreground shadow-sm'
                                     : 'text-muted-foreground hover:text-foreground'
@@ -131,10 +146,12 @@ export default function HistoryPage() {
                         {CHART_RANGES.map(({ key, label }) => (
                             <button
                                 key={key}
+                                type="button"
                                 onClick={() => setRange(key)}
-                                className={cn('text-xs font-medium transition-all duration-200 pb-px',
+                                aria-pressed={range === key}
+                                className={cn('-m-1 p-1 text-xs font-medium transition-colors duration-200',
                                     range === key
-                                        ? 'text-foreground border-b border-foreground/50'
+                                        ? 'text-foreground underline underline-offset-4 decoration-foreground/50'
                                         : 'text-muted-foreground hover:text-foreground'
                                 )}
                             >
@@ -150,10 +167,12 @@ export default function HistoryPage() {
                             {/* Mobile list */}
                             <div className="md:hidden rounded-2xl border border-border bg-card divide-y divide-border/50">
                                 {filteredTransactions.map((txn, idx) => (
-                                    <div
+                                    <button
+                                        type="button"
                                         key={idx}
                                         onClick={() => handleRowClick(txn)}
-                                        className={cn('px-4 py-3', isProviderManaged(txn.assetSource) ? 'cursor-default' : 'cursor-pointer hover:bg-muted/40 transition-colors')}
+                                        disabled={isProviderManaged(txn.assetSource)}
+                                        className={cn('block w-full px-4 py-3 text-left', isProviderManaged(txn.assetSource) ? 'cursor-default' : 'cursor-pointer hover:bg-muted/40 transition-colors')}
                                     >
                                         <div className="flex justify-between items-start">
                                             <div>
@@ -163,16 +182,16 @@ export default function HistoryPage() {
                                                 </div>
                                             </div>
                                             <div className="text-right">
-                                                <div className={cn('text-sm font-semibold tabular-nums', txn.amount >= 0 ? 'text-emerald-600' : 'text-red-500')}>
+                                                <div className={cn('text-sm font-semibold tabular-nums', txn.amount >= 0 ? 'text-trend-up' : 'text-trend-down')}>
                                                     {isPrivacyMode ? '••••' : (txn.amount > 0 ? '+' : '') + txn.amount.toLocaleString()}
                                                 </div>
-                                                <div className={cn('text-[11px] font-medium flex items-center justify-end gap-0.5 mt-0.5', txn.amount >= 0 ? 'text-emerald-600/70' : 'text-red-400/70')}>
+                                                <div className={cn('text-[11px] font-medium flex items-center justify-end gap-0.5 mt-0.5', txn.amount >= 0 ? 'text-trend-up' : 'text-trend-down')}>
                                                     {txn.amount >= 0 ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownLeft className="w-3 h-3" />}
                                                     {txn.category === 'Liabilities' ? (txn.amount > 0 ? '借入' : '償還') : (txn.amount >= 0 ? '買入' : '賣出')}
                                                 </div>
                                             </div>
                                         </div>
-                                    </div>
+                                    </button>
                                 ))}
                             </div>
 
@@ -202,19 +221,26 @@ export default function HistoryPage() {
                                                     })()}
                                                 </td>
                                                 <td className="px-4 py-3">
-                                                    <div className="text-sm font-medium text-foreground">{txn.assetName}</div>
+                                                    {isProviderManaged(txn.assetSource) ? (
+                                                        <div className="text-sm font-medium text-foreground">{txn.assetName}</div>
+                                                    ) : (
+                                                        <button type="button" onClick={(e) => { e.stopPropagation(); handleRowClick(txn); }}
+                                                            className="text-left text-sm font-medium text-foreground hover:underline underline-offset-2">
+                                                            {txn.assetName}
+                                                        </button>
+                                                    )}
                                                     <div className="text-[11px] text-muted-foreground">
                                                         {CATEGORY_ZH[txn.category] ?? txn.category}
                                                         {txn.assetTicker ? ` · ${txn.assetTicker}` : ''}
                                                     </div>
                                                 </td>
                                                 <td className="px-4 py-3">
-                                                    <span className={cn('flex items-center gap-1 text-xs font-medium w-fit', txn.amount >= 0 ? 'text-emerald-600' : 'text-red-500')}>
+                                                    <span className={cn('flex items-center gap-1 text-xs font-medium w-fit', txn.amount >= 0 ? 'text-trend-up' : 'text-trend-down')}>
                                                         {txn.amount >= 0 ? <ArrowUpRight className="w-3.5 h-3.5" /> : <ArrowDownLeft className="w-3.5 h-3.5" />}
                                                         {txn.category === 'Liabilities' ? (txn.amount > 0 ? '借入' : '償還') : (txn.amount >= 0 ? '買入' : '賣出')}
                                                     </span>
                                                 </td>
-                                                <td className={cn('px-4 py-3 text-right text-sm font-semibold tabular-nums', txn.amount >= 0 ? 'text-emerald-600' : 'text-red-500')}>
+                                                <td className={cn('px-4 py-3 text-right text-sm font-semibold tabular-nums', txn.amount >= 0 ? 'text-trend-up' : 'text-trend-down')}>
                                                     {isPrivacyMode ? '••••' : (txn.amount > 0 ? '+' : '') + txn.amount.toLocaleString()}
                                                 </td>
                                                 <td className="px-4 py-3 text-right text-xs text-muted-foreground">
@@ -233,7 +259,12 @@ export default function HistoryPage() {
             {/* ── 月結快照 ─────────────────────────────────── */}
             {view === 'monthly' && (
                 <>
-                    {monthlySnapshots.length === 0 ? (
+                    {historyError ? (
+                        <div className="py-12 text-center text-sm text-muted-foreground">
+                            <p>無法載入快照資料</p>
+                            <button type="button" onClick={() => refreshHistory()} className="mt-2 text-foreground underline underline-offset-2">重試</button>
+                        </div>
+                    ) : monthlySnapshots.length === 0 ? (
                         <p className="text-sm text-muted-foreground py-12 text-center">尚無快照資料，新增資產並等待每日快照</p>
                     ) : (
                         <div className="rounded-2xl border border-border bg-card divide-y divide-border/50">

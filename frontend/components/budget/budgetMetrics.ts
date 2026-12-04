@@ -19,7 +19,8 @@ export function computeInvestmentRatio(categories: BudgetCategory[], totalIncome
 
 export function computeEmergencyFund(categories: BudgetCategory[], assets: Asset[]) {
     const fluidAssetsTotal = assets
-        .filter(a => (a.category === 'Fluid' || a.category === 'Crypto') && a.include_in_net_worth !== false)
+        // Crypto is excluded: too volatile to count as an emergency cash buffer (budgets-income.md Decision 14).
+        .filter(a => a.category === 'Fluid' && a.include_in_net_worth !== false)
         .reduce((s, a) => s + getAssetDisplayValue(a), 0);
     const survivalMonthlyCost = categories
         .filter(c => c.group_name === 'Fixed' || c.group_name === 'Living')

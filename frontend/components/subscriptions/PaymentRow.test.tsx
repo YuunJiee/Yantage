@@ -30,6 +30,13 @@ describe('PaymentRow — toggle race guard (docs/specs/subscriptions.md UI/UX Co
         await waitFor(() => expect(button).not.toBeDisabled());
     });
 
+    it('names the toggle after the member and exposes paid state to screen readers', () => {
+        const { rerender } = render(<PrivacyProvider><PaymentRow payment={makePayment()} onToggle={vi.fn()} /></PrivacyProvider>);
+        expect(screen.getByRole('button', { name: 'Alice 已付款' })).toHaveAttribute('aria-pressed', 'false');
+        rerender(<PrivacyProvider><PaymentRow payment={makePayment({ paid_at: '2026-07-03' })} onToggle={vi.fn()} /></PrivacyProvider>);
+        expect(screen.getByRole('button', { name: 'Alice 已付款' })).toHaveAttribute('aria-pressed', 'true');
+    });
+
     it('shows the pinned payment amount via formatMoney, respecting privacy mode', () => {
         render(<PrivacyProvider><PaymentRow payment={makePayment({ amount: 900 })} onToggle={vi.fn()} /></PrivacyProvider>);
         expect(screen.getByText('$900')).toBeInTheDocument();

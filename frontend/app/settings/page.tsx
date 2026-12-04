@@ -191,7 +191,7 @@ export default function SettingsPage() {
                     </div>
                     <div className="flex items-center justify-between px-4 py-3">
                         <div>
-                            <p className="text-sm font-medium text-red-500">系統重置</p>
+                            <p className="text-sm font-medium text-red-700">系統重置</p>
                             <p className="text-xs text-muted-foreground mt-0.5">
                                 {resetStep === 0 && '刪除所有資產、交易紀錄和目標'}
                                 {resetStep === 1 && '確定要刪除所有資料？此操作無法復原。'}

@@ -113,8 +113,9 @@ export function BudgetCategoryFormSheet({
                     <div className="flex gap-2.5 flex-wrap">
                         {COLOR_OPTIONS.map(c => (
                             <button key={c.value} type="button" onClick={() => setBudgetForm({ ...budgetForm, color: c.value })}
-                                className={cn('w-7 h-7 rounded-full transition-all border-2', c.bar,
-                                    budgetForm.color === c.value ? 'border-foreground scale-110' : 'border-transparent hover:scale-105'
+                                aria-label={c.name} aria-pressed={budgetForm.color === c.value}
+                                className={cn('w-7 h-7 rounded-full transition-[border-color] border-2', c.swatch,
+                                    budgetForm.color === c.value ? 'border-foreground' : 'border-black/10 hover:border-foreground/40'
                                 )} />
                         ))}
                     </div>

@@ -31,10 +31,14 @@ export function PaymentRow({
         <div className="flex items-center justify-between py-2">
             <div className="flex items-center gap-2.5">
                 <button
+                    type="button"
                     onClick={handleToggle}
                     disabled={toggling}
+                    aria-pressed={paid}
+                    aria-label={`${payment.member.name} 已付款`}
                     className={cn(
-                        'w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors disabled:opacity-50',
+                        // after: widens the hit area to 32px without changing the 20px circle
+                        "relative after:absolute after:-inset-1.5 after:content-[''] w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors disabled:opacity-50",
                         paid
                             ? 'bg-emerald-500 border-emerald-500 text-white'
                             : 'border-border hover:border-muted-foreground'

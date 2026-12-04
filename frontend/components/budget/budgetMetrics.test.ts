@@ -64,7 +64,7 @@ describe('computeInvestmentRatio', () => {
 });
 
 describe('computeEmergencyFund', () => {
-    it('computes fluid+crypto total, 3-month survival target, and progress', () => {
+    it('computes fluid total (crypto excluded), 3-month survival target, and progress', () => {
         const categories = [
             makeCategory({ group_name: 'Fixed', budget_amount: 10000 }),
             makeCategory({ group_name: 'Living', budget_amount: 5000 }),
@@ -76,10 +76,10 @@ describe('computeEmergencyFund', () => {
             makeAsset({ category: 'Stock', value_twd: 999999 }),
         ];
         const result = computeEmergencyFund(categories, assets);
-        expect(result.fluidAssetsTotal).toBe(30000);
+        expect(result.fluidAssetsTotal).toBe(20000);
         expect(result.survivalMonthlyCost).toBe(15000);
         expect(result.target).toBe(45000);
-        expect(result.progress).toBeCloseTo((30000 / 45000) * 100);
+        expect(result.progress).toBeCloseTo((20000 / 45000) * 100);
     });
 
     it('caps progress at 100 and avoids division by zero when target is 0', () => {

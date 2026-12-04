@@ -104,19 +104,26 @@ export default function BudgetPage() {
         computeEmergencyFund(categories, dashboard?.assets ?? []);
 
     const deficitStatus = deficit > 0
-        ? { icon: ShieldCheck, color: 'text-emerald-600', label: '安全 · 可儲蓄' }
+        ? { icon: ShieldCheck, color: 'text-trend-up', label: '安全 · 可儲蓄' }
         : deficit > DEFICIT_WARNING_THRESHOLD
-            ? { icon: AlertTriangle, color: 'text-amber-500', label: '小赤字 · 警告' }
-            : { icon: AlertCircle, color: 'text-red-500', label: '大赤字 · 危險' };
+            ? { icon: AlertTriangle, color: 'text-amber-700', label: '小赤字 · 警告' }
+            : { icon: AlertCircle, color: 'text-red-700', label: '大赤字 · 危險' };
     const DeficitIcon = deficitStatus.icon;
 
     const groupedBudgets = groupBudgetsByMacroGroup(categories);
 
+    // Rendered in both the loading and loaded states, so the top of the page never moves.
+    const header = (
+        <div className="mb-8">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-2">財務規劃</p>
+            <h1 className="font-display text-2xl font-medium tracking-tight">預算規劃</h1>
+        </div>
+    );
+
     if (isLoading) return (
-        <div className="mx-auto max-w-5xl px-4 py-8 space-y-6 animate-pulse">
-            <div className="h-6 w-24 bg-muted rounded" />
-            <div className="h-8 w-32 bg-muted rounded" />
-            <div className="grid grid-cols-3 gap-4">{[1,2,3].map(i => <div key={i} className="h-20 bg-muted rounded-xl" />)}</div>
+        <div className="mx-auto max-w-5xl px-4 py-8">
+            {header}
+            <div className="grid grid-cols-3 gap-4 animate-pulse motion-reduce:animate-none">{[1,2,3].map(i => <div key={i} className="h-20 bg-muted rounded-xl" />)}</div>
         </div>
     );
 
@@ -125,11 +132,7 @@ export default function BudgetPage() {
     return (
         <div className="mx-auto max-w-5xl px-4 py-8 pb-24">
 
-            {/* Header */}
-            <div className="mb-8">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-2">財務規劃</p>
-                <h1 className="font-display text-2xl font-medium tracking-tight">預算規劃</h1>
-            </div>
+            {header}
 
             {/* ── 差額概覽 ─────────────────────────────── */}
             <section className="mb-8">
@@ -137,24 +140,24 @@ export default function BudgetPage() {
 
                 {/* Main diff row */}
                 <div className="grid grid-cols-3 divide-x divide-border/50 mb-6">
-                    <div className="pr-6">
+                    <div className="pr-3 sm:pr-6">
                         <div className="text-[11px] text-muted-foreground mb-1.5">總收入</div>
-                        <div className="font-display text-2xl font-medium tabular-nums leading-none">
+                        <div className="font-display text-xl sm:text-2xl font-medium tabular-nums leading-none">
                             {privateMoney(totalIncome)}
                         </div>
                     </div>
-                    <div className="px-6">
+                    <div className="px-3 sm:px-6">
                         <div className="text-[11px] text-muted-foreground mb-1.5">總預算</div>
-                        <div className="font-display text-2xl font-medium tabular-nums leading-none">
+                        <div className="font-display text-xl sm:text-2xl font-medium tabular-nums leading-none">
                             {privateMoney(totalBudget)}
                         </div>
                     </div>
-                    <div className="pl-6">
+                    <div className="pl-3 sm:pl-6">
                         <div className={cn('flex items-center gap-1.5 text-[11px] font-medium mb-1.5', deficitStatus.color)}>
                             <DeficitIcon className="w-3.5 h-3.5" />
                             {deficitStatus.label}
                         </div>
-                        <div className={cn('font-display text-2xl font-medium tabular-nums leading-none', deficitStatus.color)}>
+                        <div className={cn('font-display text-xl sm:text-2xl font-medium tabular-nums leading-none', deficitStatus.color)}>
                             {privateMoney(Math.abs(deficit))}
                         </div>
                     </div>
@@ -168,25 +171,25 @@ export default function BudgetPage() {
                             <span className="text-sm font-semibold tabular-nums">{emergencyFundProgress.toFixed(0)}%</span>
                         </div>
                         <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
-                            <div className="h-full bg-blue-500/70 rounded-full" style={{ width: `${emergencyFundProgress}%` }} />
+                            <div className="h-full bg-foreground/70 rounded-full" style={{ width: `${emergencyFundProgress}%` }} />
                         </div>
-                        <div className="flex justify-between text-[11px] text-muted-foreground/70 mt-1.5 tabular-nums">
-                            <span>{privateMoney(fluidAssetsTotal)}</span>
+                        <div className="flex justify-between text-[11px] text-muted-foreground mt-1.5 tabular-nums">
+                            <span>流動資產 {privateMoney(fluidAssetsTotal)}</span>
                             <span>{isPrivacyMode ? '••••' : `目標 ${formatMoney(emergencyFundTarget)}`}</span>
                         </div>
                     </div>
                     <div className="rounded-2xl border border-border bg-card px-4 py-3">
                         <div className="flex justify-between items-center mb-2">
                             <span className="text-xs text-muted-foreground">投資佔比</span>
-                            <span className={cn('text-sm font-semibold tabular-nums', investmentRatio >= INVESTMENT_RATIO_HEALTHY_THRESHOLD ? 'text-emerald-600' : 'text-foreground')}>
+                            <span className={cn('text-sm font-semibold tabular-nums', investmentRatio >= INVESTMENT_RATIO_HEALTHY_THRESHOLD ? 'text-trend-up' : 'text-foreground')}>
                                 {investmentRatio.toFixed(1)}%
                             </span>
                         </div>
                         <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
-                            <div className="h-full bg-purple-500/70 rounded-full" style={{ width: `${Math.min(investmentRatio, 100)}%` }} />
+                            <div className="h-full bg-foreground/70 rounded-full" style={{ width: `${Math.min(investmentRatio, 100)}%` }} />
                         </div>
-                        <div className="text-[11px] text-muted-foreground/70 mt-1.5">
-                            {investmentRatio >= INVESTMENT_RATIO_HEALTHY_THRESHOLD ? '投資佔比健康 🚀' : `建議投資比例至少 ${INVESTMENT_RATIO_HEALTHY_THRESHOLD}%`}
+                        <div className="text-[11px] text-muted-foreground mt-1.5">
+                            {investmentRatio >= INVESTMENT_RATIO_HEALTHY_THRESHOLD ? '投資佔比健康' : `建議投資比例至少 ${INVESTMENT_RATIO_HEALTHY_THRESHOLD}%`}
                         </div>
                     </div>
                 </div>
@@ -198,7 +201,7 @@ export default function BudgetPage() {
                 <div className="xl:col-span-1">
                     <div className="flex items-center justify-between mb-3">
                         <h2 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">每月預期收入</h2>
-                        <button onClick={() => { setEditingIncomeItem(null); setIsIncomeDialogOpen(true); }} className="p-1.5 rounded-full hover:bg-muted transition-colors text-muted-foreground hover:text-foreground">
+                        <button type="button" aria-label="新增收入" onClick={() => { setEditingIncomeItem(null); setIsIncomeDialogOpen(true); }} className="p-1.5 rounded-full hover:bg-muted transition-colors text-muted-foreground hover:text-foreground">
                             <Plus className="w-3.5 h-3.5" />
                         </button>
                     </div>
@@ -211,13 +214,13 @@ export default function BudgetPage() {
                     ) : (
                         <div className="rounded-2xl border border-border bg-card divide-y divide-border/50">
                             {incomeItems.map(item => (
-                                <div key={item.id} onClick={() => { setEditingIncomeItem(item); setIsIncomeDialogOpen(true); }} className="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-muted/40 transition-colors group">
+                                <button type="button" key={item.id} onClick={() => { setEditingIncomeItem(item); setIsIncomeDialogOpen(true); }} className="flex w-full items-center justify-between px-4 py-3 text-left cursor-pointer hover:bg-muted/40 transition-colors group">
                                     <span className="text-sm font-medium">{item.name}</span>
                                     <div className="flex items-center gap-2">
                                         <span className="text-sm font-semibold tabular-nums">{privateMoney(item.amount)}</span>
-                                        <Pencil className="w-3.5 h-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                                        <Pencil className="w-3.5 h-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity" />
                                     </div>
-                                </div>
+                                </button>
                             ))}
                         </div>
                     )}
@@ -227,7 +230,7 @@ export default function BudgetPage() {
                 <div className="xl:col-span-2">
                     <div className="flex items-center justify-between mb-3">
                         <h2 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">預算類別</h2>
-                        <button onClick={openAddBudget} className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
+                        <button type="button" onClick={openAddBudget} className="-my-1 flex items-center gap-1 py-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
                             <Plus className="w-3.5 h-3.5" /> 新增類別
                         </button>
                     </div>
@@ -251,17 +254,18 @@ export default function BudgetPage() {
                                             <h3 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">{GROUP_ZH[group]}</h3>
                                             <span className="text-xs text-muted-foreground tabular-nums">
                                                 {privateMoney(groupTotal)}
-                                                <span className="opacity-50 ml-1">({groupPct.toFixed(0)}%)</span>
+                                                <span className="ml-1">({groupPct.toFixed(0)}%)</span>
                                             </span>
                                         </div>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                                             {groupCats.map(cat => {
                                                 const colors = getColors(cat.color ?? null);
                                                 return (
-                                                    <div
+                                                    <button
+                                                        type="button"
                                                         key={cat.id}
                                                         onClick={() => openEditBudget(cat)}
-                                                        className="rounded-2xl border border-border bg-card p-4 cursor-pointer hover:border-border/80 transition-colors group relative"
+                                                        className="block w-full text-left rounded-2xl border border-border bg-card p-4 cursor-pointer hover:border-border/80 transition-colors group relative"
                                                     >
                                                         <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-60 transition-opacity">
                                                             <Pencil className="w-3 h-3 text-muted-foreground" />
@@ -275,13 +279,10 @@ export default function BudgetPage() {
                                                                 {cat.note && <div className="text-[10px] text-muted-foreground truncate">{cat.note}</div>}
                                                             </div>
                                                         </div>
-                                                        <div className="font-display text-lg font-medium tabular-nums mb-2 leading-none">
+                                                        <div className="font-display text-lg font-medium tabular-nums leading-none">
                                                             {privateMoney(cat.budget_amount)}
                                                         </div>
-                                                        <div className="h-1 w-full bg-muted rounded-full overflow-hidden">
-                                                            <div className={cn('h-full rounded-full', colors.bar)} style={{ width: groupTotal > 0 ? `${(cat.budget_amount / groupTotal) * 100}%` : '0%' }} />
-                                                        </div>
-                                                    </div>
+                                                    </button>
                                                 );
                                             })}
                                         </div>

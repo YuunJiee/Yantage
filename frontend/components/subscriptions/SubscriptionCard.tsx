@@ -331,7 +331,7 @@ export function SubscriptionCard({
                 <div className="p-4 space-y-2">
                     <div className="flex items-center justify-between mb-1">
                         <button
-                            className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                            className="-my-1 flex items-center gap-1 py-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
                             onClick={() => setShowCycles(v => !v)}
                         >
                             收款紀錄
@@ -339,7 +339,7 @@ export function SubscriptionCard({
                         </button>
                         <button
                             onClick={() => setShowNewCycle(true)}
-                            className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium transition-colors"
+                            className="-my-1 flex items-center gap-1 py-1 text-xs text-foreground hover:text-foreground/70 font-medium transition-colors"
                         >
                             <Plus className="w-3.5 h-3.5" /> 新增週期
                         </button>

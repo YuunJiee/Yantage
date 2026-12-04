@@ -47,7 +47,7 @@ Bundled into one spec because Income has no independent UI surface anywhere else
 
 **R2**: 差額 (deficit) = `totalIncome - totalBudget`. Status thresholds: `> 0` → 安全, `> -5,000` → 小赤字, else → 大赤字. The `5,000` threshold, along with the `20%` "healthy investment ratio" threshold and the emergency fund's `3`-month multiplier, move from inline magic numbers into named constants in `components/budget/constants.ts` (Decision 8) — no behavior change, just naming the numbers so the spec (and any future reader) can point at them.
 
-**R3 (changed — Decision 6)**: 緊急預備金's liquid-asset total now (a) uses the shared `getAssetDisplayValue()` helper instead of a raw `value_twd || 0` read, and (b) excludes assets with `include_in_net_worth === false`, matching how every other net-worth-adjacent figure in the app already treats that flag. `survivalMonthlyCost` (sum of `Fixed`+`Living` group budgets × 3) is unchanged.
+**R3 (changed — Decision 6)**: 緊急預備金's liquid-asset total now (a) uses the shared `getAssetDisplayValue()` helper instead of a raw `value_twd || 0` read, and (b) excludes assets with `include_in_net_worth === false`, matching how every other net-worth-adjacent figure in the app already treats that flag. `survivalMonthlyCost` (sum of `Fixed`+`Living` group budgets × 3) is unchanged. Since Decision 14, the liquid total counts `Fluid` only — `Crypto` no longer counts.
 
 **R4 (changed — Decision 5)**: `group_name` is now a validated enum (`BudgetGroup`) at the schema layer. Previously a category with an out-of-vocabulary `group_name` (only reachable via direct API — the UI form only ever writes one of the five) would vanish from every group section in the UI while still counting toward `totalBudget`, an observable total/display mismatch. Since the value is now rejected at creation/update time instead, that state can no longer be produced going forward.
 
@@ -112,6 +112,9 @@ Full request/response schemas in `../API.md`; this spec calls out behavior not o
 
 13. **Neither repo's `list_all()` has an `.order_by()` — card/list order is DB-insertion-order, not guaranteed.**
     **Decision: KEEP, no fix this pass.** Same pre-existing, project-wide `CrudRepository` gap `goals.md` Decision 10 already found and explicitly left unfixed for this exact reason (not domain-specific, out of scope for a single-domain pass).
+
+14. **緊急預備金 counted `Crypto` as liquid alongside `Fluid`.** With a crypto-heavy portfolio the bar read 100% while the actual cash buffer covered far less (sample data: $1,056,000 shown, $420,000 of it cash).
+    **Decision: FIX (2026-12-04, owner's call).** Only `Fluid` counts. An emergency fund has to be spendable at a known value on a bad day; crypto is neither guaranteed liquid nor stable. The card now labels the figure 流動資產.
 
 ## Non-Goals
 - No month-cycle/period scoping (`budget_start_day` stays unconsumed — Decision 3).

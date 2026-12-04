@@ -15,7 +15,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
                     variant === 'default' && "bg-black text-white hover:bg-gray-800 shadow-sm",
                     variant === 'outline' && "border border-gray-200 hover:bg-gray-100 text-gray-900",
                     variant === 'ghost' && "hover:bg-gray-100 text-gray-700",
-                    variant === 'destructive' && "bg-red-500 text-white hover:bg-red-600 shadow-sm",
+                    variant === 'destructive' && "bg-red-600 text-white hover:bg-red-700 shadow-sm",
                     className
                 )}
                 {...props}

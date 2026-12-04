@@ -73,7 +73,7 @@ export function CycleCard({
                         ) : (
                             <button
                                 onClick={() => setConfirmDelete(true)}
-                                className="text-[11px] text-muted-foreground hover:text-red-500 transition-colors flex items-center gap-1"
+                                className="-my-1 py-1 text-[11px] text-muted-foreground hover:text-red-600 transition-colors flex items-center gap-1"
                             >
                                 <Trash2 className="w-3 h-3" /> 刪除此週期
                             </button>
