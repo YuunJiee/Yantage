@@ -104,6 +104,7 @@ class AssetRepository:
             include_in_net_worth=data.include_in_net_worth,
             icon=data.icon,
             payment_due_day=data.payment_due_day,
+            statement_day=data.statement_day,
             current_price=data.current_price if data.current_price is not None else (0.0 if data.ticker else 1.0),
             last_updated_at=datetime.now(),
             network=data.network,

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Asset } from '@/lib/types';
-import { cardDueReminders, dueDateIn, unmarkedPayments } from './cardReminders';
+import { cardDueReminders, dueDateIn, unmarkedPayments, billToPay, currentBill, statementDateFor } from './cardReminders';
 
 let nextId = 1;
 const tx = (amount: number, date: string, is_transfer = false) =>
@@ -82,5 +82,34 @@ describe('unmarkedPayments (Revision 1 R7)', () => {
     it('once marked as a transfer, the reminder clears', () => {
         const c = card(17, 1, [tx(9000, '2026-12-04'), tx(-8674, '2026-12-22', true), tx(26283, '2027-01-01')]);
         expect(cardDueReminders([c], '2027-01-02')).toEqual([]);
+    });
+});
+
+describe('the bill to pay (card-due-reminder.md Revision 2)', () => {
+    const card = (txs: { amount: number; date: string; is_transfer?: boolean }[], statement_day: number | null = 10) => ({
+        id: 1, name: '中信卡', category: 'Liabilities', sub_category: 'Credit Card', current_price: 1,
+        payment_due_day: 25, statement_day,
+        transactions: txs.map((t, i) => ({ id: i + 1, asset_id: 1, buy_price: 1, is_transfer: false, ...t })),
+    }) as unknown as Asset;
+    const rows = [{ amount: 9000, date: '2026-12-01' }, { amount: 3000, date: '2027-01-15' }];
+
+    it('R8: the latest statement day before the due date', () => {
+        expect(statementDateFor('2027-01-25', 10)).toBe('2027-01-10');
+        expect(statementDateFor('2027-02-01', 16)).toBe('2027-01-16');
+        expect(statementDateFor('2027-03-31', 31)).toBe('2027-02-28');
+    });
+
+    it('R9: balance at the statement minus later payments, only with tracking', () => {
+        expect(billToPay(card(rows), '2027-01-25', '2027-01-22', '2026-11-01')).toBe(9000);
+        expect(billToPay(card([...rows, { amount: -4000, date: '2027-01-18', is_transfer: true }]), '2027-01-25', '2027-01-22', '2026-11-01')).toBe(5000);
+        expect(billToPay(card(rows), '2027-01-25', '2027-01-22', '')).toBeNull();
+        expect(billToPay(card(rows), '2027-01-25', '2027-01-22', '2027-01-12')).toBeNull();
+        expect(billToPay(card(rows, null), '2027-01-25', '2027-01-22', '2026-11-01')).toBeNull();
+        expect(billToPay(card(rows), '2027-01-25', '2027-01-10', '2026-11-01')).toBeNull();
+    });
+
+    it('currentBill picks the due date still open whose statement has passed', () => {
+        expect(currentBill(card(rows), '2027-01-22', '2026-11-01')).toBe(9000);
+        expect(currentBill(card(rows), '2027-01-05', '2026-11-01')).toBeNull();   // 1/25's statement (1/10) not yet
     });
 });

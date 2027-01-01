@@ -32,7 +32,7 @@ def _start_day(db: Session) -> int:
     return day if 1 <= day <= 31 else 1
 
 
-def _tracking_since(db: Session) -> date | None:
+def tracking_since(db: Session) -> date | None:
     setting = get_setting_or_default(db, "card_tracking_since")
     try:
         return date.fromisoformat(setting.value) if setting and setting.value else None
@@ -61,7 +61,7 @@ def _fully_derived(start: date, since: date | None) -> bool:
 
 def _resolve(db: Session, start: date, end: date, row: models.SpendingPeriod | None):
     """(card_spent, source, updated_at) for a period — docs/specs/monthly-review.md Revision 2."""
-    since = _tracking_since(db)
+    since = tracking_since(db)
     stored = row.card_spent if row else 0.0
     row_updated = row.updated_at if row else None
     if since is None or end < since:
@@ -107,7 +107,7 @@ def list_periods(db: Session, limit: int) -> list[schemas.SpendingPeriod]:
 
 
 def _check_card_write(db: Session, start: date, card_spent: float | None) -> None:
-    if card_spent is not None and _fully_derived(start, _tracking_since(db)):
+    if card_spent is not None and _fully_derived(start, tracking_since(db)):
         raise SpendingError("card_spent is derived from credit-card liabilities for this period")
 
 
@@ -115,7 +115,7 @@ def update_current(db: Session, data: schemas.SpendingCurrentUpdate) -> schemas.
     start, end, row = _current_bounds(db)
     _check_card_write(db, start, data.card_spent)
     if row is None:
-        if data.card_spent is None and not _fully_derived(start, _tracking_since(db)):
+        if data.card_spent is None and not _fully_derived(start, tracking_since(db)):
             raise SpendingError("card_spent is required while card spend is entered by hand")
         row = models.SpendingPeriod(
             period_start=start, period_end=end,

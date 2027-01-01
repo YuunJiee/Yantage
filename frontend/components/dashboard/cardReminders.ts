@@ -53,6 +53,37 @@ export function unmarkedPayments(asset: Asset, dueDate: string): NonNullable<Ass
     });
 }
 
+/** Revision 2 R8: the statement billed by a due date — the latest statement day strictly before it. */
+export function statementDateFor(dueDate: string, statementDay: number): string {
+    const y = +dueDate.slice(0, 4), m = +dueDate.slice(5, 7);
+    const same = dueDateIn(y, m, statementDay);
+    if (same < dueDate) return same;
+    const prev = new Date(y, m - 2, 1);
+    return dueDateIn(prev.getFullYear(), prev.getMonth() + 1, statementDay);
+}
+
+/** Revision 2 R9: balance at the statement date minus 繳卡費 after it; null when it can't be known. */
+export function billToPay(asset: Asset, dueDate: string, today: string, trackingSince: string | null | undefined): number | null {
+    if (!asset.statement_day || !trackingSince) return null;
+    const statement = statementDateFor(dueDate, asset.statement_day);
+    if (statement >= today || trackingSince > statement) return null;
+    const txs = asset.transactions ?? [];
+    const billed = txs.filter(t => t.date.slice(0, 10) <= statement).reduce((s, t) => s + t.amount, 0);
+    const paid = txs.filter(t => t.is_transfer && t.amount < 0 && t.date.slice(0, 10) > statement).reduce((s, t) => s - t.amount, 0);
+    return Math.max(Math.min(billed - paid, assetBalance(asset)), 0);
+}
+
+/** The bill 繳卡費 settles now: the earliest due date at most 5 days overdue whose statement has passed. */
+export function currentBill(asset: Asset, today: string, trackingSince: string | null | undefined): number | null {
+    if (!asset.payment_due_day || !asset.statement_day) return null;
+    for (const due of dueDates(asset.payment_due_day, today)) {
+        if (daysBetween(today, due) < -OVERDUE_GRACE_DAYS) continue;
+        if (statementDateFor(due, asset.statement_day) >= today) return null;
+        return billToPay(asset, due, today, trackingSince);
+    }
+    return null;
+}
+
 export function cardDueReminders(assets: Asset[], today: string): CardReminder[] {
     const reminders: CardReminder[] = [];
     for (const asset of creditCards(assets)) {

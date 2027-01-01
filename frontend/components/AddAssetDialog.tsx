@@ -115,6 +115,7 @@ export function AddAssetDialog({ isOpen, onClose, defaultCategory }: AddAssetDia
                 icon: finalIcon,
                 current_price: fetchedPrice,
                 payment_due_day: formData.paymentDueDay ? parseInt(formData.paymentDueDay) : null,
+                statement_day: formData.subCategory === 'Credit Card' && formData.statementDay ? parseInt(formData.statementDay) : null,
 
                 // Web3 Fields
                 source: source,
@@ -294,15 +295,29 @@ export function AddAssetDialog({ isOpen, onClose, defaultCategory }: AddAssetDia
                         )}
 
                         {formData.category === 'Liabilities' && (
-                            <div className="space-y-1.5">
-                                <label htmlFor="asset-due-day" className="block text-sm font-medium">每月繳款日</label>
-                                <Input id="asset-due-day"
-                                    type="text" inputMode="numeric"
-                                    value={formData.paymentDueDay}
-                                    onChange={(e) => setFormData({ ...formData, paymentDueDay: e.target.value })}
-                                    placeholder="1–31"
-                                    className="tabular-nums"
-                                />
+                            <div className="grid grid-cols-2 gap-3">
+                                {formData.subCategory === 'Credit Card' && (
+                                    <div className="space-y-1.5">
+                                        <label htmlFor="asset-statement-day" className="block text-sm font-medium">每月結帳日</label>
+                                        <Input id="asset-statement-day"
+                                            type="text" inputMode="numeric"
+                                            value={formData.statementDay}
+                                            onChange={(e) => setFormData({ ...formData, statementDay: e.target.value })}
+                                            placeholder="1–31"
+                                            className="tabular-nums"
+                                        />
+                                    </div>
+                                )}
+                                <div className="space-y-1.5">
+                                    <label htmlFor="asset-due-day" className="block text-sm font-medium">每月繳款日</label>
+                                    <Input id="asset-due-day"
+                                        type="text" inputMode="numeric"
+                                        value={formData.paymentDueDay}
+                                        onChange={(e) => setFormData({ ...formData, paymentDueDay: e.target.value })}
+                                        placeholder="1–31"
+                                        className="tabular-nums"
+                                    />
+                                </div>
                             </div>
                         )}
                     </div>

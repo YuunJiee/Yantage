@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 
 const dash = vi.hoisted(() => ({ assets: [] as unknown[], charges: [] as unknown[] }));
-vi.mock('@/lib/hooks', () => ({ useDashboard: () => dash, useRecurringCharges: () => ({ charges: dash.charges }) }));
+vi.mock('@/lib/hooks', () => ({ useDashboard: () => dash, useRecurringCharges: () => ({ charges: dash.charges }), useSetting: () => ({ value: '' }) }));
 vi.mock('./MarkPaidSheet', () => ({
     MarkPaidSheet: ({ card, payments }: { card: { name: string } | null; payments: { amount: number }[] }) =>
         card ? <div>marking {card.name} {payments.map(p => p.amount).join(',')}</div> : null,

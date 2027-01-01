@@ -37,3 +37,25 @@ The owner paid 中信卡's bill (due 1/1) on 12/22, before 繳卡費 existed, by
 
 ## API
 None new: `PUT /api/assets/transactions/{id}` `{is_transfer: true}`.
+
+---
+
+# Revision 2: 每月結帳日 and the bill to pay (Approved, 2027-01-02)
+
+## Why
+繳卡費's 「全額」 filled the total owed. With card tracking, that total includes spend after the statement date, which is billed next month. So 「全額」 over-paid. It also meant R5 couldn't show an amount.
+
+## Rules
+- **New field.** `assets.statement_day` (1–31, nullable) is the card's 每月結帳日. It is asked for credit cards only, next to 每月繳款日.
+- **R8: which statement bills a due date.** It is the latest statement day strictly before the due date, clamped like R2.
+  - 結帳日 10, 繳款日 25: the 1/25 payment bills the 1/10 statement.
+  - 結帳日 16, 繳款日 1: the 2/1 payment bills the 1/16 statement.
+- **R9: 應繳 (the bill still to pay).** 應繳 = the card balance at the end of the statement date − 繳卡費 transfers after it. It never goes below 0 and never above today's balance.
+- **R9 is only known when all of these hold:**
+  - the card has a 結帳日;
+  - the statement date is before today;
+  - card tracking (`card_tracking_since`) was on by the statement date. Without tracking, the balance the owner types *is* the bill, so today's balance is used as before.
+- **Display.** R5 becomes 「中信卡 1/25 繳款 · 應繳 $X · 還有 3 天」 when 應繳 is known.
+- **繳卡費.** When 應繳 is known and differs from the total owed, there are two chips: 「這期帳單 $X」 and 「全部欠款 $Y」. Otherwise there is one chip, 「全額 $Y」.
+  - Which due date the dialog uses: the earliest one at most 5 days overdue whose statement date has passed.
+- **Notifications.** They add the amount: 「中信卡 1/25 要繳卡費 $X（還有 3 天）」.

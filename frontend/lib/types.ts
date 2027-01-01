@@ -26,6 +26,7 @@ export interface Asset {
     previous_close?: number | null;
     include_in_net_worth?: boolean;
     payment_due_day?: number | null;
+    statement_day?: number | null;
     // Computed fields returned by /api/dashboard/
     value_twd?: number;
     unrealized_pl?: number;

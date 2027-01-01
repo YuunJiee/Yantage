@@ -8,6 +8,7 @@ export interface AddAssetFormData {
     icon: string;
     manualAvgCost: string;
     paymentDueDay: string;
+    statementDay: string;
 }
 
 export const emptyAddAssetForm = (defaultCategory?: string): AddAssetFormData => ({
@@ -20,4 +21,5 @@ export const emptyAddAssetForm = (defaultCategory?: string): AddAssetFormData =>
     icon: '',
     manualAvgCost: '',
     paymentDueDay: '',
+    statementDay: '',
 });

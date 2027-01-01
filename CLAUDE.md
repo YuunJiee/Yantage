@@ -82,6 +82,7 @@ backend/
     ├── provider_rules.py      # is_provider_managed() — single guard for "is this asset provider-synced"
     ├── secrets.py             # API-key / settings-value masking
     ├── budget_period.py       # period_bounds() — spending-period start/end from budget_start_day
+    ├── card_bill.py           # 這期帳單應繳：結帳日 → 帳單金額（docs/specs/card-due-reminder.md Revision 2）
     └── hmac_signing.py        # MAX / Pionex request signing
 ```
 

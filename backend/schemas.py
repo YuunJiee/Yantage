@@ -50,6 +50,7 @@ class AssetBase(BaseModel):
     include_in_net_worth: Optional[bool] = True
     icon: Optional[str] = None
     payment_due_day: Optional[int] = None  # Day of month for credit card payment (1-31)
+    statement_day: Optional[int] = None  # credit card 每月結帳日
     value_twd: Optional[float] = 0.0 # Computed field
     unrealized_pl: Optional[float] = 0.0 # Computed field
     roi: Optional[float] = 0.0 # Computed field
@@ -73,6 +74,7 @@ class AssetUpdate(BaseModel):
     include_in_net_worth: Optional[bool] = None
     icon: Optional[str] = None
     payment_due_day: Optional[int] = None
+    statement_day: Optional[int] = None
     source: Optional[str] = None
     network: Optional[str] = None
     contract_address: Optional[str] = None

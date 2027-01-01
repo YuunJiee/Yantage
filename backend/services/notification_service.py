@@ -17,6 +17,7 @@ from ..repositories.recurring_charge_repo import RecurringChargeRepository
 from ..repositories.setting_repo import SettingRepository
 from ..repositories.spending_repo import CREDIT_CARD
 from ..utils.budget_period import _shift_month, _start_day_in
+from ..utils.card_bill import bill_to_pay
 from . import recurring_service, spending_service
 
 __all__ = ["WebPushException", "webpush"]
@@ -69,6 +70,7 @@ def _due_in(year: int, month: int, day: int) -> date:
 
 def _card_reminders(db: Session, today: date) -> list[Reminder]:
     out = []
+    tracking_since = spending_service.tracking_since(db)
     for asset in AssetRepository(db).list_all():
         if asset.category != AssetCategory.LIABILITIES.value or asset.sub_category != CREDIT_CARD or not asset.payment_due_day:
             continue
@@ -84,7 +86,9 @@ def _card_reminders(db: Session, today: date) -> list[Reminder]:
             lo, hi = prev + timedelta(days=PAYMENT_GRACE_DAYS), due + timedelta(days=PAYMENT_GRACE_DAYS)
             if any(t.is_transfer and t.amount < 0 and lo < t.date.date() <= hi for t in txs):
                 continue
-            body = f"{asset.name} 今天要繳卡費" if days == 0 else f"{asset.name} {_md(due)} 要繳卡費（還有 {days} 天）"
+            bill = bill_to_pay(((t.date.date(), t.amount, bool(t.is_transfer)) for t in txs), due, asset.statement_day, tracking_since, today)
+            amount = f" ${bill:,.0f}" if bill else ""
+            body = f"{asset.name} 今天要繳卡費{amount}" if days == 0 else f"{asset.name} {_md(due)} 要繳卡費{amount}（還有 {days} 天）"
             out.append(Reminder(f"card:{asset.id}:{due.isoformat()}:{'today' if days == 0 else 'before'}", body))
     return out
 

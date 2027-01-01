@@ -36,6 +36,7 @@ export function EditAssetView({ asset, onClose, onBack }: EditAssetViewProps) {
         includeInNetWorth: boolean;
         icon: string;
         paymentDueDay: string | number;
+        statementDay: string | number;
     }>({
         name: '',
         ticker: '',
@@ -43,7 +44,8 @@ export function EditAssetView({ asset, onClose, onBack }: EditAssetViewProps) {
         subCategory: '',
         includeInNetWorth: true,
         icon: '',
-        paymentDueDay: ''
+        paymentDueDay: '',
+        statementDay: ''
     });
 
     useEffect(() => {
@@ -55,7 +57,8 @@ export function EditAssetView({ asset, onClose, onBack }: EditAssetViewProps) {
                 subCategory: asset.sub_category || '',
                 includeInNetWorth: asset.include_in_net_worth !== undefined ? asset.include_in_net_worth : true,
                 icon: asset.icon || '',
-                paymentDueDay: asset.payment_due_day || ''
+                paymentDueDay: asset.payment_due_day || '',
+                statementDay: asset.statement_day || ''
             });
         }
     }, [asset]);
@@ -94,7 +97,8 @@ export function EditAssetView({ asset, onClose, onBack }: EditAssetViewProps) {
                 sub_category: formData.subCategory || null,
                 include_in_net_worth: formData.includeInNetWorth,
                 icon: finalIcon,
-                payment_due_day: formData.category === 'Liabilities' && formData.paymentDueDay ? parseInt(formData.paymentDueDay as string) : null
+                payment_due_day: formData.category === 'Liabilities' && formData.paymentDueDay ? parseInt(formData.paymentDueDay as string) : null,
+                statement_day: formData.subCategory === 'Credit Card' && formData.statementDay ? parseInt(formData.statementDay as string) : null
             });
 
             mutate(SWR_KEYS.dashboard);
@@ -176,6 +180,20 @@ export function EditAssetView({ asset, onClose, onBack }: EditAssetViewProps) {
                     )}
 
                     {formData.category === 'Liabilities' && (
+                        <div className="grid grid-cols-2 gap-3">
+                        {formData.subCategory === 'Credit Card' && (
+                            <div className="space-y-2">
+                                <Label htmlFor="edit-asset-statement-day">每月結帳日</Label>
+                                <Input id="edit-asset-statement-day"
+                                    type="text"
+                                    inputMode="numeric"
+                                    value={formData.statementDay}
+                                    onChange={(e) => setFormData({ ...formData, statementDay: e.target.value })}
+                                    placeholder="1-31"
+                                    className="tabular-nums h-11 rounded-xl"
+                                />
+                            </div>
+                        )}
                         <div className="space-y-2">
                             <Label htmlFor="edit-asset-due-day">每月繳款日</Label>
                             <Input id="edit-asset-due-day"
@@ -186,6 +204,7 @@ export function EditAssetView({ asset, onClose, onBack }: EditAssetViewProps) {
                                 placeholder="1-31"
                                 className="tabular-nums h-11 rounded-xl"
                             />
+                        </div>
                         </div>
                     )}
 

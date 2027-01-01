@@ -3,12 +3,13 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { PrivacyProvider } from '@/components/PrivacyProvider';
 
 const api = vi.hoisted(() => ({ createCardPayment: vi.fn() }));
-const dash = vi.hoisted(() => ({ assets: [] as unknown[] }));
+const dash = vi.hoisted(() => ({ assets: [] as unknown[], trackingSince: '' }));
 vi.mock('@/lib/api', () => api);
 vi.mock('swr', () => ({ mutate: vi.fn() }));
 vi.mock('@/lib/hooks', () => ({
     SWR_KEYS: { dashboard: 'dashboard', spendingCurrent: 'current', spendingPeriods: 'periods' },
     useDashboard: () => dash,
+    useSetting: () => ({ value: dash.trackingSince ?? '' }),
 }));
 
 import { CardPaymentDialog } from './CardPaymentDialog';
@@ -60,5 +61,24 @@ describe('CardPaymentDialog preselection', () => {
         ];
         render(<PrivacyProvider><CardPaymentDialog open onOpenChange={() => {}} cardId={4} /></PrivacyProvider>);
         expect(screen.getByText('目前欠款 $500')).toBeInTheDocument();
+    });
+});
+
+describe('CardPaymentDialog — this statement vs everything owed (card-due-reminder.md Revision 2)', () => {
+    it('offers 這期帳單 and 全部欠款 when they differ', () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2027-01-22T10:00:00'));
+        dash.trackingSince = '2026-11-01';
+        dash.assets = [
+            { id: 4, name: '中信卡', category: 'Liabilities', sub_category: 'Credit Card', current_price: 1, payment_due_day: 25, statement_day: 10,
+              transactions: [{ id: 1, asset_id: 4, amount: 9000, buy_price: 1, date: '2026-12-01' }, { id: 2, asset_id: 4, amount: 3000, buy_price: 1, date: '2027-01-15' }] },
+            { id: 2, name: '台新', category: 'Fluid' },
+        ];
+        render(<PrivacyProvider><CardPaymentDialog open onOpenChange={() => {}} cardId={4} /></PrivacyProvider>);
+        fireEvent.click(screen.getByRole('button', { name: '這期帳單 $9,000' }));
+        expect(screen.getByLabelText('繳款金額')).toHaveValue('9,000');
+        expect(screen.getByRole('button', { name: '全部欠款 $12,000' })).toBeInTheDocument();
+        dash.trackingSince = '';
+        vi.useRealTimers();
     });
 });

@@ -32,6 +32,7 @@ class Asset(Base):
     include_in_net_worth = Column(Boolean, default=True)
     icon = Column(String, nullable=True)
     payment_due_day = Column(Integer, nullable=True)  # Day of month for credit card payment (1-31)
+    statement_day = Column(Integer, nullable=True)  # credit card 每月結帳日 (card-due-reminder.md Revision 2)
     source = Column(String, default="manual") # manual, max, binance
     
     # Pro Features

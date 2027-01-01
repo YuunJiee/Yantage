@@ -2,13 +2,13 @@
 
 import { useState } from 'react';
 import { CreditCard, CalendarClock } from 'lucide-react';
-import { useDashboard, useRecurringCharges } from '@/lib/hooks';
+import { useDashboard, useRecurringCharges, useSetting } from '@/lib/hooks';
 import { usePrivateMoney } from '@/lib/usePrivateMoney';
 import { upcomingCharges } from '@/components/budget/recurringMetrics';
 import { cn } from '@/lib/utils';
 import { CardPaymentDialog } from '@/components/budget/CardPaymentDialog';
 import { localToday } from '@/components/budget/spendingMetrics';
-import { cardDueReminders, unmarkedPayments, type CardReminder } from './cardReminders';
+import { billToPay, cardDueReminders, unmarkedPayments, type CardReminder } from './cardReminders';
 import { MarkPaidSheet } from './MarkPaidSheet';
 
 function when(r: CardReminder): string {
@@ -25,6 +25,7 @@ export function CardDueReminders() {
     const { assets } = useDashboard();
     const { charges } = useRecurringCharges();
     const privateMoney = usePrivateMoney();
+    const { value: trackingSince } = useSetting('card_tracking_since');
     const [payingCard, setPayingCard] = useState<number | null>(null);
     const [marking, setMarking] = useState<CardReminder | null>(null);
     const today = localToday();
@@ -34,13 +35,13 @@ export function CardDueReminders() {
 
     return (
         <section aria-label="提醒" className="space-y-1">
-            {reminders.map(r => (
+            {reminders.map(r => { const bill = billToPay(r.asset, r.dueDate, today, trackingSince); return (
                 <div key={r.asset.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
                     <button type="button" onClick={() => setPayingCard(r.asset.id)}
                         className={cn('flex items-center gap-1.5 text-sm hover:text-foreground transition-colors',
                             r.daysUntil < 0 ? 'text-amber-700' : 'text-muted-foreground')}>
                         <CreditCard className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                        {r.asset.name} {shortDate(r.dueDate)} 繳款 · {when(r)}
+                        {r.asset.name} {shortDate(r.dueDate)} 繳款{bill ? ` · 應繳 ${privateMoney(bill, '••••', { maximumFractionDigits: 0 })}` : ''} · {when(r)}
                     </button>
                     {unmarkedPayments(r.asset, r.dueDate).length > 0 && (
                         <button type="button" onClick={() => setMarking(r)}
@@ -49,7 +50,7 @@ export function CardDueReminders() {
                         </button>
                     )}
                 </div>
-            ))}
+            ); })}
             {upcoming.map(u => (
                 <p key={`rc-${u.charge.id}`} className="flex items-center gap-1.5 text-sm text-muted-foreground">
                     <CalendarClock className="h-3.5 w-3.5 shrink-0" aria-hidden />

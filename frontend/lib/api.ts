@@ -167,6 +167,7 @@ export function createAsset(assetData: {
     tags?: { name: string }[];
     current_price?: number | null;
     payment_due_day?: number | null;
+    statement_day?: number | null;
     source?: string;
     network?: string;
     contract_address?: string;

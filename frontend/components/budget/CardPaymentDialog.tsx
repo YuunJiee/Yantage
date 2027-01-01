@@ -10,7 +10,9 @@ import { CustomSelect } from "@/components/ui/custom-select";
 import { useToast } from "@/components/ui/toast";
 import { useFormSubmit } from "@/lib/useFormSubmit";
 import { usePrivateMoney } from "@/lib/usePrivateMoney";
-import { SWR_KEYS, useDashboard } from "@/lib/hooks";
+import { SWR_KEYS, useDashboard, useSetting } from "@/lib/hooks";
+import { currentBill } from "@/components/dashboard/cardReminders";
+import { localToday } from "./spendingMetrics";
 import { toLocalIso } from "@/lib/utils";
 import { createCardPayment } from "@/lib/api";
 import { creditCards, paymentSources, assetBalance } from "./spendingMetrics";
@@ -48,6 +50,13 @@ function CardPaymentForm({ onOpenChange, initialCardId }: { onOpenChange: (open:
     const value = parseFloat(amount);
     const isValid = cardId !== "" && fromId !== "" && value > 0;
     const card = cards.find(c => String(c.id) === cardId);
+    const { value: trackingSince } = useSetting('card_tracking_since');
+    const owed = card ? assetBalance(card) : 0;
+    // card-due-reminder.md Revision 2: the statement's bill when known, beside the total owed.
+    const bill = card ? currentBill(card, localToday(), trackingSince) : null;
+    const chips: [string, number][] = bill !== null && bill > 0 && Math.abs(bill - owed) >= 1
+        ? [['這期帳單', bill], ['全部欠款', owed]]
+        : owed > 0 ? [['全額', owed]] : [];
 
     const { submit, loading, error } = useFormSubmit(async () => {
         if (!isValid) return;
@@ -84,12 +93,14 @@ function CardPaymentForm({ onOpenChange, initialCardId }: { onOpenChange: (open:
             <div className="space-y-2">
                 <div className="flex items-baseline justify-between">
                     <Label htmlFor="pay-amount">繳款金額</Label>
-                    {card && assetBalance(card) > 0 && (
-                        <button type="button" onClick={() => setAmount(String(assetBalance(card)))}
-                            className="text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground">
-                            全額 {privateMoney(assetBalance(card))}
-                        </button>
-                    )}
+                    <div className="flex gap-3">
+                        {chips.map(([label, n]) => (
+                            <button key={label} type="button" onClick={() => setAmount(String(Math.round(n)))}
+                                className="text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground">
+                                {label} {privateMoney(n, '••••', { maximumFractionDigits: 0 })}
+                            </button>
+                        ))}
+                    </div>
                 </div>
                 <MoneyInput id="pay-amount" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" />
             </div>

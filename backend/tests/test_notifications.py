@@ -158,3 +158,29 @@ def test_real_pywebpush_accepts_our_stored_key(client, db, monkeypatch):
     r = client.post("/api/notifications/test")
     assert r.status_code == 200 and r.json() == {"sent": 1}
     assert posted[0][1]["Authorization"].startswith("vapid t=")
+
+
+def test_card_due_names_the_bill_with_a_statement_day_and_tracking(db, today):
+    """card-due-reminder.md Revision 2 R8/R9: spend after the 1/10 statement isn't part of the 1/25 bill."""
+    card = _card(db, 25, balance=9000)
+    card.statement_day = 10
+    db.add(models.Transaction(asset_id=card.id, amount=3000, buy_price=1, date=datetime(2027, 1, 15)))
+    db.commit()
+    assert _bodies(db, date(2027, 1, 22)) == ["中信卡 1/25 要繳卡費（還有 3 天）"]   # tracking off: no amount
+    db.merge(models.SystemSetting(key="card_tracking_since", value="2026-11-01"))
+    db.commit()
+    assert _bodies(db, date(2027, 1, 22)) == ["中信卡 1/25 要繳卡費 $9,000（還有 3 天）"]
+
+
+def test_bill_to_pay_rules():
+    from backend.utils.card_bill import bill_to_pay, statement_date_for
+    assert statement_date_for(date(2027, 1, 25), 10) == date(2027, 1, 10)
+    assert statement_date_for(date(2027, 2, 1), 16) == date(2027, 1, 16)
+    assert statement_date_for(date(2027, 3, 31), 31) == date(2027, 2, 28)
+    rows = [(date(2026, 12, 1), 9000, False), (date(2027, 1, 15), 3000, False), (date(2027, 1, 18), -2000, True)]
+    assert bill_to_pay(rows, date(2027, 1, 25), 10, date(2026, 11, 1), date(2027, 1, 22)) == 7000
+    assert bill_to_pay(rows, date(2027, 1, 25), 10, None, date(2027, 1, 22)) is None          # no tracking
+    assert bill_to_pay(rows, date(2027, 1, 25), 10, date(2027, 1, 12), date(2027, 1, 22)) is None  # tracking began after
+    assert bill_to_pay(rows, date(2027, 1, 25), None, date(2026, 11, 1), date(2027, 1, 22)) is None
+    assert bill_to_pay(rows, date(2027, 1, 25), 10, date(2026, 11, 1), date(2027, 1, 10)) is None   # statement not passed
+    assert bill_to_pay(rows + [(date(2027, 1, 19), -9000, True)], date(2027, 1, 25), 10, date(2026, 11, 1), date(2027, 1, 22)) == 0
