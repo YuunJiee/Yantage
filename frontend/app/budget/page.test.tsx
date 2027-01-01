@@ -126,12 +126,14 @@ describe('BudgetPage — spending periods (docs/specs/monthly-review.md)', () =>
 
     it('uses the emergency-fund months setting, defaulting to 6', () => {
         reset();
+        state.budgets.categories = [{ id: 1, name: '吃飯', budget_amount: 5000, group_name: 'Living' }];
         renderPage();
-        expect(screen.getByText('緊急預備金（6 個月）')).toBeInTheDocument();
+        expect(screen.getByText('緊急預備金（6 個月生活費）')).toBeInTheDocument();
         reset();
+        state.budgets.categories = [{ id: 1, name: '吃飯', budget_amount: 5000, group_name: 'Living' }];
         state.setting.value = '4';
         renderPage();
-        expect(screen.getByText('緊急預備金（4 個月）')).toBeInTheDocument();
+        expect(screen.getByText('緊急預備金（4 個月生活費）')).toBeInTheDocument();
     });
 });
 

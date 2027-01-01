@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import type { BudgetCategory, IncomeItem, SpendingPeriod } from '@/lib/types';
 import {
     getColors, MACRO_GROUPS, GROUP_ZH,
-    DEFICIT_WARNING_THRESHOLD, INVESTMENT_RATIO_HEALTHY_THRESHOLD, DEFAULT_EMERGENCY_FUND_TARGET_MONTHS,
+    DEFICIT_WARNING_THRESHOLD, DEFAULT_EMERGENCY_FUND_TARGET_MONTHS,
 } from '@/components/budget/constants';
 import {
     computeTotalIncome,
@@ -36,6 +36,7 @@ import {
 import { judgedSpent, savingsPlanStatus, isSavingsPlan, totalPerPeriod } from '@/components/budget/savingsMetrics';
 import { RecurringSummary, RecurringRow } from '@/components/budget/RecurringSection';
 import { RecurringChargeDialog } from '@/components/budget/RecurringChargeDialog';
+import { IncomeSplitBar, type SplitSegment } from '@/components/budget/IncomeSplitBar';
 import type { RecurringCharge } from '@/lib/types';
 
 export default function BudgetPage() {
@@ -166,9 +167,20 @@ export default function BudgetPage() {
             ? { icon: AlertTriangle, color: 'text-amber-700', label: '小赤字 · 警告' }
             : { icon: AlertCircle, color: 'text-red-700', label: '大赤字 · 危險' };
     const DeficitIcon = deficitStatus.icon;
-    const money0 = (n: number) => privateMoney(n, '••••', { maximumFractionDigits: 0 });
-
     const groupedBudgets = groupBudgetsByMacroGroup(categories);
+    const money0 = (n: number) => privateMoney(n, '••••', { maximumFractionDigits: 0 });
+    // One segment per spending group (categories + its charges), then 投資 and 存錢計畫.
+    const groupSpend = (g: string) => (groupedBudgets[g] ?? []).reduce((s, c) => s + c.budget_amount, 0)
+        + monthlyRecurringTotal(recurringCharges.filter(c => budgetGroupOf(c) === g));
+    const splitSegments: SplitSegment[] = [
+        { key: 'Fixed', label: GROUP_ZH.Fixed, value: groupSpend('Fixed') },
+        { key: 'Living', label: GROUP_ZH.Living, value: groupSpend('Living') },
+        { key: 'Growth', label: GROUP_ZH.Growth, value: groupSpend('Growth') },
+        { key: 'Unassigned', label: GROUP_ZH.Unassigned, value: groupSpend('Unassigned') },
+        { key: 'Investment', label: GROUP_ZH.Investment, value: investmentBudget },
+        { key: 'Plans', label: '存錢計畫', value: plansNeed },
+    ];
+
 
 
     // Rendered in both the loading and loaded states, so the top of the page never moves.
@@ -294,6 +306,7 @@ export default function BudgetPage() {
                 <h2 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-4">本月計畫</h2>
 
                 <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 mb-4">
+                    <IncomeSplitBar income={totalIncome} segments={splitSegments} />
                     <dl className="space-y-2 text-sm tabular-nums">
                         <div className="flex justify-between"><dt className="text-muted-foreground">收入</dt><dd>{privateMoney(totalIncome)}</dd></div>
                         <div className="flex justify-between gap-3">
@@ -301,7 +314,10 @@ export default function BudgetPage() {
                             <dd>{money0(spendingBudget)}</dd>
                         </div>
                         {investmentBudget > 0 && (
-                            <div className="flex justify-between"><dt className="text-muted-foreground">− 投資</dt><dd>{privateMoney(investmentBudget)}</dd></div>
+                            <div className="flex justify-between gap-3">
+                                <dt className="text-muted-foreground">− 投資<span className="ml-1 text-[11px]">（收入的 {investmentRatio.toFixed(0)}%）</span></dt>
+                                <dd>{privateMoney(investmentBudget)}</dd>
+                            </div>
                         )}
                         {plansNeed > 0 && (
                             <div className="flex justify-between"><dt className="text-muted-foreground">− 存錢計畫每期</dt><dd>{money0(plansNeed)}</dd></div>
@@ -321,38 +337,20 @@ export default function BudgetPage() {
                     {deficit < 0 && beforePlans >= 0 && (
                         <p className="mt-2 text-[11px] font-medium text-amber-700">是存錢計畫讓結餘不夠：考慮調整預算或計畫日期。</p>
                     )}
+                    {/* The emergency fund is one line, not a card: it changes slowly (budgets-income.md Revision 1). */}
+                    {emergencyFundTarget > 0 && (
+                        <div className="mt-4 border-t border-border/60 pt-3">
+                            <div className="flex justify-between text-[11px] text-muted-foreground tabular-nums">
+                                <span>緊急預備金（{emergencyMonths} 個月生活費）</span>
+                                <span>{privateMoney(fluidAssetsTotal, '••••', { maximumFractionDigits: 0 })} / {isPrivacyMode ? '••••' : formatMoney(emergencyFundTarget, { maximumFractionDigits: 0 })} · {emergencyFundProgress.toFixed(0)}%</span>
+                            </div>
+                            <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-muted">
+                                <div className="h-full rounded-full bg-foreground/60" style={{ width: `${emergencyFundProgress}%` }} />
+                            </div>
+                        </div>
+                    )}
                 </div>
 
-                {/* Secondary metrics */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="rounded-2xl border border-border bg-card px-4 py-3">
-                        <div className="flex justify-between items-center mb-2">
-                            <span className="text-xs text-muted-foreground">緊急預備金（{emergencyMonths} 個月）</span>
-                            <span className="text-sm font-semibold tabular-nums">{emergencyFundProgress.toFixed(0)}%</span>
-                        </div>
-                        <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
-                            <div className="h-full bg-foreground/70 rounded-full" style={{ width: `${emergencyFundProgress}%` }} />
-                        </div>
-                        <div className="flex justify-between text-[11px] text-muted-foreground mt-1.5 tabular-nums">
-                            <span>流動資產 {privateMoney(fluidAssetsTotal)}</span>
-                            <span>{isPrivacyMode ? '••••' : `目標 ${formatMoney(emergencyFundTarget)}`}</span>
-                        </div>
-                    </div>
-                    <div className="rounded-2xl border border-border bg-card px-4 py-3">
-                        <div className="flex justify-between items-center mb-2">
-                            <span className="text-xs text-muted-foreground">投資佔比</span>
-                            <span className={cn('text-sm font-semibold tabular-nums', investmentRatio >= INVESTMENT_RATIO_HEALTHY_THRESHOLD ? 'text-trend-up' : 'text-foreground')}>
-                                {investmentRatio.toFixed(1)}%
-                            </span>
-                        </div>
-                        <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
-                            <div className="h-full bg-foreground/70 rounded-full" style={{ width: `${Math.min(investmentRatio, 100)}%` }} />
-                        </div>
-                        <div className="text-[11px] text-muted-foreground mt-1.5">
-                            {investmentRatio >= INVESTMENT_RATIO_HEALTHY_THRESHOLD ? '投資佔比健康' : `建議投資比例至少 ${INVESTMENT_RATIO_HEALTHY_THRESHOLD}%`}
-                        </div>
-                    </div>
-                </div>
             </section>
 
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
@@ -416,15 +414,19 @@ export default function BudgetPage() {
                             const groupCharges = recurringCharges.filter(c => budgetGroupOf(c) === group);
                             if (!groupCats.length && !groupCharges.length) return null;
                             const groupTotal = groupCats.reduce((s, c) => s + c.budget_amount, 0) + monthlyRecurringTotal(groupCharges);
-                            const groupPct = totalBudget > 0 ? (groupTotal / totalBudget) * 100 : 0;
+                            // Share of income, the real constraint; of the budget when no income is set.
+                            const base = totalIncome > 0 ? totalIncome : totalBudget;
+                            const groupPct = base > 0 ? (groupTotal / base) * 100 : 0;
 
                             return (
                                 <div key={group}>
                                     <div className="flex items-center justify-between mb-2">
-                                        <h3 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">{GROUP_ZH[group]}</h3>
+                                        <h3 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
+                                            {GROUP_ZH[group]}{group === 'Investment' && <span className="ml-1.5 normal-case tracking-normal font-normal">不算支出</span>}
+                                        </h3>
                                         <span className="text-xs text-muted-foreground tabular-nums">
                                             {money0(groupTotal)}
-                                            <span className="ml-1">({groupPct.toFixed(0)}%)</span>
+                                            <span className="ml-1">{totalIncome > 0 ? `收入的 ${groupPct.toFixed(0)}%` : `(${groupPct.toFixed(0)}%)`}</span>
                                         </span>
                                     </div>
                                     <div className="rounded-2xl border border-border bg-card divide-y divide-border/50">

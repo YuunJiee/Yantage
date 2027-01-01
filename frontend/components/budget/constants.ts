@@ -13,7 +13,8 @@ export const COLOR_OPTIONS = [
 
 export const getColors = (color: string | null) => COLOR_OPTIONS.find(c => c.value === color) ?? COLOR_OPTIONS[0];
 
-export const MACRO_GROUPS = ['Fixed', 'Living', 'Investment', 'Growth', 'Unassigned'] as const;
+// In the order money flows on the 本月計畫 card: spending groups first, then 投資.
+export const MACRO_GROUPS = ['Fixed', 'Living', 'Growth', 'Investment', 'Unassigned'] as const;
 
 export const GROUP_ZH: Record<string, string> = {
     Fixed: '固定生存',

@@ -125,3 +125,22 @@ Full request/response schemas in `../API.md`; this spec calls out behavior not o
 
 ## Open Questions
 None — Decisions 1–3 above were confirmed with the owner directly; the rest are low-risk engineering calls with stated rationale, consistent with how the prior three domains' decisions were recorded.
+
+---
+
+# Revision 1: 本月計畫 is one card; groups show their share of income (Approved, 2027-01-02)
+
+## Why
+The owner found the 緊急預備金 and 投資佔比 cards 「沒意義或占空間」. 投資佔比 repeated the 投資 line of the flow (recurring-charges.md Revision 6 G3), and the emergency fund changes too slowly to earn a card. Asked whether the budget needs a chart: yes, one bar for how income is split. A pie can't show a plan that exceeds income, and the 資產 page already has the pie.
+
+## Changes
+- **One card.** The top shows a stacked bar whose full length is income. Its segments are:
+  - 固定生存, 生活支出, 成長, 未分類 (categories plus their charges),
+  - 投資,
+  - 存錢計畫 (每期需存).
+
+  The empty track is 自由結餘. If the plan exceeds income, the bar scales to the total, a black line marks where income ends, and 「超出收入 $X」 is stated in text.
+- The legend under the bar names every segment with its share of income. The ochre and pink segments are under 3:1 contrast, so the chart never relies on colour alone. The palette passed the dataviz validator (adjacent CVD ΔE ≥ 10.3, normal ≥ 17.4).
+- The flow lines follow: 收入 − 支出預算 − 投資（收入的 N%）− 存錢計畫 = 自由結餘.
+- The emergency fund becomes one line with a thin bar at the bottom of the card, hidden when no survival budget exists. The 投資佔比 card is removed.
+- **Group headers** show 「收入的 N%」, or the share of the budget when no income is set. Groups are ordered like the flow: 固定生存, 生活支出, 成長, 投資 (marked 不算支出), 未分類.
