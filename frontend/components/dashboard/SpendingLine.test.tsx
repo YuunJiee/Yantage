@@ -12,6 +12,7 @@ vi.mock('@/lib/hooks', () => ({
     SWR_KEYS: { spendingCurrent: 'current', spendingPeriods: 'periods', dashboard: 'dashboard' },
     useSpendingCurrent: () => state.current,
     useBudgetCategories: () => state.budgets,
+    useRecurringCharges: () => ({ charges: [] }),
     useDashboard: () => ({ assets: [] }),
 }));
 

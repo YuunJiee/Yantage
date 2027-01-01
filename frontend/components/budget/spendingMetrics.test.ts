@@ -115,3 +115,16 @@ describe('Revision 2 helpers (card spend from credit-card liabilities)', () => {
         expect(assetBalance(assets[0])).toBe(600);
     });
 });
+
+describe('Revision 4: 固定扣款 are part of the budget', () => {
+    const cats = [
+        { id: 1, name: '吃飯', budget_amount: 5000, group_name: 'Living' },
+        { id: 2, name: '美股', budget_amount: 500, group_name: 'Investment' },
+        { id: 3, name: '交通', budget_amount: 500, group_name: 'Fixed' },
+    ] as BudgetCategory[];
+    it('adds the recurring monthly average to the spending and fixed budgets', () => {
+        expect(computeSpendingBudget(cats, 4017)).toBe(9517);
+        expect(computeFixedBudget(cats, 4017)).toBe(4517);
+        expect(computeSpendingBudget(cats)).toBe(5500);
+    });
+});

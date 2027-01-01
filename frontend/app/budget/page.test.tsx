@@ -151,3 +151,28 @@ describe('BudgetPage — 固定扣款 (docs/specs/recurring-charges.md)', () => 
         state.charges = [];
     });
 });
+
+describe('BudgetPage — Revision 4: 固定扣款 are part of the budget', () => {
+    it('adds recurring charges to the budget, shows the parts, and flags duplicates', () => {
+        state.current.current = {
+            period_start: '2027-01-20', period_end: '2027-02-19', card_spent: 0, card_spent_source: 'cards',
+            recurring_charged: 0, recurring_pending: 0, updated_at: null,
+            entry: { id: 1, period_start: '2027-01-20', period_end: '2027-02-19', card_spent: 0, card_spent_source: 'cards', other_spent: 0, recurring_charged: 0, updated_at: '' },
+        };
+        state.budgets.categories = [
+            { id: 1, name: '吃飯', budget_amount: 5000, group_name: 'Living' },
+            { id: 2, name: '網路費', budget_amount: 400, group_name: 'Fixed' },
+        ];
+        const bill = (id: number, name: string, amount: number, interval_months = 1) => ({
+            id, name, amount, day_of_month: 5, pay_from_asset_id: null, subscription_id: null, active: true, note: null,
+            installments_total: null, first_charge_date: interval_months > 1 ? '2027-03-01' : null, interval_months,
+            remaining_installments: null, remaining_amount: null, created_at: '2026-01-01T00:00:00',
+        });
+        state.charges = [bill(1, '電信費', 588), bill(2, '網路費', 1200, 3)];
+        renderPage();
+        expect(screen.getByText(/總預算 = 類別 \$5,400 \+ 固定扣款 \$988/)).toBeInTheDocument();
+        expect(screen.getByRole('alert')).toHaveTextContent('可能重複：網路費');
+        expect(screen.getAllByText('$6,388').length).toBeGreaterThan(0);   // 支出預算 and 總預算 include 988
+        state.charges = [];
+    });
+});

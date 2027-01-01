@@ -27,7 +27,7 @@ export function NetWorthHero({ data }: { data: DashboardData }) {
             {/* ── Net Worth Hero — always first ──────────────── */}
             <section>
                 <p className="text-xs font-semibold text-muted-foreground mb-3">淨資產</p>
-                <p className="font-display text-[3.25rem] font-medium tracking-tight leading-none">
+                <p className="font-display text-[clamp(2rem,10vw,3.25rem)] font-medium tracking-tight leading-none break-all">
                     {privateMoney(data.net_worth, '••••••')}
                 </p>
                 <div className={cn(

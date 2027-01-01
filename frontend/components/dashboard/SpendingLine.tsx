@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Pencil } from 'lucide-react';
-import { useBudgetCategories, useSpendingCurrent } from '@/lib/hooks';
+import { useBudgetCategories, useRecurringCharges, useSpendingCurrent } from '@/lib/hooks';
+import { monthlyRecurringTotal } from '@/components/budget/recurringMetrics';
 import { usePrivateMoney } from '@/lib/usePrivateMoney';
 import { cn } from '@/lib/utils';
 import { SpendingDialog } from '@/components/budget/SpendingDialog';
@@ -17,6 +18,7 @@ export function SpendingLine() {
     const privateMoney = usePrivateMoney();
     const { current, isLoading: currentLoading, isError: currentError } = useSpendingCurrent();
     const { categories, isLoading: budgetsLoading, isError: budgetsError } = useBudgetCategories();
+    const { charges } = useRecurringCharges();
     const [isDialogOpen, setIsDialogOpen] = useState(false);
 
     // Same height as the loaded line, so the sections below don't jump when it arrives.
@@ -25,7 +27,7 @@ export function SpendingLine() {
         return <p className="text-xs text-muted-foreground">本期支出暫時無法載入</p>;
     }
 
-    const spendingBudget = computeSpendingBudget(categories);
+    const spendingBudget = computeSpendingBudget(categories, monthlyRecurringTotal(charges));
     if (spendingBudget <= 0) return null;
 
     const today = localToday();

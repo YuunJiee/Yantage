@@ -19,8 +19,8 @@ function lastInstallmentMonth(c: RecurringCharge): string | null {
 }
 
 /** 預算 page: 固定扣款 and 分期 (docs/specs/recurring-charges.md). */
-export function RecurringSection({ periodStart, periodEnd, today, fixedBudget }: {
-    periodStart: string; periodEnd: string; today: string; fixedBudget: number;
+export function RecurringSection({ periodStart, periodEnd, today, totalBudget }: {
+    periodStart: string; periodEnd: string; today: string; totalBudget: number;
 }) {
     const privateMoney = usePrivateMoney();
     const { charges } = useRecurringCharges();
@@ -30,13 +30,21 @@ export function RecurringSection({ periodStart, periodEnd, today, fixedBudget }:
     const total = monthlyRecurringTotal(charges);
 
     return (
-        <section className="mb-8" aria-labelledby="recurring-heading">
-            <div className="flex items-center justify-between mb-3">
-                <h2 id="recurring-heading" className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">固定扣款</h2>
-                <button type="button" onClick={() => setEditing({ open: true, charge: null })}
-                    className="-my-1 flex items-center gap-1 py-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
-                    <Plus className="w-3.5 h-3.5" /> 新增
-                </button>
+        <section aria-labelledby="recurring-heading">
+            <div className="flex items-center justify-between mb-2">
+                <h3 id="recurring-heading" className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">固定扣款</h3>
+                <span className="flex items-center gap-3">
+                    {charges.length > 0 && (
+                        <span className="text-xs text-muted-foreground tabular-nums">
+                            平均每月 {privateMoney(total, '••••', { maximumFractionDigits: 0 })}
+                            {totalBudget > 0 && <span className="ml-1">({((total / totalBudget) * 100).toFixed(0)}%)</span>}
+                        </span>
+                    )}
+                    <button type="button" onClick={() => setEditing({ open: true, charge: null })} aria-label="新增固定扣款"
+                        className="-my-1 flex items-center gap-1 py-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
+                        <Plus className="w-3.5 h-3.5" /> 新增
+                    </button>
+                </span>
             </div>
             {charges.length === 0 ? (
                 <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
@@ -72,11 +80,6 @@ export function RecurringSection({ periodStart, periodEnd, today, fixedBudget }:
                         );
                     })}
                 </div>
-            )}
-            {charges.length > 0 && (
-                <p className="text-[11px] text-muted-foreground mt-1.5 tabular-nums">
-                    固定扣款平均每月 {privateMoney(total, '••••', { maximumFractionDigits: 0 })} · 固定支出預算 {privateMoney(fixedBudget)}
-                </p>
             )}
             <RecurringChargeDialog open={editing.open} onOpenChange={(o) => setEditing(e => ({ ...e, open: o }))} charge={editing.charge} />
         </section>
