@@ -134,6 +134,9 @@ class GoalBase(BaseModel):
     target_amount: float = Field(gt=0)
     goal_type: GoalType
     allocation_data: Optional[str] = None   # JSON: {"Stock": 60, "Fluid": 40} for ASSET_ALLOCATION
+    # SAVINGS only (docs/specs/savings-plans.md).
+    target_date: Optional[date] = None
+    asset_id: Optional[int] = None
 
     _check_allocation_data = field_validator('allocation_data')(_validate_allocation_data)
 
@@ -145,6 +148,8 @@ class GoalUpdate(BaseModel):
     target_amount: Optional[float] = Field(default=None, gt=0)
     goal_type: Optional[GoalType] = None
     allocation_data: Optional[str] = None
+    target_date: Optional[date] = None
+    asset_id: Optional[int] = None
 
     _not_null = field_validator('name', 'target_amount', 'goal_type')(_reject_null)
 
@@ -171,6 +176,9 @@ class Goal(BaseModel):
     target_amount: float
     goal_type: str
     allocation_data: Optional[str] = None
+    target_date: Optional[date] = None
+    asset_id: Optional[int] = None
+    completed_at: Optional[datetime] = None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
@@ -260,17 +268,20 @@ class SpendingCurrentUpdate(BaseModel):
     # it is derived and sending it is refused (service layer).
     card_spent: Optional[float] = Field(default=None, ge=0)
     other_spent: Optional[float] = Field(default=None, ge=0)
+    plan_funded: Optional[float] = Field(default=None, ge=0)
 
-    _not_null = field_validator('card_spent', 'other_spent')(_reject_null)
+    _not_null = field_validator('card_spent', 'other_spent', 'plan_funded')(_reject_null)
 
 class SpendingPeriodUpdate(BaseModel):
     card_spent: Optional[float] = Field(default=None, ge=0)
     other_spent: Optional[float] = Field(default=None, ge=0)
+    plan_funded: Optional[float] = Field(default=None, ge=0)
 
-    _not_null = field_validator('card_spent', 'other_spent')(_reject_null)
+    _not_null = field_validator('card_spent', 'other_spent', 'plan_funded')(_reject_null)
 
 # ── Recurring charges (docs/specs/recurring-charges.md) ──────────────────────
 RECURRING_INTERVALS = (1, 2, 3, 6, 12)
+RecurringKind = Literal["bill", "subscription"]
 
 def _check_interval(v):
     if v is not None and v not in RECURRING_INTERVALS:
@@ -294,6 +305,7 @@ class RecurringChargeCreate(BaseModel):
     installments_total: Optional[int] = Field(default=None, ge=1)
     first_charge_date: Optional[date] = None
     interval_months: int = 1
+    kind: RecurringKind = "bill"
 
     _interval = field_validator('interval_months')(_check_interval)
 
@@ -313,8 +325,9 @@ class RecurringChargeUpdate(BaseModel):
     installments_total: Optional[int] = Field(default=None, ge=1)
     first_charge_date: Optional[date] = None
     interval_months: Optional[int] = None
+    kind: Optional[RecurringKind] = None
 
-    _not_null = field_validator('name', 'amount', 'day_of_month', 'active', 'interval_months')(_reject_null)
+    _not_null = field_validator('name', 'amount', 'day_of_month', 'active', 'interval_months', 'kind')(_reject_null)
     _interval = field_validator('interval_months')(_check_interval)
 
 class RecurringCharge(BaseModel):
@@ -329,6 +342,7 @@ class RecurringCharge(BaseModel):
     installments_total: Optional[int] = None
     first_charge_date: Optional[date] = None
     interval_months: int = 1
+    kind: str = "bill"
     # As of today; None for an ongoing bill.
     remaining_installments: Optional[int] = None
     remaining_amount: Optional[float] = None
@@ -348,6 +362,8 @@ class SpendingPeriod(BaseModel):
     other_spent: float
     # Bank-paid recurring charges already charged in this period (recurring-charges.md R3/R4).
     recurring_charged: float = 0
+    plan_funded: float = 0
+    reviewed_at: Optional[datetime] = None
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
@@ -362,6 +378,41 @@ class SpendingCurrent(BaseModel):
     recurring_pending: float = 0
     updated_at: Optional[datetime] = None
     entry: Optional[SpendingPeriod] = None
+
+class GoalCompletion(BaseModel):
+    """True stamps completed_at, False clears it (savings-plans.md R7)."""
+    completed: bool
+
+class PlanContribution(BaseModel):
+    goal_id: int
+    name: str
+    amount: float
+
+class PeriodReview(BaseModel):
+    """The period that just ended, for the home review card (docs/specs/period-review.md)."""
+    id: Optional[int] = None
+    period_start: date
+    period_end: date
+    card_spent: float
+    card_spent_source: CardSpentSource
+    other_spent: float
+    recurring_charged: float
+    plan_funded: float
+    reviewed_at: Optional[datetime] = None
+    net_worth_start: Optional[float] = None
+    net_worth_end: Optional[float] = None
+    plan_contributions: List[PlanContribution] = []
+
+class PushKeys(BaseModel):
+    p256dh: str = Field(min_length=1)
+    auth: str = Field(min_length=1)
+
+class PushSubscriptionCreate(BaseModel):
+    endpoint: str = Field(min_length=1)
+    keys: PushKeys
+
+class PushSubscriptionDelete(BaseModel):
+    endpoint: str
 
 class CardPaymentCreate(BaseModel):
     card_asset_id: int

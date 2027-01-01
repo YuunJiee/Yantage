@@ -28,3 +28,13 @@ class NetWorthHistoryRepository:
             .order_by(models.NetWorthHistory.date)
             .all()
         )
+
+    def value_on_or_before(self, date_str: str) -> float | None:
+        """Net worth on that day, or the nearest earlier snapshot (period-review.md R3)."""
+        row = (
+            self.db.query(models.NetWorthHistory)
+            .filter(models.NetWorthHistory.date <= date_str)
+            .order_by(models.NetWorthHistory.date.desc())
+            .first()
+        )
+        return row.value if row else None

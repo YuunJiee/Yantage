@@ -193,3 +193,22 @@ The page also showed two different totals, both labelled 預算, without saying 
 - Each total includes `recurringMonthly` (with the interval average, and without finished or paused charges).
 - The duplicate-name warning.
 - The labels.
+
+---
+
+# Revision 5: 週期性支出, 訂閱 and 分期 are shown apart (Approved, 2027-01-01)
+
+## Why
+The owner: 「分期是分期。固定扣款是固定扣款。固定扣款是不是應該要分成週期性支出 & 訂閱？」 The three are different things to the owner:
+- **bills** that keep coming: phone, internet, health insurance;
+- **subscriptions** that can be cancelled: Netflix, YouTube, Google One;
+- **installments** that end.
+
+## Model
+`recurring_charges.kind` is new (migration `0014`), with values `bill` (週期性支出, the default) or `subscription` (訂閱). An installment is still any charge with `installments_total`; its `kind` is ignored. Every money rule in R1–R8 is unchanged. This revision only changes how charges are grouped and presented.
+
+## UI
+- The form starts with a three-way choice: 週期性支出 / 訂閱 / 分期. It replaces the 「這是分期」 switch. 分期 shows 總期數 and 第一期; the link to a 分帳訂閱 is offered only for 訂閱.
+- The 預算 section lists three groups in this order: **週期性支出**, **訂閱**, **分期**. Each has its own monthly average and its share of the budget, and each has a 新增 button preset to its kind. Empty groups are hidden, except for one 「新增固定扣款」 entry when nothing is listed at all.
+- 總預算's breakdown still says 「固定扣款」 for the three together.
+- Existing rows default to 週期性支出; the owner re-marks subscriptions once.

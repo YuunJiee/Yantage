@@ -11,3 +11,9 @@ class GoalRepository(CrudRepository[models.Goal]):
 
     def create(self, data: schemas.GoalCreate) -> models.Goal:
         return super().create(data, created_at=datetime.now())
+
+    def set_completed(self, goal: models.Goal, when: datetime | None) -> models.Goal:
+        goal.completed_at = when
+        self.db.commit()
+        self.db.refresh(goal)
+        return goal
