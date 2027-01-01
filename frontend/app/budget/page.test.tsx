@@ -5,10 +5,11 @@ import { PrivacyProvider } from '@/components/PrivacyProvider';
 const state = {
     budgets: { categories: [] as unknown[], isLoading: false, isError: false, refresh: vi.fn() },
     income: { incomeItems: [] as unknown[], isLoading: false, isError: false, refresh: vi.fn() },
-    dashboard: { dashboard: undefined as unknown, isLoading: false, isError: false, refresh: vi.fn() },
+    dashboard: { dashboard: undefined as unknown, assets: [] as unknown[], isLoading: false, isError: false, refresh: vi.fn() },
     current: { current: undefined as unknown, isLoading: false, isError: false, refresh: vi.fn() },
     periods: { periods: [] as unknown[], isLoading: false, isError: false, refresh: vi.fn() },
     setting: { value: undefined as string | undefined, isLoading: false, isError: false },
+    charges: [] as unknown[],
 };
 
 vi.mock('@/lib/hooks', () => ({
@@ -18,7 +19,9 @@ vi.mock('@/lib/hooks', () => ({
     useSpendingCurrent: () => state.current,
     useSpendingPeriods: () => state.periods,
     useSetting: () => state.setting,
-    SWR_KEYS: { spendingCurrent: 'current', spendingPeriods: 'periods' },
+    useRecurringCharges: () => ({ charges: state.charges }),
+    useSubscriptions: () => ({ subscriptions: [] }),
+    SWR_KEYS: { spendingCurrent: 'current', spendingPeriods: 'periods', recurringCharges: 'recurring', dashboard: 'dashboard' },
 }));
 
 vi.mock('@/lib/api', () => ({
@@ -42,7 +45,7 @@ function renderPage() {
 function reset() {
     state.budgets = { categories: [], isLoading: false, isError: false, refresh: vi.fn() };
     state.income = { incomeItems: [], isLoading: false, isError: false, refresh: vi.fn() };
-    state.dashboard = { dashboard: undefined, isLoading: false, isError: false, refresh: vi.fn() };
+    state.dashboard = { dashboard: undefined, assets: [], isLoading: false, isError: false, refresh: vi.fn() };
     state.current = { current: undefined, isLoading: false, isError: false, refresh: vi.fn() };
     state.periods = { periods: [], isLoading: false, isError: false, refresh: vi.fn() };
     state.setting = { value: undefined, isLoading: false, isError: false };
@@ -87,7 +90,7 @@ describe('BudgetPage — combined loading/error gating (docs/specs/budgets-incom
 describe('BudgetPage — spending periods (docs/specs/monthly-review.md)', () => {
     const current = { period_start: '2026-12-11', period_end: '2027-01-10' };
     const row = (id: number, start: string, end: string, card: number) =>
-        ({ id, period_start: start, period_end: end, card_spent: card, other_spent: 0, updated_at: `${end}T10:00:00` });
+        ({ id, period_start: start, period_end: end, card_spent: card, other_spent: 0, recurring_charged: 0, updated_at: `${end}T10:00:00` });
 
     it('shows PageError when the spending fetch errors', () => {
         reset();
@@ -98,7 +101,7 @@ describe('BudgetPage — spending periods (docs/specs/monthly-review.md)', () =>
 
     it('prompts to record when the current period has no entry', () => {
         reset();
-        state.current.current = { ...current, card_spent: 0, card_spent_source: 'manual', updated_at: null, entry: null };
+        state.current.current = { ...current, card_spent: 0, card_spent_source: 'manual', recurring_charged: 0, recurring_pending: 0, updated_at: null, entry: null };
         renderPage();
         expect(screen.getByRole('button', { name: '記錄本期支出' })).toBeInTheDocument();
     });
@@ -108,7 +111,7 @@ describe('BudgetPage — spending periods (docs/specs/monthly-review.md)', () =>
         state.budgets.categories = [{ id: 1, name: 'x', budget_amount: 30000, group_name: 'Living' }];
         state.income.incomeItems = [{ id: 1, name: '薪水', amount: 50000 }];
         const currentRow = row(3, '2026-12-11', '2027-01-10', 4000);
-        state.current.current = { ...current, card_spent: 4000, card_spent_source: 'manual', updated_at: null, entry: currentRow };
+        state.current.current = { ...current, card_spent: 4000, card_spent_source: 'manual', recurring_charged: 0, recurring_pending: 0, updated_at: null, entry: currentRow };
         state.periods.periods = [currentRow, row(2, '2026-11-11', '2026-12-10', 35000)];
         renderPage();
         expect(screen.getByText('過去幾期')).toBeInTheDocument();
@@ -125,5 +128,26 @@ describe('BudgetPage — spending periods (docs/specs/monthly-review.md)', () =>
         state.setting.value = '4';
         renderPage();
         expect(screen.getByText('緊急預備金（4 個月）')).toBeInTheDocument();
+    });
+});
+
+describe('BudgetPage — 固定扣款 (docs/specs/recurring-charges.md)', () => {
+    it('sets pending bills aside and lists charges with their installment status', () => {
+        state.current.current = {
+            period_start: '2027-01-20', period_end: '2027-02-19', card_spent: 4000, card_spent_source: 'cards',
+            recurring_charged: 599, recurring_pending: 1900, updated_at: null,
+            entry: { id: 1, period_start: '2027-01-20', period_end: '2027-02-19', card_spent: 4000, card_spent_source: 'cards', other_spent: 0, recurring_charged: 599, updated_at: '' },
+        };
+        state.budgets.categories = [{ id: 1, name: '吃飯', budget_amount: 20000, group_name: 'Living' }];
+        state.charges = [{
+            id: 1, name: '筆電分期', amount: 1900, day_of_month: 5, pay_from_asset_id: 99, subscription_id: null, active: true, note: null,
+            installments_total: 12, first_charge_date: '2026-09-01', remaining_installments: 7, remaining_amount: 13300, created_at: '2026-01-01T00:00:00',
+        }];
+        renderPage();
+        expect(screen.getByText(/固定扣款 \$599/)).toBeInTheDocument();
+        expect(screen.getByText(/已預留待扣 \$1,900/)).toBeInTheDocument();
+        expect(screen.getByText('筆電分期')).toBeInTheDocument();
+        expect(screen.getByText(/剩 7 期 · 剩餘 \$13,300 · 2027\/08 繳完/)).toBeInTheDocument();
+        state.charges = [];
     });
 });

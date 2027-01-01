@@ -4,7 +4,7 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 const nav = vi.hoisted(() => ({ pathname: '/' }));
 vi.mock('next/navigation', () => ({ usePathname: () => nav.pathname, useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 vi.mock('@/lib/hooks', () => ({
-    useSpendingCurrent: () => ({ current: { period_start: '2027-01-01', period_end: '2027-01-31', card_spent: 0, card_spent_source: 'manual', updated_at: null, entry: null } }),
+    useSpendingCurrent: () => ({ current: { period_start: '2027-01-01', period_end: '2027-01-31', card_spent: 0, card_spent_source: 'manual', recurring_charged: 0, recurring_pending: 0, updated_at: null, entry: null } }),
     useDashboard: () => ({ assets: [] }),
     SWR_KEYS: { spendingCurrent: 'current', spendingPeriods: 'periods', dashboard: 'dashboard' },
 }));

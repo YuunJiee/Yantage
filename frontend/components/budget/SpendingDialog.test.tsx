@@ -18,7 +18,7 @@ vi.mock('@/lib/hooks', () => ({
 
 import { SpendingDialog } from './SpendingDialog';
 
-const past = { id: 7, period_start: '2026-12-01', period_end: '2026-12-31', card_spent: 9000, card_spent_source: 'manual' as const, other_spent: 12800, updated_at: '2026-12-31T10:00:00' };
+const past = { id: 7, period_start: '2026-12-01', period_end: '2026-12-31', card_spent: 9000, card_spent_source: 'manual' as const, other_spent: 12800, recurring_charged: 0, updated_at: '2026-12-31T10:00:00' };
 
 describe('SpendingDialog (docs/specs/monthly-review.md)', () => {
     it('requires a non-negative card amount', () => {

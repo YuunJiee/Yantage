@@ -134,7 +134,7 @@ function SpendingForm({ onOpenChange, period, isCurrent, cardSource }: Omit<Spen
             <div className="space-y-2">
                 <Label htmlFor="spending-other">其他支出</Label>
                 <MoneyInput id="spending-other" value={other} onChange={(e) => setOther(e.target.value)} placeholder="0" />
-                <p className="text-xs text-muted-foreground">轉帳房租、現金等；不含存錢與投資</p>
+                <p className="text-xs text-muted-foreground">轉帳房租、現金等；不含存錢與投資，也不含已列在固定扣款裡的帳戶扣款</p>
             </div>
             <div className="flex justify-between mt-2">
                 {!isCurrent && period ? (

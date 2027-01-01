@@ -31,6 +31,7 @@ backend/
 │   ├── goal_repo.py          # thin CrudRepository subclass
 │   ├── budget_repo.py        # thin CrudRepository subclass
 │   ├── income_repo.py        # thin CrudRepository subclass
+│   ├── recurring_charge_repo.py  # 固定扣款 / 分期
 │   ├── spending_repo.py      # SpendingPeriod: get_containing / latest_ended_before / list_recent
 │   └── subscription_repo.py
 ├── services/
@@ -43,6 +44,7 @@ backend/
 │   ├── subscription_service.py  # cycle creation (auto one payment per member) — moved out of subscription_repo
 │   ├── settings_service.py
 │   ├── spending_service.py   # current spending period from budget_start_day (docs/specs/monthly-review.md)
+│   ├── recurring_service.py  # 固定扣款 / 分期: charged vs pending per period, installment principal (docs/specs/recurring-charges.md)
 │   ├── system_service.py     # backup/export-csv/reset/refresh
 │   ├── ticker_lookup_service.py
 │   └── providers/
@@ -61,6 +63,7 @@ backend/
 │   ├── budgets.py
 │   ├── income.py
 │   ├── spending.py
+│   ├── recurring_charges.py
 │   ├── settings.py
 │   ├── integrations.py
 │   ├── subscriptions.py
@@ -132,6 +135,9 @@ frontend/
 │   │   ├── spendingMetrics.ts     # 純函式：支出預算/每日可花/儲蓄率（本期支出）
 │   │   ├── SpendingDialog.tsx     # 更新本期或修改過去一期的支出（追蹤信用卡時改填各卡總欠款）
 │   │   ├── CardPaymentDialog.tsx  # ＋ → 繳卡費：卡片與現金帳戶各一筆轉帳，不算支出
+│   │   ├── RecurringSection.tsx   # 預算頁「固定扣款」清單（含分期剩幾期）
+│   │   ├── RecurringChargeDialog.tsx
+│   │   ├── recurringMetrics.ts    # 純函式：本期扣款日、3 天內提醒、每月總額
 │   │   ├── BudgetCategoryFormSheet.tsx
 │   │   └── IncomeItemDialog.tsx
 │   ├── subscriptions/             # app/subscriptions/page.tsx 的子元件

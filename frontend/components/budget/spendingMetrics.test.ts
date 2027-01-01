@@ -88,10 +88,10 @@ describe('daysSinceUpdate (R6)', () => {
 
 describe('Revision 2 helpers (card spend from credit-card liabilities)', () => {
     const current = (over: Partial<SpendingCurrent>): SpendingCurrent => ({
-        period_start: '2027-01-11', period_end: '2027-02-10', card_spent: 0, card_spent_source: 'manual',
+        period_start: '2027-01-11', period_end: '2027-02-10', card_spent: 0, card_spent_source: 'manual', recurring_charged: 0, recurring_pending: 0,
         updated_at: null, entry: null, ...over,
     });
-    const entry = { id: 1, period_start: '2027-01-11', period_end: '2027-02-10', card_spent: 0, card_spent_source: 'cards' as const, other_spent: 12800, updated_at: '' };
+    const entry = { id: 1, period_start: '2027-01-11', period_end: '2027-02-10', card_spent: 0, card_spent_source: 'cards' as const, other_spent: 12800, recurring_charged: 0, updated_at: '' };
 
     it('adds other spending to the resolved card spend', () => {
         expect(currentSpent(current({ card_spent: 4500, entry }))).toBe(17300);

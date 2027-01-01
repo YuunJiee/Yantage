@@ -1,4 +1,4 @@
-import type { Asset, BudgetCategory, SpendingCurrent } from '@/lib/types';
+import type { Asset, BudgetCategory, SpendingCurrent, SpendingPeriod } from '@/lib/types';
 
 // docs/specs/monthly-review.md R3/R4/R6. Dates are 'YYYY-MM-DD' strings in local
 // (Taipei) time, as the backend returns them; compared as UTC midnights so DST
@@ -30,14 +30,16 @@ export function computeFixedBudget(categories: BudgetCategory[]): number {
     return categories.filter(c => c.group_name === 'Fixed').reduce((s, c) => s + c.budget_amount, 0);
 }
 
-export function computePeriodStatus({ periodEnd, spendingBudget, spent, today }: {
+export function computePeriodStatus({ periodEnd, spendingBudget, spent, today, reserved = 0 }: {
     periodStart: string;
     periodEnd: string;
     spendingBudget: number;
     spent: number;
     today: string;
+    /** 固定扣款 still to come this period, set aside before spreading the rest (recurring-charges.md R5). */
+    reserved?: number;
 }) {
-    const remaining = spendingBudget - spent;
+    const remaining = spendingBudget - spent - reserved;
     const daysLeft = Math.max(dayNumber(periodEnd) - dayNumber(today) + 1, 1);
     const overspent = remaining < 0;
     return {
@@ -68,7 +70,12 @@ export function formatPeriodRange(start: string, end: string): string {
 
 /** What the current period has spent so far: card part (typed or derived) plus other spending. */
 export function currentSpent(current: SpendingCurrent): number {
-    return current.card_spent + (current.entry?.other_spent ?? 0);
+    return current.card_spent + (current.entry?.other_spent ?? 0) + current.recurring_charged;
+}
+
+/** A stored period's total: card part, other spending, and bank-paid 固定扣款. */
+export function periodSpent(p: SpendingPeriod): number {
+    return p.card_spent + p.other_spent + p.recurring_charged;
 }
 
 /** Nothing to show yet: card spend is typed by hand and nobody has typed it this period. */

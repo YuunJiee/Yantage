@@ -83,6 +83,8 @@ export interface SpendingPeriod {
     card_spent: number;
     card_spent_source: CardSpentSource;
     other_spent: number;
+    /** Bank-paid 固定扣款 already charged in the period (recurring-charges.md R3). */
+    recurring_charged: number;
     updated_at: string;
 }
 
@@ -92,9 +94,31 @@ export interface SpendingCurrent {
     /** Resolved for the period even before any entry exists. */
     card_spent: number;
     card_spent_source: CardSpentSource;
+    recurring_charged: number;
+    /** 固定扣款 still to come this period — set aside from 今天還能花 (R5). */
+    recurring_pending: number;
     updated_at: string | null;
     entry: SpendingPeriod | null;
 }
+
+/** 固定扣款 / 分期 (docs/specs/recurring-charges.md). */
+export interface RecurringCharge {
+    id: number;
+    name: string;
+    amount: number;
+    day_of_month: number;
+    pay_from_asset_id: number;
+    subscription_id: number | null;
+    active: boolean;
+    note: string | null;
+    installments_total: number | null;
+    first_charge_date: string | null;
+    remaining_installments: number | null;
+    remaining_amount: number | null;
+    created_at: string;
+}
+
+export type RecurringChargeInput = Omit<RecurringCharge, 'id' | 'created_at' | 'remaining_installments' | 'remaining_amount'>;
 
 export interface DashboardData {
     net_worth: number;

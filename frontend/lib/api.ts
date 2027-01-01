@@ -1,6 +1,6 @@
 // Use relative path '/api' which works with Next.js Rewrites (proxy)
 // This avoids CORS and Mixed Content issues when deployed
-import type { DashboardData, Asset, Transaction, BudgetCategory, IncomeItem, SpendingCurrent, SpendingPeriod, Goal, ForecastResponse, HistoryPoint, TickerLookupResult, Subscription, CollectionCycle, CyclePayment } from './types';
+import type { DashboardData, Asset, Transaction, BudgetCategory, IncomeItem, SpendingCurrent, SpendingPeriod, RecurringCharge, RecurringChargeInput, Goal, ForecastResponse, HistoryPoint, TickerLookupResult, Subscription, CollectionCycle, CyclePayment } from './types';
 
 const isServer = typeof window === 'undefined';
 export const API_URL = isServer
@@ -119,6 +119,18 @@ export const deleteSpendingPeriod = (id: number) =>
 /** Pays a card from a cash account as two transfers — not spending (Revision 2). */
 export const createCardPayment = (data: { card_asset_id: number; from_asset_id: number; amount: number; date?: string }) =>
     apiFetch('/spending/card-payments', { method: 'POST', ...json(data) });
+
+// ── Recurring charges ─────────────────────────────────────────────────────────
+export const fetchRecurringCharges = () => apiFetch<RecurringCharge[]>('/recurring-charges/');
+
+export const createRecurringCharge = (data: RecurringChargeInput) =>
+    apiFetch<RecurringCharge>('/recurring-charges/', { method: 'POST', ...json(data) });
+
+export const updateRecurringCharge = (id: number, data: Partial<RecurringChargeInput>) =>
+    apiFetch<RecurringCharge>(`/recurring-charges/${id}`, { method: 'PUT', ...json(data) });
+
+export const deleteRecurringCharge = (id: number) =>
+    apiFetch(`/recurring-charges/${id}`, { method: 'DELETE' });
 
 // ── Assets ────────────────────────────────────────────────────────────────────
 export function createAsset(assetData: {

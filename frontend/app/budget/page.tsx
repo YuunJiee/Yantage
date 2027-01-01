@@ -29,8 +29,9 @@ import { BudgetCategoryFormSheet, type BudgetFormState } from '@/components/budg
 import { SpendingDialog } from '@/components/budget/SpendingDialog';
 import {
     computeSpendingBudget, computeFixedBudget, computePeriodStatus, computeSavingsRate, formatPeriodRange, localToday,
-    currentSpent as computeCurrentSpent, needsFirstEntry,
+    currentSpent as computeCurrentSpent, needsFirstEntry, periodSpent,
 } from '@/components/budget/spendingMetrics';
+import { RecurringSection } from '@/components/budget/RecurringSection';
 
 export default function BudgetPage() {
     const { toast } = useToast();
@@ -129,7 +130,7 @@ export default function BudgetPage() {
     const cardSource = spendingCurrent?.card_spent_source ?? 'manual';
     const periodStatus = spendingCurrent ? computePeriodStatus({
         periodStart: spendingCurrent.period_start, periodEnd: spendingCurrent.period_end,
-        spendingBudget, spent: currentSpent, today: localToday(),
+        spendingBudget, spent: currentSpent, today: localToday(), reserved: spendingCurrent.recurring_pending,
     }) : null;
     const closedPeriods = spendingPeriods.filter(p => p.id !== currentEntry?.id).slice(0, 6);
     const openCurrentSpending = () => setSpendingDialog({ open: true, period: currentEntry, isCurrent: true });
@@ -217,7 +218,9 @@ export default function BudgetPage() {
                             </div>
                             <p className="text-[11px] text-muted-foreground mt-1.5 tabular-nums">
                                 信用卡{cardSource === 'cards' && '（依卡片計算）'} {privateMoney(spendingCurrent.card_spent)} · 其他 {privateMoney(currentEntry?.other_spent ?? 0)}
+                                {spendingCurrent.recurring_charged > 0 && <> · 固定扣款 {privateMoney(spendingCurrent.recurring_charged)}</>}
                                 {spendingBudget > 0 && !periodStatus.overspent && <> · 本期預算剩 {privateMoney(periodStatus.remaining)}</>}
+                                {spendingCurrent.recurring_pending > 0 && <>（已預留待扣 {privateMoney(spendingCurrent.recurring_pending)}）</>}
                             </p>
                         </>
                     )}
@@ -227,7 +230,7 @@ export default function BudgetPage() {
                             <h3 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3">過去幾期</h3>
                             <div className="rounded-2xl border border-border bg-card divide-y divide-border/50">
                                 {closedPeriods.map(p => {
-                                    const spent = p.card_spent + p.other_spent;
+                                    const spent = periodSpent(p);
                                     const rate = computeSavingsRate(totalIncome, spent);
                                     return (
                                         <button
@@ -255,6 +258,11 @@ export default function BudgetPage() {
                         </div>
                     )}
                 </section>
+            )}
+
+            {spendingCurrent && (
+                <RecurringSection periodStart={spendingCurrent.period_start} periodEnd={spendingCurrent.period_end}
+                    today={localToday()} fixedBudget={computeFixedBudget(categories)} />
             )}
 
             {/* ── 差額概覽 ─────────────────────────────── */}

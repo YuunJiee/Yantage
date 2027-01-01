@@ -21,6 +21,7 @@ import {
     fetchIncomeItems,
     fetchSpendingCurrent,
     fetchSpendingPeriods,
+    fetchRecurringCharges,
     fetchSetting,
     updateSetting,
     fetchSubscriptions,
@@ -30,7 +31,7 @@ import {
     type IntegrationConnectionResponse,
     API_URL,
 } from './api';
-import type { DashboardData, BudgetCategory, IncomeItem, SpendingCurrent, SpendingPeriod, HistoryPoint, Subscription, Goal, GoalForecast } from './types';
+import type { DashboardData, BudgetCategory, IncomeItem, SpendingCurrent, SpendingPeriod, RecurringCharge, HistoryPoint, Subscription, Goal, GoalForecast } from './types';
 import { DASHBOARD_CATEGORY_ORDER } from './constants';
 
 export type { HistoryPoint };
@@ -43,6 +44,7 @@ export const SWR_KEYS = {
     income:       `${API_URL}/income/items`,
     spendingCurrent: `${API_URL}/spending/periods/current`,
     spendingPeriods: `${API_URL}/spending/periods?limit=7`,
+    recurringCharges: `${API_URL}/recurring-charges/`,
     setting:      (key: string) => `${API_URL}/settings/${key}`,
     subscriptions: `${API_URL}/subscriptions/`,
     goals:        `${API_URL}/goals/`,
@@ -145,6 +147,11 @@ export function useSpendingPeriods() {
         () => fetchSpendingPeriods(7),
     );
     return { periods: data ?? [], isLoading, isError: !!error, refresh: mutate };
+}
+
+export function useRecurringCharges() {
+    const { data, error, isLoading, mutate } = useSWR<RecurringCharge[]>(SWR_KEYS.recurringCharges, fetchRecurringCharges);
+    return { charges: data ?? [], isLoading, isError: !!error, refresh: mutate };
 }
 
 export function useSubscriptions() {

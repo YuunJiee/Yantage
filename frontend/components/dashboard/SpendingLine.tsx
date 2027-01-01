@@ -49,6 +49,7 @@ export function SpendingLine() {
     const spent = currentSpent(current);
     const status = computePeriodStatus({
         periodStart: current.period_start, periodEnd: current.period_end, spendingBudget, spent, today,
+        reserved: current.recurring_pending,
     });
     const staleDays = current.updated_at ? daysSinceUpdate(current.updated_at, today) : null;
 

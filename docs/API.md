@@ -131,3 +131,15 @@ Exchange/wallet connections used to auto-sync crypto asset balances.
 - **Layering** (see `CLAUDE.md`): routers only do HTTP concerns and delegate to services or repositories directly for simple CRUD; services own business logic and I/O (yfinance, exchange APIs, exchange-rate caching); repositories own all SQLAlchemy queries. `AssetService` sits above `AssetRepository` specifically to compute `value_twd`/`roi` without the repository depending on `exchange_rate_service`.
 - **Providers** (`backend/services/providers/`): `binance`/`max`/`pionex`/`wallet` each implement `ExchangeProvider.sync(db) -> bool`, invoked via `POST /api/integrations/sync/{provider}` or the nightly scheduler job. Binance/Pionex share their "find-or-create asset + diff transaction" logic via `services/providers/common.py::sync_asset_balance`; MAX and the wallet provider have different-enough update rules that they call `AssetRepository` directly instead.
 - **Scheduler** (`backend/scheduler.py`, not modified by the refactor): runs price updates + a net-worth snapshot + all provider syncs on an interval controlled by the `price_update_interval_minutes` setting.
+
+
+## Recurring charges (`/api/recurring-charges`) — `docs/specs/recurring-charges.md`
+
+| Method | Path | Purpose | Body → Response |
+|---|---|---|---|
+| GET | `/` | All charges, ordered by day; installments carry `remaining_installments` / `remaining_amount` | → `RecurringCharge[]` |
+| POST | `/` | Create; `pay_from_asset_id` must be a Credit Card liability or a Fluid account (else 422); `installments_total` and `first_charge_date` go together | `RecurringChargeCreate` → `RecurringCharge` |
+| PUT | `/{id}` | Partial update, same rules | `RecurringChargeUpdate` → `RecurringCharge` |
+| DELETE | `/{id}` | Delete | — → 204 |
+
+`/api/spending/periods/current` also returns `recurring_charged` (bank-paid bills and, with card tracking, card installments already charged) and `recurring_pending` (still to come, set aside from 今天還能花); `/periods` rows carry `recurring_charged`.
