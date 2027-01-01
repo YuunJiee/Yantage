@@ -8,6 +8,7 @@ from ..repositories.asset_repo import AssetRepository
 from ..repositories.spending_repo import CREDIT_CARD, SpendingRepository
 from ..utils.budget_period import period_bounds
 from ..utils.currency import is_usd_denominated
+from . import recurring_service
 from .settings_service import get_setting_or_default
 
 
@@ -68,19 +69,27 @@ def _resolve(db: Session, start: date, end: date, row: models.SpendingPeriod | N
     return card, "cards", updated
 
 
+def _recurring(db: Session, start: date, end: date, source: str) -> tuple[float, float]:
+    return recurring_service.period_totals(db, start, end, _today(), card_tracking=source == "cards")
+
+
 def _period(db: Session, row: models.SpendingPeriod) -> schemas.SpendingPeriod:
     card, source, updated = _resolve(db, row.period_start, row.period_end, row)
+    charged, _ = _recurring(db, row.period_start, row.period_end, source)
     return schemas.SpendingPeriod(
         id=row.id, period_start=row.period_start, period_end=row.period_end,
-        card_spent=card, card_spent_source=source, other_spent=row.other_spent, updated_at=updated or row.updated_at,
+        card_spent=card, card_spent_source=source, other_spent=row.other_spent,
+        recurring_charged=charged, updated_at=updated or row.updated_at,
     )
 
 
 def get_current(db: Session) -> schemas.SpendingCurrent:
     start, end, row = _current_bounds(db)
     card, source, updated = _resolve(db, start, end, row)
+    charged, pending = _recurring(db, start, end, source)
     return schemas.SpendingCurrent(
         period_start=start, period_end=end, card_spent=card, card_spent_source=source,
+        recurring_charged=charged, recurring_pending=pending,
         updated_at=updated, entry=_period(db, row) if row else None,
     )
 

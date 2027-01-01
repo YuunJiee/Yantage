@@ -106,6 +106,22 @@ class SystemSetting(Base):
     value = Column(String)
 
 
+class RecurringCharge(Base):
+    """A bill that arrives on the same day every month (docs/specs/recurring-charges.md)."""
+    __tablename__ = "recurring_charges"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String)
+    amount = Column(Float)
+    day_of_month = Column(Integer)
+    pay_from_asset_id = Column(Integer, ForeignKey("assets.id"), index=True)
+    subscription_id = Column(Integer, ForeignKey("subscriptions.id", ondelete="SET NULL"), nullable=True)
+    active = Column(Boolean, default=True)
+    note = Column(String, nullable=True)
+    # A charge only counts from the day it was listed, so adding one never rewrites past periods.
+    created_at = Column(DateTime, default=datetime.now)
+
+
 class NetWorthHistory(Base):
     """Daily net worth snapshots for fast historical queries."""
     __tablename__ = "net_worth_history"

@@ -1,7 +1,7 @@
 # Spec: 固定扣款 (recurring charges)
 
 ## Status
-Draft, 2027-01-01. Awaiting the owner's answers to the Open Questions.
+Approved 2027-01-01.
 
 ## Purpose
 Every month the same bills arrive on known days: internet, phone, Netflix, insurance. Listing them once lets Yantage:
@@ -71,6 +71,7 @@ A new Alembic migration `0012` creates the table, guarded on its existence like 
 - Annual or quarterly bills. Those belong to sinking funds (`savings-plans.md`) or a later revision.
 - Writing transactions on accounts automatically.
 
-## Open Questions
-1. **Reserving pending bills (R5)** reverses the earlier 「不預留」. That decision was made when nothing knew *when* bills arrive, so it would have set all of them aside on day one. With dates, only the ones still to come are set aside. OK to reverse it?
-2. **The NT$300 reminder threshold** (R6): keep it, change the amount, or remind for every bill?
+## Decisions (confirmed with the owner, 2027-01-01)
+All open questions were accepted as proposed:
+1. Pending bills are set aside (R5). This reverses 「不預留」 now that bills have dates.
+2. Reminders are only for amounts of at least NT$300 (R6).

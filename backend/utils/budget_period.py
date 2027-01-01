@@ -29,3 +29,15 @@ def period_bounds(today: date, start_day: int, latest_end: date | None = None) -
     if next_start <= start:
         next_start = _start_day_in(*_shift_month(start.year, start.month, 1), start_day)
     return start, next_start - timedelta(days=1)
+
+
+def charge_dates(day_of_month: int, start: date, end: date) -> list[date]:
+    """Dates a monthly charge on `day_of_month` falls on within start..end inclusive,
+    clamped to short months (docs/specs/recurring-charges.md R1)."""
+    dates, (year, month) = [], (start.year, start.month)
+    while (year, month) <= (end.year, end.month):
+        d = _start_day_in(year, month, day_of_month)
+        if start <= d <= end:
+            dates.append(d)
+        year, month = _shift_month(year, month, 1)
+    return dates

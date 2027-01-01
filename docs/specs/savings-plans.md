@@ -1,7 +1,7 @@
 # Spec: 存錢計畫 (savings plans)
 
 ## Status
-Draft, 2027-01-01. Awaiting the owner's answers to the Open Questions.
+Approved 2027-01-01.
 
 ## Purpose
 Saving toward specific things: a graduation trip to Osaka and Kyoto at the end of June, braces, maybe a PhD abroad. Each plan shows how far along it is and how much still needs to go in each month. Plans with no date yet are kept as a list of things the owner wants to do someday, with a rough cost, so they can be planned later.
@@ -63,6 +63,7 @@ Saving toward specific things: a graduation trip to Osaka and Kyoto at the end o
 - Cost research or price tracking for the plans themselves.
 - Automatic transfers.
 
-## Open Questions
-1. **R6: is 「由存錢計畫支付」 worth building?** Without it, the trip month shows as heavily overspent. The alternative is simply accepting that June looks bad. It is needed before June, not now.
-2. **Plan contributions on the period review card** (`period-review.md`): show 「本期存入 日本畢旅 $6,700」 from the linked account's balance change over the period?
+## Decisions (confirmed with the owner, 2027-01-01)
+All open questions were accepted as proposed:
+1. 「由存錢計畫支付」 (R6) is built.
+2. The period review card shows each plan's contribution for that period: the linked account's balance change over it.

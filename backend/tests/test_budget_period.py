@@ -53,3 +53,21 @@ def test_stored_period_older_than_the_computed_start_is_ignored():
         date(2027, 5, 11),
         date(2027, 6, 10),
     )
+
+
+# ── charge_dates (docs/specs/recurring-charges.md R1) ─────────────────────────
+from backend.utils.budget_period import charge_dates
+
+
+def test_charge_date_inside_a_period_spanning_two_months():
+    assert charge_dates(5, date(2027, 1, 20), date(2027, 2, 19)) == [date(2027, 2, 5)]
+    assert charge_dates(25, date(2027, 1, 20), date(2027, 2, 19)) == [date(2027, 1, 25)]
+
+
+def test_charge_date_is_clamped_to_short_months():
+    assert charge_dates(31, date(2027, 2, 1), date(2027, 2, 28)) == [date(2027, 2, 28)]
+
+
+def test_period_boundaries_are_inclusive():
+    assert charge_dates(20, date(2027, 1, 20), date(2027, 2, 19)) == [date(2027, 1, 20)]
+    assert charge_dates(19, date(2027, 1, 20), date(2027, 2, 19)) == [date(2027, 2, 19)]

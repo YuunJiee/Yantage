@@ -1,7 +1,7 @@
 # Spec: 每期結算回顧 (end-of-period review)
 
 ## Status
-Draft, 2027-01-01. Awaiting the owner's answers to the Open Questions.
+Approved 2027-01-01.
 
 ## Purpose
 When a budget period ends, the home page shows one card that closes it: what was spent against the budget, how much was saved, and how net worth moved. The owner confirms the numbers (or fixes them) and the card goes away. This makes the monthly rhythm visible without opening the 預算 page.
@@ -54,5 +54,6 @@ When a budget period ends, the home page shows one card that closes it: what was
 - Category breakdowns of spending. There are no categories for actual spending; that would be a ledger.
 - Push notifications.
 
-## Open Questions
-1. **Card placement**: at the top of the home page, above 目標 and the other sortable sections (proposed), or as one of the sortable sections?
+## Decisions (confirmed with the owner, 2027-01-01)
+All open questions were accepted as proposed:
+1. The card sits at the top of the home page, outside the sortable sections.

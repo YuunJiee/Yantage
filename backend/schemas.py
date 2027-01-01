@@ -269,6 +269,40 @@ class SpendingPeriodUpdate(BaseModel):
 
     _not_null = field_validator('card_spent', 'other_spent')(_reject_null)
 
+# ── Recurring charges (docs/specs/recurring-charges.md) ──────────────────────
+class RecurringChargeCreate(BaseModel):
+    name: str = Field(min_length=1)
+    amount: float = Field(ge=0)
+    day_of_month: int = Field(ge=1, le=31)
+    pay_from_asset_id: int
+    subscription_id: Optional[int] = None
+    active: bool = True
+    note: Optional[str] = None
+
+class RecurringChargeUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1)
+    amount: Optional[float] = Field(default=None, ge=0)
+    day_of_month: Optional[int] = Field(default=None, ge=1, le=31)
+    pay_from_asset_id: Optional[int] = None
+    subscription_id: Optional[int] = None
+    active: Optional[bool] = None
+    note: Optional[str] = None
+
+    _not_null = field_validator('name', 'amount', 'day_of_month', 'pay_from_asset_id', 'active')(_reject_null)
+
+class RecurringCharge(BaseModel):
+    id: int
+    name: str
+    amount: float
+    day_of_month: int
+    pay_from_asset_id: int
+    subscription_id: Optional[int] = None
+    active: bool
+    note: Optional[str] = None
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
 CardSpentSource = Literal["manual", "cards"]
 
 class SpendingPeriod(BaseModel):
@@ -279,6 +313,8 @@ class SpendingPeriod(BaseModel):
     card_spent: float
     card_spent_source: CardSpentSource = "manual"
     other_spent: float
+    # Bank-paid recurring charges already charged in this period (recurring-charges.md R3/R4).
+    recurring_charged: float = 0
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
@@ -288,6 +324,9 @@ class SpendingCurrent(BaseModel):
     period_end: date
     card_spent: float
     card_spent_source: CardSpentSource
+    recurring_charged: float = 0
+    # Still to be charged this period; set aside from 今天還能花 (recurring-charges.md R5).
+    recurring_pending: float = 0
     updated_at: Optional[datetime] = None
     entry: Optional[SpendingPeriod] = None
 
