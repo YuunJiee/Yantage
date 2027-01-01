@@ -7,6 +7,7 @@ import type { Goal, DashboardData, ForecastResponse } from '@/lib/types';
 
 import { NetWorthHero } from './dashboard/NetWorthHero';
 import { SpendingLine } from './dashboard/SpendingLine';
+import { CardDueReminders } from './dashboard/CardDueReminders';
 import { SortableSections } from './dashboard/SortableSections';
 import { NetWorthTrendChart } from './NetWorthTrendChart';
 import { TopPerformersWidget } from './TopPerformersWidget';
@@ -47,7 +48,10 @@ function Dashboard({ data: initialData, sectionOrder }: Pick<DashboardClientProp
 
             <NetWorthHero data={data} />
 
-            <SpendingLine />
+            <div className="space-y-2">
+                <SpendingLine />
+                <CardDueReminders />
+            </div>
 
             {/* ── Sortable Sections ──────────────────────────── */}
             <SortableSections initialOrder={sectionOrder} sections={[

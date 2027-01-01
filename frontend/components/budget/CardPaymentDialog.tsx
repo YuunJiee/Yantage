@@ -16,21 +16,31 @@ import { createCardPayment } from "@/lib/api";
 import { creditCards, paymentSources, assetBalance } from "./spendingMetrics";
 
 /** ＋ → 繳卡費: pays a card from a cash account as transfers, so it isn't spending (Revision 2). */
-export function CardPaymentDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+interface CardPaymentDialogProps {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    /** Preselects this card, e.g. from the due reminder. */
+    cardId?: number;
+}
+
+export function CardPaymentDialog({ open, onOpenChange, cardId }: CardPaymentDialogProps) {
     return (
         <Sheet isOpen={open} onClose={() => onOpenChange(false)} title="繳卡費">
-            <CardPaymentForm key={String(open)} onOpenChange={onOpenChange} />
+            <CardPaymentForm key={String(open)} onOpenChange={onOpenChange} initialCardId={cardId} />
         </Sheet>
     );
 }
 
-function CardPaymentForm({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
+function CardPaymentForm({ onOpenChange, initialCardId }: { onOpenChange: (open: boolean) => void; initialCardId?: number }) {
     const { toast } = useToast();
     const privateMoney = usePrivateMoney();
     const { assets } = useDashboard();
     const cards = creditCards(assets);
     const sources = paymentSources(assets);
-    const [cardId, setCardId] = useState(cards[0] ? String(cards[0].id) : "");
+    const [cardId, setCardId] = useState(() => {
+        const initial = cards.find(c => c.id === initialCardId) ?? cards[0];
+        return initial ? String(initial.id) : "";
+    });
     const [fromId, setFromId] = useState(sources[0] ? String(sources[0].id) : "");
     const [amount, setAmount] = useState("");
     const [date, setDate] = useState(toLocalIso());

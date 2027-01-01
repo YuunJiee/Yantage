@@ -123,6 +123,8 @@ frontend/
 │   ├── dashboard/                 # DashboardClient 的子元件
 │   │   ├── NetWorthHero.tsx
 │   │   ├── SpendingLine.tsx       # 「今天還能花 · 本期預算剩 · 還剩 N 天」
+│   │   ├── CardDueReminders.tsx   # 「中信卡 1/25 繳款 · 還有 3 天」→ 點了開繳卡費（docs/specs/card-due-reminder.md）
+│   │   ├── cardReminders.ts       # 純函式：哪張卡該提醒
 │   │   └── SortableSections.tsx   # 拖拉排序 + localStorage 持久化，跟顯示內容脫鉤
 │   ├── budget/                    # app/budget/page.tsx 的子元件（含 Income）
 │   │   ├── constants.ts           # COLOR_OPTIONS / MACRO_GROUPS / GROUP_ZH / 差額與緊急預備金門檻常數

@@ -50,3 +50,15 @@ describe('CardPaymentDialog (docs/specs/monthly-review.md Revision 2)', () => {
         expect(screen.getByText(/還沒有信用卡/)).toBeInTheDocument();
     });
 });
+
+describe('CardPaymentDialog preselection', () => {
+    it('selects the card it was opened for', () => {
+        dash.assets = [
+            { id: 1, name: '聯邦卡', category: 'Liabilities', sub_category: 'Credit Card', transactions: [] },
+            { id: 4, name: '中信卡', category: 'Liabilities', sub_category: 'Credit Card', transactions: [{ id: 9, asset_id: 4, amount: 500, buy_price: 1, date: '' }] },
+            { id: 2, name: '台新', category: 'Fluid' },
+        ];
+        render(<PrivacyProvider><CardPaymentDialog open onOpenChange={() => {}} cardId={4} /></PrivacyProvider>);
+        expect(screen.getByText('目前欠款 $500')).toBeInTheDocument();
+    });
+});
