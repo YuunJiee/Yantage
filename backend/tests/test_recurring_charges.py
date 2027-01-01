@@ -149,3 +149,10 @@ def test_bank_installment_counts_like_a_bill(client, db, accounts):
     _, bank, _ = accounts
     _backdate(db, _installment(client, bank, "2026-12-22", 6, amount=5000)["id"])
     assert client.get("/api/spending/periods/current").json()["recurring_charged"] == 5000
+
+
+def test_served_without_the_trailing_slash_next_strips(client, db, accounts):
+    _, bank, _ = accounts
+    r = client.post("/api/recurring-charges", json={"name": "x", "amount": 1, "day_of_month": 1, "pay_from_asset_id": bank.id})
+    assert r.status_code == 200
+    assert client.get("/api/recurring-charges", follow_redirects=False).status_code == 200

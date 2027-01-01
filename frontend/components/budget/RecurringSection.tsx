@@ -55,7 +55,7 @@ export function RecurringSection({ periodStart, periodEnd, today, fixedBudget }:
                                 <span className="w-10 shrink-0 text-xs text-muted-foreground tabular-nums">{c.day_of_month} 號</span>
                                 <span className="min-w-0 flex-1">
                                     <span className="block truncate text-sm font-medium">{c.name}</span>
-                                    <span className="block truncate text-[11px] text-muted-foreground">
+                                    <span className="block text-[11px] leading-snug text-muted-foreground">
                                         {accountName(c.pay_from_asset_id)}
                                         {c.installments_total && (finished
                                             ? ' · 已繳完'

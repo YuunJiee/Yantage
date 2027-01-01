@@ -8,11 +8,14 @@ from ..services import recurring_service
 router = APIRouter(prefix="/api/recurring-charges", tags=["recurring-charges"])
 
 
+# Next.js strips the trailing slash when proxying, so both spellings are served (as in goals.py).
+@router.get("", include_in_schema=False)
 @router.get("/", response_model=list[schemas.RecurringCharge])
 def list_charges(db: Session = Depends(database.get_db)):
     return recurring_service.list_all(db)
 
 
+@router.post("", include_in_schema=False)
 @router.post("/", response_model=schemas.RecurringCharge)
 def create_charge(data: schemas.RecurringChargeCreate, db: Session = Depends(database.get_db)):
     try:
