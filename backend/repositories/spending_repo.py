@@ -61,3 +61,15 @@ class SpendingRepository(CrudRepository[models.SpendingPeriod]):
                                date=when, is_transfer=True, note=f"繳卡費 · {card.name}"),
         ])
         self.db.commit()
+
+    def asset_change(self, asset_id: int, start: date, end: date) -> float:
+        """Sum of an asset's transactions dated start..end inclusive (units, not TWD)."""
+        rows = (
+            self.db.query(models.Transaction)
+            .filter(
+                models.Transaction.asset_id == asset_id,
+                models.Transaction.date >= datetime.combine(start, time.min),
+                models.Transaction.date <= datetime.combine(end, time.max),
+            )
+        )
+        return float(sum(t.amount for t in rows))

@@ -18,7 +18,7 @@ vi.mock('@/lib/hooks', () => ({
 
 import { SpendingDialog } from './SpendingDialog';
 
-const past = { id: 7, period_start: '2026-12-01', period_end: '2026-12-31', card_spent: 9000, card_spent_source: 'manual' as const, other_spent: 12800, recurring_charged: 0, updated_at: '2026-12-31T10:00:00' };
+const past = { id: 7, period_start: '2026-12-01', period_end: '2026-12-31', card_spent: 9000, card_spent_source: 'manual' as const, other_spent: 12800, recurring_charged: 0, plan_funded: 0, reviewed_at: null, updated_at: '2026-12-31T10:00:00' };
 
 describe('SpendingDialog (docs/specs/monthly-review.md)', () => {
     it('requires a non-negative card amount', () => {
@@ -39,7 +39,7 @@ describe('SpendingDialog (docs/specs/monthly-review.md)', () => {
         fireEvent.change(screen.getByLabelText('信用卡本期已刷'), { target: { value: '5000' } });
         fireEvent.click(screen.getByRole('button', { name: '儲存' }));
         await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
-        expect(api.updateSpendingCurrent).toHaveBeenCalledWith({ card_spent: 5000, other_spent: 0 });
+        expect(api.updateSpendingCurrent).toHaveBeenCalledWith({ card_spent: 5000, other_spent: 0, plan_funded: 0 });
         expect(screen.queryByRole('button', { name: '刪除這一期' })).not.toBeInTheDocument();
     });
 
@@ -48,7 +48,7 @@ describe('SpendingDialog (docs/specs/monthly-review.md)', () => {
         expect(screen.getAllByText('修改 12/1 – 12/31').length).toBeGreaterThan(0);
         fireEvent.change(screen.getByLabelText('信用卡本期已刷'), { target: { value: '9702' } });
         fireEvent.click(screen.getByRole('button', { name: '儲存' }));
-        await waitFor(() => expect(api.updateSpendingPeriod).toHaveBeenCalledWith(7, { card_spent: 9702, other_spent: 12800 }));
+        await waitFor(() => expect(api.updateSpendingPeriod).toHaveBeenCalledWith(7, { card_spent: 9702, other_spent: 12800, plan_funded: 0 }));
 
         fireEvent.click(screen.getByRole('button', { name: '刪除這一期' }));
         fireEvent.click(screen.getByRole('button', { name: '確定' }));
@@ -74,7 +74,7 @@ describe('SpendingDialog (docs/specs/monthly-review.md)', () => {
             await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
             expect(api.createTransaction).toHaveBeenCalledTimes(1);  // unchanged card writes nothing
             expect(api.createTransaction).toHaveBeenCalledWith(1, expect.objectContaining({ amount: 2298, buy_price: 1 }));
-            expect(api.updateSpendingCurrent).toHaveBeenCalledWith({ other_spent: 12800 });
+            expect(api.updateSpendingCurrent).toHaveBeenCalledWith({ other_spent: 12800, plan_funded: 0 });
         });
 
         it('a derived past period only edits other spending', async () => {
@@ -83,7 +83,7 @@ describe('SpendingDialog (docs/specs/monthly-review.md)', () => {
             render(<PrivacyProvider><SpendingDialog open onOpenChange={() => {}} period={derived} isCurrent={false} cardSource="cards" /></PrivacyProvider>);
             expect(screen.getByText('信用卡（依卡片計算）')).toBeInTheDocument();
             fireEvent.click(screen.getByRole('button', { name: '儲存' }));
-            await waitFor(() => expect(api.updateSpendingPeriod).toHaveBeenCalledWith(7, { other_spent: 12800 }));
+            await waitFor(() => expect(api.updateSpendingPeriod).toHaveBeenCalledWith(7, { other_spent: 12800, plan_funded: 0 }));
         });
     });
 });

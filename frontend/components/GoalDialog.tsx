@@ -9,8 +9,8 @@ import { CustomSelect } from "@/components/ui/custom-select";
 import { mutate } from 'swr';
 import { cn } from "@/lib/utils";
 
-import { createGoal, updateGoal, deleteGoal } from '@/lib/api';
-import { SWR_KEYS } from '@/lib/hooks';
+import { createGoal, updateGoal, deleteGoal, createAsset, setGoalCompleted } from '@/lib/api';
+import { SWR_KEYS, useDashboard } from '@/lib/hooks';
 import { useFormSubmit } from '@/lib/useFormSubmit';
 import { ConfirmDelete } from '@/components/ui/confirm-delete';
 import { useToast } from '@/components/ui/toast';
@@ -19,6 +19,9 @@ import type { Goal } from '@/lib/types';
 import { CATEGORY_ZH, POSITIVE_CATEGORIES } from '@/lib/constants';
 
 type AllocationMap = Record<string, number>; // { Fluid: 20, Stock: 50, ... }
+type GoalType = Goal['goal_type'];
+/** Sentinel for 「新建一個帳戶」 in the account select (savings-plans.md UI). */
+const NEW_ACCOUNT = 'new';
 
 function parseAllocation(allocationData?: string): AllocationMap {
     if (!allocationData) return { Stock: 60, Fluid: 40 };
@@ -38,11 +41,19 @@ interface GoalDialogProps {
 
 export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
     const { toast } = useToast();
+    const { assets } = useDashboard();
+    const cashAccounts = assets.filter(a => a.category === 'Fluid');
     const refreshGoals = () => {
         mutate(SWR_KEYS.goals);
         mutate(SWR_KEYS.forecast);
+        mutate(SWR_KEYS.dashboard);
     };
     const { submit: submitGoal, loading, error: goalError } = useFormSubmit(async (payload: Record<string, unknown>) => {
+        if (payload.asset_id === NEW_ACCOUNT) {
+            // A plan gets its own sub-account, named after it (the owner keeps one account per plan).
+            const created = await createAsset({ name: String(payload.name), ticker: null, category: 'Fluid', sub_category: 'Cash', current_price: 1, icon: 'PiggyBank' });
+            payload = { ...payload, asset_id: created.id };
+        }
         if (initialGoal) {
             await updateGoal(initialGoal.id, payload);
         } else {
@@ -69,7 +80,15 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
         if (deleteError) toast('刪除目標失敗', 'error');
     }, [deleteError, toast]);
 
-    const [goalType, setGoalType] = useState<'NET_WORTH' | 'ASSET_ALLOCATION'>('NET_WORTH');
+    const [goalType, setGoalType] = useState<GoalType>('NET_WORTH');
+    const [targetDate, setTargetDate] = useState('');
+    const [accountId, setAccountId] = useState<string>(NEW_ACCOUNT);
+    const { submit: toggleDone, loading: togglingDone } = useFormSubmit(async () => {
+        if (!initialGoal) return;
+        await setGoalCompleted(initialGoal.id, !initialGoal.completed_at);
+        onClose();
+        refreshGoals();
+    });
     const [name, setName] = useState('');
     const [targetAmount, setTargetAmount] = useState('');
     // Allocation map: category -> target %
@@ -78,6 +97,7 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
     const goalTypes = [
         { value: 'NET_WORTH', label: 'FIRE / 淨值目標' },
         { value: 'ASSET_ALLOCATION', label: '資產配置目標' },
+        { value: 'SAVINGS', label: '存錢計畫（出國、牙套…）' },
     ];
 
     useEffect(() => {
@@ -86,6 +106,8 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
             setGoalType(initialGoal.goal_type || 'NET_WORTH');
             setName(initialGoal.name || '');
             setTargetAmount(String(initialGoal.target_amount || ''));
+            setTargetDate(initialGoal.target_date ?? '');
+            setAccountId(initialGoal.asset_id ? String(initialGoal.asset_id) : '');
             if (initialGoal.goal_type === 'ASSET_ALLOCATION') {
                 setAllocation(parseAllocation(initialGoal.allocation_data));
             }
@@ -93,6 +115,8 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
             setGoalType('NET_WORTH');
             setName('');
             setTargetAmount('');
+            setTargetDate('');
+            setAccountId(NEW_ACCOUNT);
             setAllocation({ Stock: 60, Fluid: 20, Crypto: 20 });
         }
     }, [initialGoal, isOpen]);
@@ -124,7 +148,16 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
         if (goalType === 'ASSET_ALLOCATION' && Math.abs(total - 100) > 0.01) return;
 
         const payload =
-            goalType === 'NET_WORTH'
+            goalType === 'SAVINGS'
+                ? {
+                    name,
+                    target_amount: parseFloat(targetAmount),
+                    goal_type: 'SAVINGS',
+                    allocation_data: null,
+                    target_date: targetDate || null,
+                    asset_id: accountId === NEW_ACCOUNT ? NEW_ACCOUNT : (accountId ? Number(accountId) : null),
+                }
+                : goalType === 'NET_WORTH'
                 ? {
                     name,
                     target_amount: parseFloat(targetAmount),
@@ -156,7 +189,7 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
                     <label htmlFor="goal-type" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3">目標類型</label>
                     <CustomSelect id="goal-type"
                         value={goalType}
-                        onChange={(v) => setGoalType(v as 'NET_WORTH' | 'ASSET_ALLOCATION')}
+                        onChange={(v) => setGoalType(v as GoalType)}
                         options={goalTypes}
                         disabled={!!initialGoal}
                     />
@@ -174,7 +207,7 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         required
-                        placeholder={isAllocation ? '例如：平衡型配置' : '例如：FIRE 2030'}
+                        placeholder={isAllocation ? '例如：平衡型配置' : goalType === 'SAVINGS' ? '例如：日本畢旅' : '例如：FIRE 2030'}
                         className="-mt-2"
                     />
 
@@ -186,9 +219,29 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
                                 value={targetAmount}
                                 onChange={(e) => setTargetAmount(e.target.value)}
                                 required
-                                placeholder="例如：30,000,000"
+                                placeholder={goalType === 'SAVINGS' ? '例如：40,000' : '例如：30,000,000'}
                             />
                         </div>
+                    )}
+
+                    {goalType === 'SAVINGS' && (
+                        <>
+                            <div className="space-y-1.5 mt-4">
+                                <label htmlFor="goal-date" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">想在什麼時候做到（選填）</label>
+                                <Input id="goal-date" type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} />
+                                <p className="text-[11px] text-muted-foreground">還沒決定就留空，會放在「想做的事」，先不算每期要存多少。</p>
+                            </div>
+                            <div className="space-y-1.5 mt-4">
+                                <label htmlFor="goal-account" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">存在哪個帳戶</label>
+                                <CustomSelect id="goal-account" value={accountId} onChange={setAccountId}
+                                    options={[
+                                        ...(initialGoal ? [] : [{ value: NEW_ACCOUNT, label: '新建一個帳戶（用計畫名稱）' }]),
+                                        ...cashAccounts.map(a => ({ value: String(a.id), label: a.name })),
+                                        { value: '', label: '先不連結' },
+                                    ]} />
+                                <p className="text-[11px] text-muted-foreground">進度就是這個帳戶的餘額。</p>
+                            </div>
+                        </>
                     )}
                 </div>
 
@@ -267,6 +320,11 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
                             </button>
                         )
                     ) : <span />}
+                    {initialGoal?.goal_type === 'SAVINGS' && !confirmDelete && (
+                        <Button type="button" variant="outline" onClick={() => toggleDone()} disabled={togglingDone} className="ml-auto mr-2">
+                            {initialGoal.completed_at ? '重新開啟' : '完成'}
+                        </Button>
+                    )}
                     <Button type="submit" disabled={loading || !isValid}>
                         {loading ? '儲存中…' : (initialGoal ? '更新目標' : '設定目標')}
                     </Button>

@@ -62,8 +62,12 @@ class Goal(Base):
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, index=True)
     target_amount = Column(Float)
-    goal_type = Column(String)  # "NET_WORTH" | "ASSET_ALLOCATION"
+    goal_type = Column(String)  # "NET_WORTH" | "ASSET_ALLOCATION" | "SAVINGS"
     allocation_data = Column(String, nullable=True)  # JSON: {"Stock": 60, "Fluid": 40} for ASSET_ALLOCATION
+    # SAVINGS (docs/specs/savings-plans.md): empty date = someday; the account holds the money.
+    target_date = Column(Date, nullable=True)
+    asset_id = Column(Integer, ForeignKey("assets.id", ondelete="SET NULL"), nullable=True)
+    completed_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.now)
 
 
@@ -98,7 +102,29 @@ class SpendingPeriod(Base):
     period_end = Column(Date, nullable=False)
     card_spent = Column(Float, nullable=False, default=0)
     other_spent = Column(Float, nullable=False, default=0)
+    # Spending paid out of a savings plan: left out when judging the budget (savings-plans.md R6).
+    plan_funded = Column(Float, nullable=False, default=0)
+    reviewed_at = Column(DateTime, nullable=True)   # period-review.md R4
     updated_at = Column(DateTime, default=datetime.now, onupdate=datetime.now)
+
+
+class PushSubscription(Base):
+    """One browser/device that opted into push (docs/specs/notifications.md)."""
+    __tablename__ = "push_subscriptions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    endpoint = Column(String, unique=True, nullable=False)
+    p256dh = Column(String, nullable=False)
+    auth = Column(String, nullable=False)
+    created_at = Column(DateTime, default=datetime.now)
+
+
+class NotificationLog(Base):
+    """Reminders already sent, so each goes out once (notifications.md N2)."""
+    __tablename__ = "notification_log"
+
+    key = Column(String, primary_key=True)
+    sent_at = Column(DateTime, default=datetime.now)
 
 class SystemSetting(Base):
     __tablename__ = "system_settings"
@@ -124,6 +150,8 @@ class RecurringCharge(Base):
     # Also the anchor month of a bill that isn't monthly (Revision 3).
     first_charge_date = Column(Date, nullable=True)
     interval_months = Column(Integer, default=1)
+    # "bill" 週期性支出 | "subscription" 訂閱 — presentation only (Revision 5).
+    kind = Column(String, default="bill")
     # Newest charge date already written onto the paying account by auto-posting (R8).
     last_posted_date = Column(Date, nullable=True)
     # A charge only counts from the day it was listed, so adding one never rewrites past periods.

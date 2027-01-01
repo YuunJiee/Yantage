@@ -1,10 +1,12 @@
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
 from .. import models, schemas
 from ..constants import AssetCategory
 from ..repositories.asset_repo import AssetRepository
+from ..repositories.goal_repo import GoalRepository
+from ..repositories.net_worth_history_repo import NetWorthHistoryRepository
 from ..repositories.spending_repo import CREDIT_CARD, SpendingRepository
 from ..utils.budget_period import period_bounds
 from ..utils.currency import is_usd_denominated
@@ -80,7 +82,8 @@ def _period(db: Session, row: models.SpendingPeriod) -> schemas.SpendingPeriod:
     return schemas.SpendingPeriod(
         id=row.id, period_start=row.period_start, period_end=row.period_end,
         card_spent=card, card_spent_source=source, other_spent=row.other_spent,
-        recurring_charged=charged, updated_at=updated or row.updated_at,
+        recurring_charged=charged, plan_funded=row.plan_funded or 0, reviewed_at=row.reviewed_at,
+        updated_at=updated or row.updated_at,
     )
 
 
@@ -112,7 +115,7 @@ def update_current(db: Session, data: schemas.SpendingCurrentUpdate) -> schemas.
             raise SpendingError("card_spent is required while card spend is entered by hand")
         row = models.SpendingPeriod(
             period_start=start, period_end=end,
-            card_spent=data.card_spent or 0, other_spent=data.other_spent or 0,
+            card_spent=data.card_spent or 0, other_spent=data.other_spent or 0, plan_funded=data.plan_funded or 0,
         )
         db.add(row)
     else:
@@ -120,6 +123,8 @@ def update_current(db: Session, data: schemas.SpendingCurrentUpdate) -> schemas.
             row.card_spent = data.card_spent
         if data.other_spent is not None:
             row.other_spent = data.other_spent
+        if data.plan_funded is not None:
+            row.plan_funded = data.plan_funded
         row.updated_at = datetime.now()
     db.commit()
     db.refresh(row)
@@ -144,3 +149,61 @@ def record_card_payment(db: Session, data: schemas.CardPaymentCreate) -> None:
     if source is None or source.category != AssetCategory.FLUID.value or is_usd_denominated(source):
         raise SpendingError("from_asset_id must be a TWD cash account")
     SpendingRepository(db).add_card_payment(card, source, data.amount, data.date or datetime.now())
+
+
+# ── 每期結算回顧 (docs/specs/period-review.md) ───────────────────────────────
+
+def _last_ended_bounds(db: Session) -> tuple[date, date, models.SpendingPeriod | None]:
+    """R1: the period just before the current one — its stored row, or derived bounds."""
+    repo = SpendingRepository(db)
+    current_start, _, _ = _current_bounds(db)
+    day_before = current_start - timedelta(days=1)
+    row = repo.get_containing(day_before)
+    if row is not None:
+        return row.period_start, row.period_end, row
+    older = repo.latest_ended_before(day_before)
+    start, _ = period_bounds(day_before, _start_day(db), older.period_end if older else None)
+    return start, day_before, None
+
+
+def _plan_contributions(db: Session, start: date, end: date) -> list[schemas.PlanContribution]:
+    """Each active savings plan's linked-account change over the period (savings-plans.md Decision 2)."""
+    out = []
+    spending = SpendingRepository(db)
+    assets = AssetRepository(db)
+    for goal in GoalRepository(db).list_all():
+        if goal.goal_type != "SAVINGS" or goal.asset_id is None or goal.completed_at is not None:
+            continue
+        asset = assets.get(goal.asset_id)
+        if asset is None or is_usd_denominated(asset):
+            continue  # TWD plans only; a USD account has no reliable TWD change here
+        change = spending.asset_change(asset.id, start, end) * (asset.current_price or 1)
+        out.append(schemas.PlanContribution(goal_id=goal.id, name=goal.name, amount=change))
+    return out
+
+
+def last_ended(db: Session) -> schemas.PeriodReview:
+    start, end, row = _last_ended_bounds(db)
+    card, source, _ = _resolve(db, start, end, row)
+    charged, _ = _recurring(db, start, end, source)
+    history = NetWorthHistoryRepository(db)
+    before = history.value_on_or_before((start - timedelta(days=1)).isoformat())
+    after = history.value_on_or_before(end.isoformat())
+    return schemas.PeriodReview(
+        id=row.id if row else None, period_start=start, period_end=end,
+        card_spent=card, card_spent_source=source,
+        other_spent=row.other_spent if row else 0, recurring_charged=charged,
+        plan_funded=(row.plan_funded or 0) if row else 0, reviewed_at=row.reviewed_at if row else None,
+        net_worth_start=before, net_worth_end=after,
+        plan_contributions=_plan_contributions(db, start, end),
+    )
+
+
+def review_last_ended(db: Session) -> None:
+    """R4 確認: creates the row if the period never had one, then stamps it."""
+    start, end, row = _last_ended_bounds(db)
+    if row is None:
+        row = models.SpendingPeriod(period_start=start, period_end=end, card_spent=0, other_spent=0)
+        db.add(row)
+    row.reviewed_at = datetime.now()
+    db.commit()

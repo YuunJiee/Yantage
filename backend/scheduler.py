@@ -42,6 +42,20 @@ def run_recurring_postings():
         db.close()
 
 
+def run_notifications():
+    from datetime import date
+    from .services.notification_service import send_due
+    db: Session = SessionLocal()
+    try:
+        sent = send_due(db, date.today())
+        if sent:
+            logger.info(f"Sent {sent} notification(s).")
+    except Exception as e:
+        logger.error(f"Error sending notifications: {e}")
+    finally:
+        db.close()
+
+
 def _run_provider_sync(name: str) -> None:
     db: Session = SessionLocal()
     try:
@@ -84,6 +98,9 @@ def start_scheduler():
         # (docs/specs/recurring-charges.md Revision 3 R8).
         scheduler.add_job(run_recurring_postings, 'interval', hours=1, id='recurring_postings_job',
                           next_run_time=datetime.now(), **_job_defaults)
+        # 09:00 reminders; a NAS that boots late that morning still sends them (docs/specs/notifications.md N1).
+        scheduler.add_job(run_notifications, 'cron', hour=9, minute=0, id='notifications_job',
+                          coalesce=True, misfire_grace_time=6 * 3600)
         scheduler.start()
         logger.info(f"Scheduler started with interval: {interval_minutes} minutes")
 

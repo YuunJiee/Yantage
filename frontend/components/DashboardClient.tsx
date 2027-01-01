@@ -8,6 +8,7 @@ import type { Goal, DashboardData, ForecastResponse } from '@/lib/types';
 import { NetWorthHero } from './dashboard/NetWorthHero';
 import { SpendingLine } from './dashboard/SpendingLine';
 import { CardDueReminders } from './dashboard/CardDueReminders';
+import { PeriodReviewCard } from './dashboard/PeriodReviewCard';
 import { SortableSections } from './dashboard/SortableSections';
 import { NetWorthTrendChart } from './NetWorthTrendChart';
 import { TopPerformersWidget } from './TopPerformersWidget';
@@ -44,14 +45,17 @@ function Dashboard({ data: initialData, sectionOrder }: Pick<DashboardClientProp
     const data = dashboard ?? initialData;
 
     return (
-        <div className="mx-auto max-w-2xl px-4 py-8 space-y-8">
+        <div className="mx-auto max-w-2xl px-4 py-6 space-y-4">
 
-            <NetWorthHero data={data} />
-
-            <div className="space-y-2">
-                <SpendingLine />
-                <CardDueReminders />
+            <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+                <NetWorthHero data={data} />
+                <div className="mt-4 border-t border-border/60 pt-4 space-y-2 empty:hidden">
+                    <SpendingLine />
+                    <CardDueReminders />
+                </div>
             </div>
+
+            <PeriodReviewCard />
 
             {/* ── Sortable Sections ──────────────────────────── */}
             <SortableSections initialOrder={sectionOrder} sections={[

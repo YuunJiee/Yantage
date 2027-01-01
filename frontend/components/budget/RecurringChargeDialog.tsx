@@ -22,26 +22,33 @@ import { INTERVAL_LABELS } from "./recurringMetrics";
 /** CustomSelect needs a non-empty value for 自己繳; the API gets null (Revision 3). */
 const SELF_PAID = 'self';
 
+/** The three groups the owner keeps apart (recurring-charges.md Revision 5). */
+export type ChargeGroup = 'bill' | 'subscription' | 'installment';
+export const GROUP_LABELS: Record<ChargeGroup, string> = { bill: '週期性支出', subscription: '訂閱', installment: '分期' };
+export const groupOf = (c: RecurringCharge): ChargeGroup => c.installments_total ? 'installment' : (c.kind ?? 'bill');
+
 interface RecurringChargeDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     /** null adds a new one. */
     charge: RecurringCharge | null;
+    /** Preselected group when adding. */
+    defaultGroup?: ChargeGroup;
 }
 
 const refresh = () => Promise.all([
     mutate(SWR_KEYS.recurringCharges), mutate(SWR_KEYS.spendingCurrent), mutate(SWR_KEYS.spendingPeriods),
 ]);
 
-export function RecurringChargeDialog({ open, onOpenChange, charge }: RecurringChargeDialogProps) {
+export function RecurringChargeDialog({ open, onOpenChange, charge, defaultGroup }: RecurringChargeDialogProps) {
     return (
         <Sheet isOpen={open} onClose={() => onOpenChange(false)} title={charge ? '修改固定扣款' : '新增固定扣款'}>
-            <RecurringChargeForm key={String(open)} onOpenChange={onOpenChange} charge={charge} />
+            <RecurringChargeForm key={String(open)} onOpenChange={onOpenChange} charge={charge} defaultGroup={defaultGroup} />
         </Sheet>
     );
 }
 
-function RecurringChargeForm({ onOpenChange, charge }: Omit<RecurringChargeDialogProps, 'open'>) {
+function RecurringChargeForm({ onOpenChange, charge, defaultGroup }: Omit<RecurringChargeDialogProps, 'open'>) {
     const { toast } = useToast();
     const { assets } = useDashboard();
     const { subscriptions } = useSubscriptions();
@@ -56,7 +63,8 @@ function RecurringChargeForm({ onOpenChange, charge }: Omit<RecurringChargeDialo
     const [interval, setIntervalMonths] = useState(String(charge?.interval_months ?? 1));
     const [subscription, setSubscription] = useState(charge?.subscription_id ? String(charge.subscription_id) : "");
     const [active, setActive] = useState(charge?.active ?? true);
-    const [isInstallment, setIsInstallment] = useState(!!charge?.installments_total);
+    const [group, setGroup] = useState<ChargeGroup>(charge ? groupOf(charge) : (defaultGroup ?? 'bill'));
+    const isInstallment = group === 'installment';
     const [total, setTotal] = useState(charge?.installments_total ? String(charge.installments_total) : "");
     const [firstMonth, setFirstMonth] = useState(charge?.first_charge_date?.slice(0, 7) ?? localToday().slice(0, 7));
     const [confirmDelete, setConfirmDelete] = useState(false);
@@ -74,7 +82,8 @@ function RecurringChargeForm({ onOpenChange, charge }: Omit<RecurringChargeDialo
         const data: RecurringChargeInput = {
             name: name.trim(), amount: parseFloat(amount), day_of_month: dayValue,
             pay_from_asset_id: payFrom === SELF_PAID ? null : Number(payFrom), interval_months: Number(interval),
-            subscription_id: subscription ? Number(subscription) : null, active, note: charge?.note ?? null,
+            subscription_id: group === 'subscription' && subscription ? Number(subscription) : null, active, note: charge?.note ?? null,
+            kind: group === 'subscription' ? 'subscription' : 'bill',
             installments_total: isInstallment ? totalValue : null,
             first_charge_date: needsAnchor ? `${firstMonth}-01` : null,
         };
@@ -98,9 +107,18 @@ function RecurringChargeForm({ onOpenChange, charge }: Omit<RecurringChargeDialo
 
     return (
         <form onSubmit={(e) => { e.preventDefault(); save(); }} className="grid gap-4 py-4">
+            <div role="radiogroup" aria-label="種類" className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
+                {(Object.keys(GROUP_LABELS) as ChargeGroup[]).map(g => (
+                    <button key={g} type="button" role="radio" aria-checked={group === g} onClick={() => setGroup(g)}
+                        className={`rounded-lg py-1.5 text-sm transition-colors ${group === g ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
+                        {GROUP_LABELS[g]}
+                    </button>
+                ))}
+            </div>
             <div className="space-y-2">
                 <Label htmlFor="rc-name">名稱</Label>
-                <Input id="rc-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="中華電信" />
+                <Input id="rc-name" value={name} onChange={(e) => setName(e.target.value)}
+                    placeholder={group === 'subscription' ? 'Netflix' : group === 'installment' ? '筆電分期' : '中華電信'} />
             </div>
             <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
@@ -137,29 +155,23 @@ function RecurringChargeForm({ onOpenChange, charge }: Omit<RecurringChargeDialo
                 </p>
             </div>
 
-            <div className="rounded-xl border border-border px-3 py-3 space-y-3">
-                <div className="flex items-center justify-between">
-                    <label htmlFor="rc-installment" className="text-sm font-medium">這是分期</label>
-                    <Switch id="rc-installment" checked={isInstallment} onCheckedChange={setIsInstallment} />
-                </div>
-                {isInstallment && (
-                    <>
-                        <div className="grid grid-cols-2 gap-3">
-                            <div className="space-y-2">
-                                <Label htmlFor="rc-total">總期數</Label>
-                                <Input id="rc-total" type="number" inputMode="numeric" min={1} value={total} onChange={(e) => setTotal(e.target.value)} placeholder="12" />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="rc-first">第一期是哪個月</Label>
-                                <Input id="rc-first" type="month" value={firstMonth} onChange={(e) => setFirstMonth(e.target.value)} />
-                            </div>
+            {isInstallment && (
+                <div className="space-y-2">
+                    <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-2">
+                            <Label htmlFor="rc-total">總期數</Label>
+                            <Input id="rc-total" type="number" inputMode="numeric" min={1} value={total} onChange={(e) => setTotal(e.target.value)} placeholder="12" />
                         </div>
-                        <p className="text-xs text-muted-foreground">每期算一次支出。刷卡分期的話，請在同一期把卡片欠款更新成含這筆的總欠款。</p>
-                    </>
-                )}
-            </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="rc-first">第一期是哪個月</Label>
+                            <Input id="rc-first" type="month" value={firstMonth} onChange={(e) => setFirstMonth(e.target.value)} />
+                        </div>
+                    </div>
+                    <p className="text-xs text-muted-foreground">每期算一次支出。刷卡分期的話，請在同一期把卡片欠款更新成含這筆的總欠款。</p>
+                </div>
+            )}
 
-            {subscriptions.length > 0 && (
+            {group === 'subscription' && subscriptions.length > 0 && (
                 <div className="space-y-2">
                     <Label htmlFor="rc-sub">連結分帳訂閱（選填）</Label>
                     <CustomSelect id="rc-sub" value={subscription} onChange={setSubscription}

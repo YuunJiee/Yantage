@@ -91,7 +91,7 @@ describe('Revision 2 helpers (card spend from credit-card liabilities)', () => {
         period_start: '2027-01-11', period_end: '2027-02-10', card_spent: 0, card_spent_source: 'manual', recurring_charged: 0, recurring_pending: 0,
         updated_at: null, entry: null, ...over,
     });
-    const entry = { id: 1, period_start: '2027-01-11', period_end: '2027-02-10', card_spent: 0, card_spent_source: 'cards' as const, other_spent: 12800, recurring_charged: 0, updated_at: '' };
+    const entry = { id: 1, period_start: '2027-01-11', period_end: '2027-02-10', card_spent: 0, card_spent_source: 'cards' as const, other_spent: 12800, recurring_charged: 0, plan_funded: 0, reviewed_at: null, updated_at: '' };
 
     it('adds other spending to the resolved card spend', () => {
         expect(currentSpent(current({ card_spent: 4500, entry }))).toBe(17300);
@@ -113,5 +113,18 @@ describe('Revision 2 helpers (card spend from credit-card liabilities)', () => {
         expect(creditCards(assets).map(a => a.id)).toEqual([1]);
         expect(paymentSources(assets).map(a => a.id)).toEqual([3]);
         expect(assetBalance(assets[0])).toBe(600);
+    });
+});
+
+describe('Revision 4: 固定扣款 are part of the budget', () => {
+    const cats = [
+        { id: 1, name: '吃飯', budget_amount: 5000, group_name: 'Living' },
+        { id: 2, name: '美股', budget_amount: 500, group_name: 'Investment' },
+        { id: 3, name: '交通', budget_amount: 500, group_name: 'Fixed' },
+    ] as BudgetCategory[];
+    it('adds the recurring monthly average to the spending and fixed budgets', () => {
+        expect(computeSpendingBudget(cats, 4017)).toBe(9517);
+        expect(computeFixedBudget(cats, 4017)).toBe(4517);
+        expect(computeSpendingBudget(cats)).toBe(5500);
     });
 });

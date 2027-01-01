@@ -10,3 +10,4 @@ apscheduler==3.11.3
 web3==8.0.0
 requests==2.34.2
 python-dotenv==1.2.4
+pywebpush==2.5.0

@@ -12,6 +12,7 @@ vi.mock('@/lib/hooks', () => ({
     SWR_KEYS: { spendingCurrent: 'current', spendingPeriods: 'periods', dashboard: 'dashboard' },
     useSpendingCurrent: () => state.current,
     useBudgetCategories: () => state.budgets,
+    useRecurringCharges: () => ({ charges: [] }),
     useDashboard: () => ({ assets: [] }),
 }));
 
@@ -27,7 +28,7 @@ import { SpendingLine } from './SpendingLine';
 const budget = (amount: number, group_name = 'Living') => ({ id: 1, name: 'x', budget_amount: amount, group_name });
 const cur = (card: number, updated_at = '2027-01-01T09:00:00', source: 'manual' | 'cards' = 'manual'): SpendingCurrent => ({
     period_start: '2026-12-11', period_end: '2027-01-10', card_spent: card, card_spent_source: source, recurring_charged: 0, recurring_pending: 0, updated_at,
-    entry: { id: 1, period_start: '2026-12-11', period_end: '2027-01-10', card_spent: card, card_spent_source: source, other_spent: 0, recurring_charged: 0, updated_at },
+    entry: { id: 1, period_start: '2026-12-11', period_end: '2027-01-10', card_spent: card, card_spent_source: source, other_spent: 0, recurring_charged: 0, plan_funded: 0, reviewed_at: null, updated_at },
 });
 
 function PrivacyOn() {

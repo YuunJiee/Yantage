@@ -6,6 +6,7 @@ import {
     computeInvestmentRatio,
     computeEmergencyFund,
     groupBudgetsByMacroGroup,
+    duplicateCategoryNames,
 } from './budgetMetrics';
 
 function makeCategory(overrides: Partial<BudgetCategory>): BudgetCategory {
@@ -127,5 +128,18 @@ describe('groupBudgetsByMacroGroup', () => {
         const grouped = groupBudgetsByMacroGroup(categories);
         expect(grouped['Living']).toHaveLength(1);
         expect(grouped['Unassigned']).toHaveLength(1);
+    });
+});
+
+describe('Revision 4 (recurring-charges.md)', () => {
+    it('total budget and the emergency target include recurring charges', () => {
+        const cats = [{ id: 1, name: '吃飯', budget_amount: 5000, group_name: 'Living' }] as BudgetCategory[];
+        expect(computeTotalBudget(cats, 4000)).toBe(9000);
+        expect(computeEmergencyFund(cats, [], 6, 4000).target).toBe(54000);
+    });
+
+    it('flags categories that are also listed as recurring charges', () => {
+        const cats = [{ id: 1, name: '網路費' }, { id: 2, name: '吃飯' }, { id: 3, name: ' Netflix ' }] as BudgetCategory[];
+        expect(duplicateCategoryNames(cats, ['網路費', 'netflix', '健保費'])).toEqual(['網路費', ' Netflix ']);
     });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { PrivacyProvider } from '@/components/PrivacyProvider';
 
 const state = {
@@ -10,6 +10,7 @@ const state = {
     periods: { periods: [] as unknown[], isLoading: false, isError: false, refresh: vi.fn() },
     setting: { value: undefined as string | undefined, isLoading: false, isError: false },
     charges: [] as unknown[],
+    goals: [] as unknown[],
 };
 
 vi.mock('@/lib/hooks', () => ({
@@ -21,6 +22,7 @@ vi.mock('@/lib/hooks', () => ({
     useSetting: () => state.setting,
     useRecurringCharges: () => ({ charges: state.charges }),
     useSubscriptions: () => ({ subscriptions: [] }),
+    useGoals: () => ({ goals: state.goals }),
     SWR_KEYS: { spendingCurrent: 'current', spendingPeriods: 'periods', recurringCharges: 'recurring', dashboard: 'dashboard' },
 }));
 
@@ -49,6 +51,8 @@ function reset() {
     state.current = { current: undefined, isLoading: false, isError: false, refresh: vi.fn() };
     state.periods = { periods: [], isLoading: false, isError: false, refresh: vi.fn() };
     state.setting = { value: undefined, isLoading: false, isError: false };
+    state.charges = [];
+    state.goals = [];
 }
 
 describe('BudgetPage — combined loading/error gating (docs/specs/budgets-income.md Decision 9)', () => {
@@ -90,7 +94,7 @@ describe('BudgetPage — combined loading/error gating (docs/specs/budgets-incom
 describe('BudgetPage — spending periods (docs/specs/monthly-review.md)', () => {
     const current = { period_start: '2026-12-11', period_end: '2027-01-10' };
     const row = (id: number, start: string, end: string, card: number) =>
-        ({ id, period_start: start, period_end: end, card_spent: card, other_spent: 0, recurring_charged: 0, updated_at: `${end}T10:00:00` });
+        ({ id, period_start: start, period_end: end, card_spent: card, other_spent: 0, recurring_charged: 0, plan_funded: 0, reviewed_at: null, updated_at: `${end}T10:00:00` });
 
     it('shows PageError when the spending fetch errors', () => {
         reset();
@@ -136,7 +140,7 @@ describe('BudgetPage — 固定扣款 (docs/specs/recurring-charges.md)', () => 
         state.current.current = {
             period_start: '2027-01-20', period_end: '2027-02-19', card_spent: 4000, card_spent_source: 'cards',
             recurring_charged: 599, recurring_pending: 1900, updated_at: null,
-            entry: { id: 1, period_start: '2027-01-20', period_end: '2027-02-19', card_spent: 4000, card_spent_source: 'cards', other_spent: 0, recurring_charged: 599, updated_at: '' },
+            entry: { id: 1, period_start: '2027-01-20', period_end: '2027-02-19', card_spent: 4000, card_spent_source: 'cards', other_spent: 0, recurring_charged: 599, plan_funded: 0, reviewed_at: null, updated_at: '' },
         };
         state.budgets.categories = [{ id: 1, name: '吃飯', budget_amount: 20000, group_name: 'Living' }];
         state.charges = [{
@@ -149,5 +153,70 @@ describe('BudgetPage — 固定扣款 (docs/specs/recurring-charges.md)', () => 
         expect(screen.getByText('筆電分期')).toBeInTheDocument();
         expect(screen.getByText(/剩 7 期 · 剩餘 \$13,300 · 2027\/08 繳完/)).toBeInTheDocument();
         state.charges = [];
+    });
+});
+
+describe('BudgetPage — Revision 4: 固定扣款 are part of the budget', () => {
+    it('adds recurring charges to the budget, shows the parts, and flags duplicates', () => {
+        state.current.current = {
+            period_start: '2027-01-20', period_end: '2027-02-19', card_spent: 0, card_spent_source: 'cards',
+            recurring_charged: 0, recurring_pending: 0, updated_at: null,
+            entry: { id: 1, period_start: '2027-01-20', period_end: '2027-02-19', card_spent: 0, card_spent_source: 'cards', other_spent: 0, recurring_charged: 0, plan_funded: 0, reviewed_at: null, updated_at: '' },
+        };
+        state.budgets.categories = [
+            { id: 1, name: '吃飯', budget_amount: 5000, group_name: 'Living' },
+            { id: 2, name: '網路費', budget_amount: 400, group_name: 'Fixed' },
+        ];
+        const bill = (id: number, name: string, amount: number, interval_months = 1) => ({
+            id, name, amount, day_of_month: 5, pay_from_asset_id: null, subscription_id: null, active: true, note: null,
+            installments_total: null, first_charge_date: interval_months > 1 ? '2027-03-01' : null, interval_months,
+            remaining_installments: null, remaining_amount: null, created_at: '2026-01-01T00:00:00',
+        });
+        state.charges = [bill(1, '電信費', 588), bill(2, '網路費', 1200, 3)];
+        renderPage();
+        expect(screen.getByText(/總預算 = 類別 \$5,400 \+ 固定扣款 \$988/)).toBeInTheDocument();
+        expect(screen.getByRole('alert')).toHaveTextContent('可能重複：網路費');
+        expect(screen.getAllByText('$6,388').length).toBeGreaterThan(0);   // 支出預算 and 總預算 include 988
+        state.charges = [];
+    });
+});
+
+describe('BudgetPage — Revision 5 groups and savings plans', () => {
+    const entry = { id: 1, period_start: '2027-01-20', period_end: '2027-02-19', card_spent: 0, card_spent_source: 'cards', other_spent: 0, recurring_charged: 0, plan_funded: 0, reviewed_at: null, updated_at: '' };
+    const charge = (id: number, name: string, over: object = {}) => ({
+        id, name, amount: 500, day_of_month: 5, pay_from_asset_id: null, subscription_id: null, active: true, note: null,
+        installments_total: null, first_charge_date: null, interval_months: 1, kind: 'bill',
+        remaining_installments: null, remaining_amount: null, created_at: '2026-01-01T00:00:00', ...over,
+    });
+
+    it('lists 週期性支出, 訂閱 and 分期 apart', () => {
+        reset();
+        state.current.current = { period_start: '2027-01-20', period_end: '2027-02-19', card_spent: 0, card_spent_source: 'cards', recurring_charged: 0, recurring_pending: 0, updated_at: null, entry };
+        state.charges = [
+            charge(1, '電信費'),
+            charge(2, 'Netflix', { kind: 'subscription' }),
+            charge(3, '筆電', { installments_total: 30, first_charge_date: '2026-12-01', remaining_installments: 29, remaining_amount: 14500 }),
+        ];
+        renderPage();
+        const group = (name: string) => screen.getByRole('heading', { name }).parentElement!.parentElement!;
+        expect(within(group('週期性支出')).getByText('電信費')).toBeInTheDocument();
+        expect(within(group('訂閱')).getByText('Netflix')).toBeInTheDocument();
+        expect(within(group('分期')).getByText('筆電')).toBeInTheDocument();
+        expect(within(group('訂閱')).queryByText('電信費')).toBeNull();
+    });
+
+    it('compares what dated savings plans need with the planned surplus', () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2027-01-22T10:00:00'));
+        reset();
+        state.current.current = { period_start: '2027-01-20', period_end: '2027-02-19', card_spent: 0, card_spent_source: 'cards', recurring_charged: 0, recurring_pending: 0, updated_at: null, entry };
+        state.setting.value = '20';
+        state.income.incomeItems = [{ id: 1, name: '薪水', amount: 30000 }];
+        state.budgets.categories = [{ id: 1, name: '吃飯', budget_amount: 27000, group_name: 'Living' }];
+        state.goals = [{ id: 1, name: '日本畢旅', goal_type: 'SAVINGS', target_amount: 40000, target_date: '2027-06-30', asset_id: null }];
+        renderPage();
+        // 6 periods (Jan–Jun 20th starts) → 40000 / 6 ≈ 6,667 needed vs 3,000 surplus
+        expect(screen.getByText(/存錢計畫每期需 \$6,667 · 預期結餘 \$3,000/)).toHaveTextContent('結餘不夠');
+        vi.useRealTimers();
     });
 });

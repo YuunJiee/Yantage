@@ -6,7 +6,8 @@ import { usePrivacy } from "@/components/PrivacyProvider";
 import { usePrivateMoney } from '@/lib/usePrivateMoney';
 import { cn, formatMoney } from '@/lib/utils';
 import { createBudgetCategory, updateBudgetCategory, deleteBudgetCategory } from '@/lib/api';
-import { useBudgetCategories, useIncomeItems, useDashboard, useSpendingCurrent, useSpendingPeriods, useSetting } from '@/lib/hooks';
+import { useBudgetCategories, useIncomeItems, useDashboard, useSpendingCurrent, useSpendingPeriods, useSetting, useRecurringCharges, useGoals } from '@/lib/hooks';
+import { monthlyRecurringTotal } from '@/components/budget/recurringMetrics';
 import { useFormSubmit } from '@/lib/useFormSubmit';
 import { useToast } from '@/components/ui/toast';
 import { AssetIcon } from '@/components/IconPicker';
@@ -24,6 +25,7 @@ import {
     computeInvestmentRatio,
     computeEmergencyFund,
     groupBudgetsByMacroGroup,
+    duplicateCategoryNames,
 } from '@/components/budget/budgetMetrics';
 import { BudgetCategoryFormSheet, type BudgetFormState } from '@/components/budget/BudgetCategoryFormSheet';
 import { SpendingDialog } from '@/components/budget/SpendingDialog';
@@ -31,6 +33,7 @@ import {
     computeSpendingBudget, computeFixedBudget, computePeriodStatus, computeSavingsRate, formatPeriodRange, localToday,
     currentSpent as computeCurrentSpent, needsFirstEntry, periodSpent,
 } from '@/components/budget/spendingMetrics';
+import { judgedSpent, savingsPlanStatus, isSavingsPlan, totalPerPeriod } from '@/components/budget/savingsMetrics';
 import { RecurringSection } from '@/components/budget/RecurringSection';
 
 export default function BudgetPage() {
@@ -57,6 +60,9 @@ export default function BudgetPage() {
         periods: spendingPeriods, isLoading: periodsLoading, isError: periodsError, refresh: refreshPeriods,
     } = useSpendingPeriods();
     // An unreadable setting falls back to the default rather than failing the whole page.
+    const { charges: recurringCharges } = useRecurringCharges();
+    const { goals } = useGoals();
+    const { value: startDayRaw } = useSetting('budget_start_day');
     const { value: emergencyMonthsRaw, isLoading: emergencyMonthsLoading } = useSetting('emergency_fund_target_months');
     const emergencyMonths = Number(emergencyMonthsRaw) > 0 ? Number(emergencyMonthsRaw) : DEFAULT_EMERGENCY_FUND_TARGET_MONTHS;
 
@@ -117,20 +123,25 @@ export default function BudgetPage() {
 
     // Metrics
     const totalIncome = computeTotalIncome(incomeItems);
-    const totalBudget = computeTotalBudget(categories);
+    // 固定扣款 are part of the budget (docs/specs/recurring-charges.md Revision 4).
+    const recurringMonthly = monthlyRecurringTotal(recurringCharges);
+    const categoryBudget = computeTotalBudget(categories);
+    const totalBudget = computeTotalBudget(categories, recurringMonthly);
+    const duplicates = duplicateCategoryNames(categories, recurringCharges.map(c => c.name));
     const deficit = totalIncome - totalBudget;
     const investmentRatio = computeInvestmentRatio(categories, totalIncome);
     const { fluidAssetsTotal, target: emergencyFundTarget, progress: emergencyFundProgress } =
-        computeEmergencyFund(categories, dashboard?.assets ?? [], emergencyMonths);
+        computeEmergencyFund(categories, dashboard?.assets ?? [], emergencyMonths, recurringMonthly);
 
-    const spendingBudget = computeSpendingBudget(categories);
-    const afterFixed = totalIncome - computeFixedBudget(categories);
+    const spendingBudget = computeSpendingBudget(categories, recurringMonthly);
+    const afterFixed = totalIncome - computeFixedBudget(categories, recurringMonthly);
     const currentEntry = spendingCurrent?.entry ?? null;
     const currentSpent = spendingCurrent ? computeCurrentSpent(spendingCurrent) : 0;
     const cardSource = spendingCurrent?.card_spent_source ?? 'manual';
     const periodStatus = spendingCurrent ? computePeriodStatus({
         periodStart: spendingCurrent.period_start, periodEnd: spendingCurrent.period_end,
-        spendingBudget, spent: currentSpent, today: localToday(), reserved: spendingCurrent.recurring_pending,
+        spendingBudget, spent: judgedSpent(currentSpent, currentEntry?.plan_funded ?? 0), today: localToday(),
+        reserved: spendingCurrent.recurring_pending,
     }) : null;
     const closedPeriods = spendingPeriods.filter(p => p.id !== currentEntry?.id).slice(0, 6);
     const openCurrentSpending = () => setSpendingDialog({ open: true, period: currentEntry, isCurrent: true });
@@ -143,6 +154,14 @@ export default function BudgetPage() {
     const DeficitIcon = deficitStatus.icon;
 
     const groupedBudgets = groupBudgetsByMacroGroup(categories);
+
+    // savings-plans.md R5: what dated plans need this period vs. the planned surplus.
+    const startDay = Math.min(Math.max(parseInt(startDayRaw ?? '1', 10) || 1, 1), 31);
+    const planStatuses = spendingCurrent
+        ? goals.filter(g => isSavingsPlan(g) && !g.completed_at)
+            .map(g => savingsPlanStatus(g, dashboard?.assets ?? [], spendingCurrent.period_start, startDay, localToday()))
+        : [];
+    const plansNeed = totalPerPeriod(planStatuses);
 
     // Rendered in both the loading and loaded states, so the top of the page never moves.
     const header = (
@@ -189,7 +208,7 @@ export default function BudgetPage() {
                             <Button variant="outline" onClick={openCurrentSpending}>記錄本期支出</Button>
                         </div>
                     ) : (
-                        <>
+                        <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
                             <div className="grid grid-cols-3 divide-x divide-border/50 mb-4">
                                 <div className="pr-3 sm:pr-6">
                                     <div className="text-[11px] text-muted-foreground mb-1.5">已花</div>
@@ -217,12 +236,12 @@ export default function BudgetPage() {
                                 />
                             </div>
                             <p className="text-[11px] text-muted-foreground mt-1.5 tabular-nums">
-                                信用卡{cardSource === 'cards' && '（依卡片計算）'} {privateMoney(spendingCurrent.card_spent)} · 其他 {privateMoney(currentEntry?.other_spent ?? 0)}
+                                支出預算不含投資 · 信用卡{cardSource === 'cards' && '（依卡片計算）'} {privateMoney(spendingCurrent.card_spent)} · 其他 {privateMoney(currentEntry?.other_spent ?? 0)}
                                 {spendingCurrent.recurring_charged > 0 && <> · 固定扣款 {privateMoney(spendingCurrent.recurring_charged)}</>}
                                 {spendingBudget > 0 && !periodStatus.overspent && <> · 本期預算剩 {privateMoney(periodStatus.remaining)}</>}
                                 {spendingCurrent.recurring_pending > 0 && <>（已預留待扣 {privateMoney(spendingCurrent.recurring_pending)}）</>}
                             </p>
-                        </>
+                        </div>
                     )}
 
                     {closedPeriods.length > 0 && (
@@ -230,7 +249,7 @@ export default function BudgetPage() {
                             <h3 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3">過去幾期</h3>
                             <div className="rounded-2xl border border-border bg-card divide-y divide-border/50">
                                 {closedPeriods.map(p => {
-                                    const spent = periodSpent(p);
+                                    const spent = judgedSpent(periodSpent(p), p.plan_funded);
                                     const rate = computeSavingsRate(totalIncome, spent);
                                     return (
                                         <button
@@ -241,7 +260,9 @@ export default function BudgetPage() {
                                         >
                                             <span className="text-sm font-medium tabular-nums">
                                                 {formatPeriodRange(p.period_start, p.period_end)}
+                                                {p.reviewed_at && <span className="ml-1 text-trend-up" aria-label="已確認">✓</span>}
                                                 {p.card_spent_source === 'cards' && <span className="block text-[10px] font-normal text-muted-foreground">依信用卡計算</span>}
+                                                {p.plan_funded > 0 && <span className="block text-[10px] font-normal text-muted-foreground">含存錢計畫支付 {privateMoney(p.plan_funded)}</span>}
                                             </span>
                                             <span className={cn('text-sm tabular-nums', spendingBudget > 0 && spent > spendingBudget && 'text-trend-down')}>
                                                 {privateMoney(spent)}
@@ -260,17 +281,12 @@ export default function BudgetPage() {
                 </section>
             )}
 
-            {spendingCurrent && (
-                <RecurringSection periodStart={spendingCurrent.period_start} periodEnd={spendingCurrent.period_end}
-                    today={localToday()} fixedBudget={computeFixedBudget(categories)} />
-            )}
-
             {/* ── 差額概覽 ─────────────────────────────── */}
             <section className="mb-8">
-                <h2 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-4">本月差額</h2>
+                <h2 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-4">本月計畫</h2>
 
-                {/* Main diff row */}
-                <div className="grid grid-cols-3 divide-x divide-border/50 mb-6">
+                <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 mb-4">
+                <div className="grid grid-cols-3 divide-x divide-border/50 mb-4">
                     <div className="pr-3 sm:pr-6">
                         <div className="text-[11px] text-muted-foreground mb-1.5">總收入</div>
                         <div className="font-display text-xl sm:text-2xl font-medium tabular-nums leading-none">
@@ -294,9 +310,17 @@ export default function BudgetPage() {
                     </div>
                 </div>
 
-                <p className="-mt-3 mb-6 text-[11px] text-muted-foreground tabular-nums">
-                    固定收支之後剩 {privateMoney(afterFixed)}（總收入 − 固定生存預算）
+                <p className="text-[11px] text-muted-foreground tabular-nums leading-relaxed">
+                    總預算 = 類別 {privateMoney(categoryBudget)} + 固定扣款 {privateMoney(recurringMonthly, '••••', { maximumFractionDigits: 0 })}
+                    {' · '}固定收支之後剩 {privateMoney(afterFixed, '••••', { maximumFractionDigits: 0 })}
                 </p>
+                {plansNeed > 0 && (
+                    <p className={cn('mt-1.5 text-[11px] tabular-nums', plansNeed > deficit ? 'font-medium text-amber-700' : 'text-muted-foreground')}>
+                        存錢計畫每期需 {privateMoney(plansNeed, '••••', { maximumFractionDigits: 0 })} · 預期結餘 {privateMoney(deficit, '••••', { maximumFractionDigits: 0 })}
+                        {plansNeed > deficit && '：結餘不夠，考慮調整預算或計畫日期'}
+                    </p>
+                )}
+                </div>
 
                 {/* Secondary metrics */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -361,71 +385,73 @@ export default function BudgetPage() {
                     )}
                 </div>
 
-                {/* ── 預算類別 ──────────────────────────────── */}
+                {/* ── 預算：固定扣款 + 類別 (recurring-charges.md Revision 4) ── */}
                 <div className="xl:col-span-2">
-                    <div className="flex items-center justify-between mb-3">
-                        <h2 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">預算類別</h2>
+                    <div className="flex items-center justify-between mb-1">
+                        <h2 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">預算</h2>
                         <button type="button" onClick={openAddBudget} className="-my-1 flex items-center gap-1 py-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
                             <Plus className="w-3.5 h-3.5" /> 新增類別
                         </button>
                     </div>
-
-                    {categories.length === 0 ? (
-                        <div className="rounded-2xl border border-dashed border-border px-4 py-12 text-center">
-                            <p className="text-sm text-muted-foreground mb-3">尚無預算類別</p>
-                            <Button variant="outline" onClick={openAddBudget}>新增第一筆預算</Button>
-                        </div>
-                    ) : (
-                        <div className="space-y-8">
-                            {MACRO_GROUPS.map(group => {
-                                const groupCats = groupedBudgets[group];
-                                if (!groupCats?.length) return null;
-                                const groupTotal = groupCats.reduce((s, c) => s + c.budget_amount, 0);
-                                const groupPct = totalBudget > 0 ? (groupTotal / totalBudget) * 100 : 0;
-
-                                return (
-                                    <div key={group}>
-                                        <div className="flex items-center justify-between mb-3">
-                                            <h3 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">{GROUP_ZH[group]}</h3>
-                                            <span className="text-xs text-muted-foreground tabular-nums">
-                                                {privateMoney(groupTotal)}
-                                                <span className="ml-1">({groupPct.toFixed(0)}%)</span>
-                                            </span>
-                                        </div>
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                                            {groupCats.map(cat => {
-                                                const colors = getColors(cat.color ?? null);
-                                                return (
-                                                    <button
-                                                        type="button"
-                                                        key={cat.id}
-                                                        onClick={() => openEditBudget(cat)}
-                                                        className="block w-full text-left rounded-2xl border border-border bg-card p-4 cursor-pointer hover:border-border/80 transition-colors group relative"
-                                                    >
-                                                        <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-60 transition-opacity">
-                                                            <Pencil className="w-3 h-3 text-muted-foreground" />
-                                                        </div>
-                                                        <div className="flex items-center gap-2.5 mb-2.5">
-                                                            <div className={cn('w-8 h-8 rounded-xl flex items-center justify-center shrink-0', colors.bg)}>
-                                                                <AssetIcon icon={cat.icon || 'ShoppingBag'} className={cn('w-4 h-4', colors.text)} />
-                                                            </div>
-                                                            <div className="min-w-0 flex-1">
-                                                                <div className="text-sm font-semibold truncate">{cat.name}</div>
-                                                                {cat.note && <div className="text-[10px] text-muted-foreground truncate">{cat.note}</div>}
-                                                            </div>
-                                                        </div>
-                                                        <div className="font-display text-lg font-medium tabular-nums leading-none">
-                                                            {privateMoney(cat.budget_amount)}
-                                                        </div>
-                                                    </button>
-                                                );
-                                            })}
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
+                    <p className="text-[11px] text-muted-foreground mb-3">每期固定會扣的放在週期性支出、訂閱、分期；下面的類別只放會變動的支出，例如吃飯、交通。</p>
+                    {duplicates.length > 0 && (
+                        <p role="alert" className="mb-3 rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                            可能重複：{duplicates.join('、')} 同時是類別和固定扣款，會算兩次。刪掉其中一個。
+                        </p>
                     )}
+
+                    <div className="space-y-6">
+                        {spendingCurrent && (
+                            <RecurringSection periodStart={spendingCurrent.period_start} periodEnd={spendingCurrent.period_end}
+                                today={localToday()} totalBudget={totalBudget} />
+                        )}
+
+                        {categories.length === 0 ? (
+                            <div className="rounded-2xl border border-dashed border-border px-4 py-8 text-center">
+                                <p className="text-sm text-muted-foreground mb-3">尚無預算類別</p>
+                                <Button variant="outline" onClick={openAddBudget}>新增第一筆預算</Button>
+                            </div>
+                        ) : MACRO_GROUPS.map(group => {
+                            const groupCats = groupedBudgets[group];
+                            if (!groupCats?.length) return null;
+                            const groupTotal = groupCats.reduce((s, c) => s + c.budget_amount, 0);
+                            const groupPct = totalBudget > 0 ? (groupTotal / totalBudget) * 100 : 0;
+
+                            return (
+                                <div key={group}>
+                                    <div className="flex items-center justify-between mb-2">
+                                        <h3 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">{GROUP_ZH[group]}</h3>
+                                        <span className="text-xs text-muted-foreground tabular-nums">
+                                            {privateMoney(groupTotal)}
+                                            <span className="ml-1">({groupPct.toFixed(0)}%)</span>
+                                        </span>
+                                    </div>
+                                    <div className="rounded-2xl border border-border bg-card divide-y divide-border/50">
+                                        {groupCats.map(cat => {
+                                            const colors = getColors(cat.color ?? null);
+                                            return (
+                                                <button
+                                                    type="button"
+                                                    key={cat.id}
+                                                    onClick={() => openEditBudget(cat)}
+                                                    className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/40 transition-colors"
+                                                >
+                                                    <div className={cn('w-8 h-8 rounded-xl flex items-center justify-center shrink-0', colors.bg)}>
+                                                        <AssetIcon icon={cat.icon || 'ShoppingBag'} className={cn('w-4 h-4', colors.text)} />
+                                                    </div>
+                                                    <div className="min-w-0 flex-1">
+                                                        <div className="text-sm font-medium truncate">{cat.name}</div>
+                                                        {cat.note && <div className="text-[11px] text-muted-foreground truncate">{cat.note}</div>}
+                                                    </div>
+                                                    <span className="text-sm tabular-nums">{privateMoney(cat.budget_amount)}</span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
                 </div>
             </div>
 

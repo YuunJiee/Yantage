@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Pencil } from 'lucide-react';
-import { useBudgetCategories, useSpendingCurrent } from '@/lib/hooks';
+import { useBudgetCategories, useRecurringCharges, useSpendingCurrent } from '@/lib/hooks';
+import { monthlyRecurringTotal } from '@/components/budget/recurringMetrics';
 import { usePrivateMoney } from '@/lib/usePrivateMoney';
 import { cn } from '@/lib/utils';
 import { SpendingDialog } from '@/components/budget/SpendingDialog';
@@ -11,12 +12,14 @@ import {
     computeSpendingBudget, computePeriodStatus, daysSinceUpdate, localToday, SPENDING_STALE_DAYS,
     currentSpent, needsFirstEntry,
 } from '@/components/budget/spendingMetrics';
+import { judgedSpent } from '@/components/budget/savingsMetrics';
 
 /** 「今天還能花 · 本期預算剩 · 還剩 N 天」 under the net-worth hero (docs/specs/monthly-review.md). */
 export function SpendingLine() {
     const privateMoney = usePrivateMoney();
     const { current, isLoading: currentLoading, isError: currentError } = useSpendingCurrent();
     const { categories, isLoading: budgetsLoading, isError: budgetsError } = useBudgetCategories();
+    const { charges } = useRecurringCharges();
     const [isDialogOpen, setIsDialogOpen] = useState(false);
 
     // Same height as the loaded line, so the sections below don't jump when it arrives.
@@ -25,7 +28,7 @@ export function SpendingLine() {
         return <p className="text-xs text-muted-foreground">本期支出暫時無法載入</p>;
     }
 
-    const spendingBudget = computeSpendingBudget(categories);
+    const spendingBudget = computeSpendingBudget(categories, monthlyRecurringTotal(charges));
     if (spendingBudget <= 0) return null;
 
     const today = localToday();
@@ -46,7 +49,8 @@ export function SpendingLine() {
         );
     }
 
-    const spent = currentSpent(current);
+    // Judged net of what a savings plan paid (savings-plans.md R6), as on the 預算 page.
+    const spent = judgedSpent(currentSpent(current), current.entry?.plan_funded ?? 0);
     const status = computePeriodStatus({
         periodStart: current.period_start, periodEnd: current.period_end, spendingBudget, spent, today,
         reserved: current.recurring_pending,

@@ -31,15 +31,15 @@ function SortableSection({ id, children }: { id: SectionId; children: ReactNode 
         <div
             ref={setNodeRef}
             style={{ transform: CSS.Transform.toString(transform), transition }}
-            className={cn(isDragging && "opacity-50 z-50 relative")}
+            className={cn("rounded-2xl border border-border bg-card px-4 pb-4 sm:px-5 sm:pb-5", isDragging && "opacity-50 z-50 relative")}
         >
             <div
                 {...attributes}
                 {...listeners}
                 aria-label="拖曳以調整區塊順序（空白鍵拿起，方向鍵移動）"
-                className="flex justify-center pb-2 cursor-grab active:cursor-grabbing touch-none select-none"
+                className="flex justify-center py-1.5 cursor-grab active:cursor-grabbing touch-none select-none"
             >
-                <GripHorizontal className="w-4 h-4 text-muted-foreground/20 hover:text-muted-foreground/50 transition-colors" />
+                <GripHorizontal className="w-4 h-4 text-muted-foreground/30 hover:text-muted-foreground/60 transition-colors" />
             </div>
             {children}
         </div>
@@ -92,7 +92,7 @@ export function SortableSections({ sections, initialOrder }: SortableSectionsPro
         // which the server and each client mount advance differently (hydration mismatch).
         <DndContext id="dashboard-sections" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
             <SortableContext items={sectionOrder} strategy={verticalListSortingStrategy}>
-                <div className="flex flex-col gap-8">
+                <div className="flex flex-col gap-4">
                     {sectionOrder.map(id => {
                         const section = byId.get(id);
                         if (!section) return null;

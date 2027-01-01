@@ -30,6 +30,7 @@ class Provider(str, Enum):
 class GoalType(str, Enum):
     NET_WORTH = "NET_WORTH"
     ASSET_ALLOCATION = "ASSET_ALLOCATION"
+    SAVINGS = "SAVINGS"
 
 
 class BudgetGroup(str, Enum):

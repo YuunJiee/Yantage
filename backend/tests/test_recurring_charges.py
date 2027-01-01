@@ -227,3 +227,12 @@ def test_posted_card_bill_is_card_spend_under_tracking_and_not_counted_twice(cli
     recurring_service.post_due_charges(db, date(2027, 1, 25))
     body = client.get("/api/spending/periods/current").json()
     assert (body["card_spent"], body["recurring_charged"]) == (390, 0)
+
+
+def test_kind_defaults_to_bill_and_accepts_subscription(client, db, accounts):
+    _, bank, _ = accounts
+    assert _charge(client, bank, 1, 100)["kind"] == "bill"
+    sub = _charge(client, bank, 1, 390, name="Netflix", kind="subscription")
+    assert sub["kind"] == "subscription"
+    assert client.put(f"/api/recurring-charges/{sub['id']}", json={"kind": "bill"}).json()["kind"] == "bill"
+    assert client.post("/api/recurring-charges/", json={"name": "x", "amount": 1, "day_of_month": 1, "pay_from_asset_id": bank.id, "kind": "loan"}).status_code == 422

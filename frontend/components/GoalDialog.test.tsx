@@ -3,7 +3,8 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import type { Goal } from '@/lib/types';
 
 vi.mock('@/lib/hooks', () => ({
-    SWR_KEYS: { goals: 'goals', forecast: 'forecast' },
+    SWR_KEYS: { goals: 'goals', forecast: 'forecast', dashboard: 'dashboard' },
+    useDashboard: () => ({ assets: [{ id: 5, name: '旅遊基金', category: 'Fluid' }] }),
 }));
 
 vi.mock('@/lib/api', () => ({

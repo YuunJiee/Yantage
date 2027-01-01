@@ -22,6 +22,7 @@ import {
     fetchSpendingCurrent,
     fetchSpendingPeriods,
     fetchRecurringCharges,
+    fetchLastEndedPeriod,
     fetchSetting,
     updateSetting,
     fetchSubscriptions,
@@ -31,7 +32,7 @@ import {
     type IntegrationConnectionResponse,
     API_URL,
 } from './api';
-import type { DashboardData, BudgetCategory, IncomeItem, SpendingCurrent, SpendingPeriod, RecurringCharge, HistoryPoint, Subscription, Goal, GoalForecast } from './types';
+import type { DashboardData, BudgetCategory, IncomeItem, SpendingCurrent, SpendingPeriod, PeriodReview, RecurringCharge, HistoryPoint, Subscription, Goal, GoalForecast } from './types';
 import { DASHBOARD_CATEGORY_ORDER } from './constants';
 
 export type { HistoryPoint };
@@ -45,6 +46,7 @@ export const SWR_KEYS = {
     spendingCurrent: `${API_URL}/spending/periods/current`,
     spendingPeriods: `${API_URL}/spending/periods?limit=7`,
     recurringCharges: `${API_URL}/recurring-charges/`,
+    lastEndedPeriod: `${API_URL}/spending/periods/last-ended`,
     setting:      (key: string) => `${API_URL}/settings/${key}`,
     subscriptions: `${API_URL}/subscriptions/`,
     goals:        `${API_URL}/goals/`,
@@ -147,6 +149,11 @@ export function useSpendingPeriods() {
         () => fetchSpendingPeriods(7),
     );
     return { periods: data ?? [], isLoading, isError: !!error, refresh: mutate };
+}
+
+export function useLastEndedPeriod() {
+    const { data, error, isLoading, mutate } = useSWR<PeriodReview>(SWR_KEYS.lastEndedPeriod, fetchLastEndedPeriod);
+    return { review: data, isLoading, isError: !!error, refresh: mutate };
 }
 
 export function useRecurringCharges() {

@@ -24,6 +24,17 @@ def update_current_period(data: schemas.SpendingCurrentUpdate, db: Session = Dep
         raise HTTPException(status_code=422, detail=str(e))
 
 
+@router.get("/periods/last-ended", response_model=schemas.PeriodReview)
+def last_ended_period(db: Session = Depends(database.get_db)):
+    return spending_service.last_ended(db)
+
+
+@router.post("/periods/last-ended/review", status_code=status.HTTP_204_NO_CONTENT)
+def review_last_ended_period(db: Session = Depends(database.get_db)):
+    spending_service.review_last_ended(db)
+    return None
+
+
 @router.get("/periods", response_model=list[schemas.SpendingPeriod])
 def list_periods(limit: int = 6, db: Session = Depends(database.get_db)):
     return spending_service.list_periods(db, limit)
