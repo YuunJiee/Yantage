@@ -87,7 +87,7 @@ export function BudgetSettings() {
             <div className="flex items-center justify-between gap-4 px-4 py-3">
                 <div>
                     <label htmlFor="emergency-months" className="text-sm font-medium">緊急預備金目標</label>
-                    <p className="text-xs text-muted-foreground mt-0.5">{`存到 ${months} 個月的固定與生活支出`}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{`存到 ${months} 個月的必要支出`}</p>
                 </div>
                 <Input
                     id="emergency-months"

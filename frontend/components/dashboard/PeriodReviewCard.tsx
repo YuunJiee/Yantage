@@ -71,7 +71,7 @@ export function PeriodReviewCard() {
                 <dt className="text-muted-foreground">存下</dt>
                 <dd className="text-right tabular-nums">{privateMoney(income - judged)}{rate !== null && ` · ${(rate * 100).toFixed(0)}%`}</dd>
                 {netWorthChange !== null && <>
-                    <dt className="text-muted-foreground">淨值變化<span className="text-[10px]">（含市值變動）</span></dt>
+                    <dt className="text-muted-foreground">淨值變化</dt>
                     <dd className={cn('text-right tabular-nums', netWorthChange < 0 ? 'text-trend-down' : 'text-trend-up')}>
                         {netWorthChange >= 0 ? '+' : '−'}{privateMoney(Math.abs(netWorthChange))}
                     </dd>

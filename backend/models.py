@@ -80,7 +80,7 @@ class BudgetCategory(Base):
     budget_amount = Column(Float)              # Monthly budget in TWD
     color = Column(String, nullable=True)      # Optional color hint
     note = Column(String, nullable=True)       # Optional note
-    group_name = Column(String, nullable=True) # BudgetGroup value: "Fixed", "Living", "Investment", "Growth", "Unassigned"
+    group_name = Column(String, nullable=True) # BudgetGroup value: "Needs", "Wants", "Growth", "Savings", "Unassigned"
     created_at = Column(DateTime, default=datetime.now)
 
 class IncomeItem(Base):

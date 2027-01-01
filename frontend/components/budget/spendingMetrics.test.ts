@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import type { Asset, BudgetCategory, SpendingCurrent } from '@/lib/types';
 import {
     computeSpendingBudget,
-    computeFixedBudget,
     computePeriodStatus,
     computeSavingsRate,
     daysSinceUpdate,
@@ -17,22 +16,16 @@ const cat = (group_name: string, budget_amount: number) =>
     ({ id: 1, name: 'x', icon: null, color: null, note: null, group_name, budget_amount }) as BudgetCategory;
 
 describe('computeSpendingBudget (docs/specs/monthly-review.md R3)', () => {
-    it('counts Fixed, Living, Growth and Unassigned but not Investment', () => {
+    it('counts Needs, Wants, Growth and Unassigned but not Savings', () => {
         const categories = [
-            cat('Fixed', 13000), cat('Living', 15000), cat('Growth', 2000),
-            cat('Unassigned', 1000), cat('Investment', 10000),
+            cat('Needs', 13000), cat('Wants', 15000), cat('Growth', 2000),
+            cat('Unassigned', 1000), cat('Savings', 10000),
         ];
         expect(computeSpendingBudget(categories)).toBe(31000);
     });
 
     it('treats a missing group as Unassigned', () => {
         expect(computeSpendingBudget([cat(undefined as unknown as string, 500)])).toBe(500);
-    });
-});
-
-describe('computeFixedBudget', () => {
-    it('sums the Fixed group only', () => {
-        expect(computeFixedBudget([cat('Fixed', 13000), cat('Living', 9000)])).toBe(13000);
     });
 });
 
@@ -118,13 +111,12 @@ describe('Revision 2 helpers (card spend from credit-card liabilities)', () => {
 
 describe('Revision 4: 固定扣款 are part of the budget', () => {
     const cats = [
-        { id: 1, name: '吃飯', budget_amount: 5000, group_name: 'Living' },
-        { id: 2, name: '美股', budget_amount: 500, group_name: 'Investment' },
-        { id: 3, name: '交通', budget_amount: 500, group_name: 'Fixed' },
+        { id: 1, name: '吃飯', budget_amount: 5000, group_name: 'Wants' },
+        { id: 2, name: '美股', budget_amount: 500, group_name: 'Savings' },
+        { id: 3, name: '交通', budget_amount: 500, group_name: 'Needs' },
     ] as BudgetCategory[];
-    it('adds the recurring monthly average to the spending and fixed budgets', () => {
+    it('adds the recurring monthly average to the spending budget', () => {
         expect(computeSpendingBudget(cats, 4017)).toBe(9517);
-        expect(computeFixedBudget(cats, 4017)).toBe(4517);
         expect(computeSpendingBudget(cats)).toBe(5500);
     });
 });

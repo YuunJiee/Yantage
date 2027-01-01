@@ -77,9 +77,9 @@ describe('kind (Revision 5)', () => {
 
     it('follows the kind default for 歸在哪一組 until one is picked (Revision 6)', async () => {
         render(<RecurringChargeDialog open onOpenChange={() => {}} charge={null} />);
-        expect(screen.getByLabelText('歸在哪一組')).toHaveValue('Fixed');
+        expect(screen.getByLabelText('歸在哪一組')).toHaveValue('Needs');
         fireEvent.click(screen.getByRole('radio', { name: '訂閱' }));
-        expect(screen.getByLabelText('歸在哪一組')).toHaveValue('Living');
+        expect(screen.getByLabelText('歸在哪一組')).toHaveValue('Wants');
         fill('歸在哪一組', 'Growth');
         fireEvent.click(screen.getByRole('radio', { name: '週期性支出' }));
         expect(screen.getByLabelText('歸在哪一組')).toHaveValue('Growth');

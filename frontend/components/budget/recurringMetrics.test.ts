@@ -47,15 +47,15 @@ describe('recurringMetrics (docs/specs/recurring-charges.md)', () => {
 
 describe('budget groups (Revision 6)', () => {
     it('defaults by kind and honours an explicit choice', () => {
-        expect(budgetGroupOf(charge({}))).toBe('Fixed');
-        expect(budgetGroupOf(charge({ kind: 'subscription' }))).toBe('Living');
-        expect(budgetGroupOf(charge({ installments_total: 30 }))).toBe('Living');
+        expect(budgetGroupOf(charge({}))).toBe('Needs');
+        expect(budgetGroupOf(charge({ kind: 'subscription' }))).toBe('Wants');
+        expect(budgetGroupOf(charge({ installments_total: 30 }))).toBe('Wants');
         expect(budgetGroupOf(charge({ installments_total: 30, group_name: 'Growth' }))).toBe('Growth');
     });
 
     it('sums monthly averages per group', () => {
         const all = [charge({ amount: 600 }), charge({ amount: 1200, interval_months: 3 }), charge({ amount: 390, kind: 'subscription' })];
-        expect(monthlyInGroups(all, ['Fixed'])).toBe(1000);
-        expect(monthlyInGroups(all, ['Fixed', 'Living'])).toBe(1390);
+        expect(monthlyInGroups(all, ['Needs'])).toBe(1000);
+        expect(monthlyInGroups(all, ['Needs', 'Wants'])).toBe(1390);
     });
 });

@@ -156,8 +156,8 @@ def test_budget_category_create_rejects_invalid_group_name():
 
 
 def test_budget_category_create_accepts_valid_group_name():
-    cat = schemas.BudgetCategoryCreate(name="食物", budget_amount=100, group_name="Living")
-    assert cat.group_name == "Living"
+    cat = schemas.BudgetCategoryCreate(name="食物", budget_amount=100, group_name="Wants")
+    assert cat.group_name == "Wants"
 
 
 def test_budget_category_create_allows_omitted_group_name():

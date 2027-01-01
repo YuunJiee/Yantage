@@ -146,6 +146,7 @@ frontend/
 │   │   ├── RecurringSection.tsx   # 固定扣款總覽一行 + 放在各預算組卡片裡的扣款列（種類標籤、分期剩幾期）
 │   │   ├── RecurringChargeDialog.tsx
 │   │   ├── recurringMetrics.ts    # 純函式：本期扣款日、3 天內提醒、每月總額
+│   │   ├── IncomeSplitBar.tsx     # 本月計畫頂端的收入分配長條（各組 + 儲蓄 + 存錢計畫 + 自由結餘，50%/80% 參考線）
 │   │   ├── BudgetCategoryFormSheet.tsx
 │   │   └── IncomeItemDialog.tsx
 │   ├── subscriptions/             # app/subscriptions/page.tsx 的子元件
@@ -195,7 +196,9 @@ frontend/
 - **不常用的頁面收進更多**：歷史紀錄、分帳訂閱、各頁設定、手機通知、資料
 - **內容放進卡片**：每個區塊（淨值、本期支出、可拖拉的區塊、預算各組）都是 `rounded-2xl border border-border bg-card` 的卡片，背景留白分隔，不讓內容直接貼在底色上
 - **預算 = 類別 + 固定扣款**：固定會扣的只列在固定扣款（平均每月算進預算），類別只放會變動的支出（docs/specs/recurring-charges.md Revision 4）；每筆固定扣款有種類（週期性支出／訂閱／分期）也歸在某個預算組，算進該組金額（Revision 5、6）
-- **投資算預算、不算支出**：本月計畫是 收入 − 支出預算 − 投資 − 存錢計畫 = 自由結餘
+- **預算分組看必不必要**：必要／想要／成長／儲蓄（docs/specs/budgets-income.md Revision 2）；固定或變動由「固定扣款 vs 類別」表達，不再用分組重複分一次。類別顏色跟著分組，不讓使用者選
+- **儲蓄算預算、不算支出**：本月計畫是一張卡，頂端一條收入分配長條，下面是 收入 − 支出預算 − 儲蓄 − 存錢計畫 = 自由結餘；緊急預備金只看必要支出
+- **畫面能表達的就不加說明文字**：長條／圖例已顯示的比例、頁首已有的頁名，不再重複寫
 - **zh-TW only**：無多語言切換
 
 ### 主頁面結構

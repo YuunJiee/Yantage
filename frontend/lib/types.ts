@@ -143,7 +143,7 @@ export interface RecurringCharge {
     /** 週期性支出 or 訂閱; an installment is any charge with installments_total (Revision 5). */
     kind: 'bill' | 'subscription';
     /** Budget group; null = the kind's default (Revision 6, see recurringMetrics.budgetGroupOf). */
-    group_name: 'Fixed' | 'Living' | 'Growth' | 'Unassigned' | null;
+    group_name: 'Needs' | 'Wants' | 'Growth' | 'Unassigned' | null;
     remaining_installments: number | null;
     remaining_amount: number | null;
     created_at: string;

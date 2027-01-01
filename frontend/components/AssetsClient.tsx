@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { SWRConfig } from 'swr';
 import { Plus, Link as LinkIcon, ChevronRight, History } from 'lucide-react';
 import { SWR_KEYS, useCategoryVisibility, useDashboard } from '@/lib/hooks';
-import { usePrivateMoney } from '@/lib/usePrivateMoney';
 import { CATEGORY_ZH, DASHBOARD_CATEGORY_ORDER, POSITIVE_CATEGORIES } from '@/lib/constants';
 import type { DashboardData } from '@/lib/types';
 import { getAssetDisplayValue } from './AssetAccordion/helpers';
@@ -40,7 +39,6 @@ function Assets({ data: initialData, collapsedCategories }: Omit<AssetsClientPro
     const [isIntegrationOpen, setIsIntegrationOpen] = useState(false);
     const { visibility } = useCategoryVisibility();
     const { dashboard } = useDashboard(initialData);
-    const privateMoney = usePrivateMoney();
     const { assets } = dashboard ?? initialData;
 
     const categoryTotal = (cat: string) => assets
@@ -51,29 +49,8 @@ function Assets({ data: initialData, collapsedCategories }: Omit<AssetsClientPro
 
     return (
         <div className="mx-auto max-w-2xl px-4 py-6 space-y-6">
-            <div className="flex gap-2.5">
-                <button
-                    type="button"
-                    onClick={() => setIsAddOpen(true)}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-foreground py-3 text-sm font-medium text-background hover:opacity-85 active:scale-[0.98] transition-[opacity,transform]"
-                >
-                    <Plus className="h-4 w-4" aria-hidden /> 新增帳戶
-                </button>
-                <button
-                    type="button"
-                    onClick={() => setIsIntegrationOpen(true)}
-                    className="flex items-center justify-center gap-2 rounded-xl border border-border/60 px-4 py-3 text-sm font-medium text-foreground/80 hover:bg-muted/60 hover:text-foreground transition-colors"
-                >
-                    <LinkIcon className="h-4 w-4" aria-hidden /> 串接
-                </button>
-            </div>
-
             <section>
-                <div className="flex items-center justify-between px-1 mb-3">
-                    <h1 className="text-xs font-semibold text-muted-foreground">
-                        總資產 <span className="tabular-nums">{privateMoney(totalPositive)}</span>
-                    </h1>
-                </div>
+                <h1 className="sr-only">資產</h1>
 
                 {/* Allocation and list on one page, no toggle (navigation.md Revision 2). */}
                 <div className="rounded-2xl border border-border bg-card px-4 py-4 mb-4">
@@ -99,6 +76,24 @@ function Assets({ data: initialData, collapsedCategories }: Omit<AssetsClientPro
                     })}
                 </div>
             </section>
+
+            {/* Below the list: the page opens on what you own, adding is the rarer action. */}
+            <div className="flex gap-2.5">
+                <button
+                    type="button"
+                    onClick={() => setIsAddOpen(true)}
+                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-foreground py-3 text-sm font-medium text-background hover:opacity-85 active:scale-[0.98] transition-[opacity,transform]"
+                >
+                    <Plus className="h-4 w-4" aria-hidden /> 新增帳戶
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setIsIntegrationOpen(true)}
+                    className="flex items-center justify-center gap-2 rounded-xl border border-border/60 px-4 py-3 text-sm font-medium text-foreground/80 hover:bg-muted/60 hover:text-foreground transition-colors"
+                >
+                    <LinkIcon className="h-4 w-4" aria-hidden /> 串接
+                </button>
+            </div>
 
             <Link href="/history" className="flex items-center justify-between rounded-2xl border border-border bg-card px-4 py-3 hover:bg-muted/40 transition-colors">
                 <span className="flex items-center gap-3">

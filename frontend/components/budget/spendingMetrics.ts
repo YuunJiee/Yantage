@@ -19,16 +19,11 @@ export function localToday(now: Date = new Date()): string {
     return `${y}-${m}-${d}`;
 }
 
-/** Money moved into investments isn't spending, so the Investment group is left out. */
+/** Money moved into savings or investments isn't spending, so the Savings group is left out. */
 export function computeSpendingBudget(categories: BudgetCategory[], recurringMonthly = 0): number {
     return categories
-        .filter(c => (c.group_name || 'Unassigned') !== 'Investment')
+        .filter(c => (c.group_name || 'Unassigned') !== 'Savings')
         .reduce((s, c) => s + c.budget_amount, 0) + recurringMonthly;
-}
-
-/** 固定扣款 count as fixed costs (recurring-charges.md Revision 4). */
-export function computeFixedBudget(categories: BudgetCategory[], recurringMonthly = 0): number {
-    return categories.filter(c => c.group_name === 'Fixed').reduce((s, c) => s + c.budget_amount, 0) + recurringMonthly;
 }
 
 export function computePeriodStatus({ periodEnd, spendingBudget, spent, today, reserved = 0 }: {

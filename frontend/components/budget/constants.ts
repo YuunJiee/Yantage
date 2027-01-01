@@ -13,22 +13,23 @@ export const COLOR_OPTIONS = [
 
 export const getColors = (color: string | null) => COLOR_OPTIONS.find(c => c.value === color) ?? COLOR_OPTIONS[0];
 
-// In the order money flows on the 本月計畫 card: spending groups first, then 投資.
-export const MACRO_GROUPS = ['Fixed', 'Living', 'Growth', 'Investment', 'Unassigned'] as const;
+// By necessity, 50/30/20-style (budgets-income.md Revision 2), in the order money flows on 本月計畫.
+export const MACRO_GROUPS = ['Needs', 'Wants', 'Growth', 'Savings', 'Unassigned'] as const;
+
+/** Guide lines on the income bar: 必要 within half of income, all spending within 80% (so 儲蓄 ≥ 20%). */
+export const NEEDS_GUIDE = 0.5;
+export const SPENDING_GUIDE = 0.8;
 
 export const GROUP_ZH: Record<string, string> = {
-    Fixed: '固定生存',
-    Living: '生活支出',
-    Investment: '投資',
+    Needs: '必要',
+    Wants: '想要',
     Growth: '成長',
+    Savings: '儲蓄',
     Unassigned: '未分類',
 };
 
 /** 差額 status thresholds (docs/specs/budgets-income.md Decision 8). */
 export const DEFICIT_WARNING_THRESHOLD = -5000;
-
-/** 投資佔比 considered "healthy" at or above this percentage. */
-export const INVESTMENT_RATIO_HEALTHY_THRESHOLD = 20;
 
 /** 緊急預備金 target months when the `emergency_fund_target_months` setting can't be read (docs/specs/monthly-review.md R8). */
 export const DEFAULT_EMERGENCY_FUND_TARGET_MONTHS = 6;

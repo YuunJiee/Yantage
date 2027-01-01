@@ -117,3 +117,4 @@ The 明細／配置 toggle is gone. A compact allocation card sits above the lis
 - each category's share and amount beside it, with the 類別／子類別 switch kept.
 
 In 類別 view, tapping a category scrolls to its list (`#category-{Category}`). The old full-height chart (420–700px) is replaced by the compact card.
+- 新增帳戶 and 串接 move below the asset list (same day): the page opens on what you own, and adding is the rarer action.

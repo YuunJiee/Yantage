@@ -18,7 +18,7 @@ const SHEETS: Record<SheetId, { title: string; Component: ComponentType }> = {
     notifications: { title: '手機通知', Component: NotificationSettings },
 };
 
-function Row({ icon: Icon, label, hint, href, onClick }: { icon: LucideIcon; label: string; hint: string; href?: string; onClick?: () => void }) {
+function Row({ icon: Icon, label, hint, href, onClick }: { icon: LucideIcon; label: string; hint?: string; href?: string; onClick?: () => void }) {
     const body = (
         <>
             <span className="flex min-w-0 items-center gap-3">
@@ -27,7 +27,7 @@ function Row({ icon: Icon, label, hint, href, onClick }: { icon: LucideIcon; lab
                 </span>
                 <span className="min-w-0">
                     <span className="block text-sm font-medium">{label}</span>
-                    <span className="block text-xs text-muted-foreground">{hint}</span>
+                    {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
                 </span>
             </span>
             <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50" aria-hidden />
@@ -64,8 +64,8 @@ export default function MorePage() {
             <section className="space-y-3">
                 <SectionLabel>紀錄</SectionLabel>
                 <div className="rounded-2xl border border-border bg-card divide-y divide-border/50 overflow-hidden">
-                    <Row icon={History} label="歷史紀錄" hint="淨值變化與每一筆交易" href="/history" />
-                    <Row icon={SquareSplitHorizontal} label="分帳訂閱" hint="跟別人分攤的訂閱與收款" href="/subscriptions" />
+                    <Row icon={History} label="歷史紀錄" href="/history" />
+                    <Row icon={SquareSplitHorizontal} label="分帳訂閱" href="/subscriptions" />
                 </div>
             </section>
 

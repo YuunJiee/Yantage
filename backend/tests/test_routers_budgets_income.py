@@ -15,10 +15,10 @@ from backend.routers import income as income_router
 
 def test_create_budget_category(db):
     created = budgets_router.create_budget_category(
-        schemas.BudgetCategoryCreate(name="食物", budget_amount=5000, group_name="Living"), db=db
+        schemas.BudgetCategoryCreate(name="食物", budget_amount=5000, group_name="Wants"), db=db
     )
     assert created.id is not None
-    assert created.group_name == "Living"
+    assert created.group_name == "Wants"
 
 
 def test_update_budget_category(db):

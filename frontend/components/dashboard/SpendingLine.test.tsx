@@ -25,7 +25,7 @@ vi.mock('@/lib/api', () => ({
 
 import { SpendingLine } from './SpendingLine';
 
-const budget = (amount: number, group_name = 'Living') => ({ id: 1, name: 'x', budget_amount: amount, group_name });
+const budget = (amount: number, group_name = 'Wants') => ({ id: 1, name: 'x', budget_amount: amount, group_name });
 const cur = (card: number, updated_at = '2027-01-01T09:00:00', source: 'manual' | 'cards' = 'manual'): SpendingCurrent => ({
     period_start: '2026-12-11', period_end: '2027-01-10', card_spent: card, card_spent_source: source, recurring_charged: 0, recurring_pending: 0, updated_at,
     entry: { id: 1, period_start: '2026-12-11', period_end: '2027-01-10', card_spent: card, card_spent_source: source, other_spent: 0, recurring_charged: 0, plan_funded: 0, reviewed_at: null, updated_at },
@@ -44,7 +44,7 @@ beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2027, 0, 1, 12));
     state.current = { current: cur(4000), isLoading: false, isError: false };
-    state.budgets = { categories: [budget(34000), budget(99999, 'Investment')], isLoading: false, isError: false };
+    state.budgets = { categories: [budget(34000), budget(99999, 'Savings')], isLoading: false, isError: false };
 });
 
 afterEach(() => vi.useRealTimers());
@@ -82,8 +82,8 @@ describe('SpendingLine (docs/specs/monthly-review.md)', () => {
         expect(screen.getByRole('link')).not.toHaveTextContent('更新於');
     });
 
-    it('is hidden when there is no spending budget (Investment does not count)', () => {
-        state.budgets.categories = [budget(10000, 'Investment')];
+    it('is hidden when there is no spending budget (Savings does not count)', () => {
+        state.budgets.categories = [budget(10000, 'Savings')];
         const { container } = render(<PrivacyProvider><SpendingLine /></PrivacyProvider>);
         expect(container).toBeEmptyDOMElement();
     });

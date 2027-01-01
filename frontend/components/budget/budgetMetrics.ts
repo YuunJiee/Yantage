@@ -11,20 +11,14 @@ export function computeTotalBudget(categories: BudgetCategory[], recurringMonthl
     return categories.reduce((s, c) => s + c.budget_amount, 0) + recurringMonthly;
 }
 
-export function computeInvestmentRatio(categories: BudgetCategory[], totalIncome: number): number {
-    const investmentBudgets = categories
-        .filter(c => c.group_name === 'Investment')
-        .reduce((s, c) => s + c.budget_amount, 0);
-    return totalIncome > 0 ? (investmentBudgets / totalIncome) * 100 : 0;
-}
-
 export function computeEmergencyFund(categories: BudgetCategory[], assets: Asset[], targetMonths: number, recurringMonthly = 0) {
     const fluidAssetsTotal = assets
         // Crypto is excluded: too volatile to count as an emergency cash buffer (budgets-income.md Decision 14).
         .filter(a => a.category === 'Fluid' && a.include_in_net_worth !== false)
         .reduce((s, a) => s + getAssetDisplayValue(a), 0);
     const survivalMonthlyCost = categories
-        .filter(c => c.group_name === 'Fixed' || c.group_name === 'Living')
+        // Six months of necessities, not of wants (budgets-income.md Revision 2).
+        .filter(c => c.group_name === 'Needs')
         .reduce((s, c) => s + c.budget_amount, 0) + recurringMonthly;
     const target = survivalMonthlyCost * targetMonths;
     const progress = target > 0 ? Math.min((fluidAssetsTotal / target) * 100, 100) : 0;

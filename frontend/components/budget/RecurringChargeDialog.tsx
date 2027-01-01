@@ -126,7 +126,6 @@ function RecurringChargeForm({ onOpenChange, charge, defaultGroup }: Omit<Recurr
                 <Label htmlFor="rc-budget-group">歸在哪一組</Label>
                 <CustomSelect id="rc-budget-group" value={effectiveBudgetGroup} onChange={(v) => setBudgetGroup(v as RecurringBudgetGroup)}
                     options={RECURRING_BUDGET_GROUPS.map(g => ({ value: g, label: GROUP_ZH[g] }))} />
-                <p className="text-xs text-muted-foreground">算進這一組的預算金額和比例；投資不算支出，所以不在這裡。</p>
             </div>
             <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">

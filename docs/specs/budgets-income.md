@@ -145,3 +145,23 @@ The owner found the 緊急預備金 and 投資佔比 cards 「沒意義或占空
 - The emergency fund becomes one line with a thin bar at the bottom of the card, hidden when no survival budget exists. The 投資佔比 card is removed.
 - **Group headers** show 「收入的 N%」, or the share of the budget when no income is set. Groups are ordered like the flow: 固定生存, 生活支出, 成長, 投資 (marked 不算支出), 未分類.
 - **Colour follows the group** (added the same day): a category's icon tile takes its group's bar colour, a 15% tint behind the icon in the full colour. Each group header carries the same dot. The 顏色標記 picker is removed from the category form; the stored `color` column is ignored (kept, not migrated away).
+
+---
+
+# Revision 2: groups by necessity — 必要 / 想要 / 成長 / 儲蓄 (Approved, 2027-01-02)
+
+## Why
+固定生存 vs 生活支出 split spending by fixed-vs-variable, but that axis is already 固定扣款 vs 類別 (recurring-charges.md Revision 6). 吃飯, a need, sat in 生活支出 only because its amount varies. The groups also had no yardstick: 「生活支出 33%」 could not be judged.
+
+## Model
+- `BudgetGroup` becomes `Needs` 必要, `Wants` 想要, `Growth` 成長, `Savings` 儲蓄, `Unassigned` 未分類.
+- Migration `0016` renames the stored values, and its downgrade reverses them:
+  - budget categories and recurring charges: `Fixed` → `Needs`, `Living` → `Wants`;
+  - categories only: `Investment` → `Savings`.
+- Categories that were 生活支出 but are needs (the owner's 吃飯 and 交通) are moved as data, not by the migration.
+- Default group for a recurring charge: 週期性支出 → 必要; 訂閱 and 分期 → 想要. 儲蓄 is refused for a charge.
+
+## Rules
+- 儲蓄 is left out of 支出預算, as 投資 was.
+- 緊急預備金 is N months of **必要** only (categories plus charges in 必要). Wants don't need covering in an emergency.
+- The income bar carries two guide ticks, at 50% (必要 ≤ 50%) and at 80% (all spending ≤ 80%, so 儲蓄 ≥ 20%). A line under the bar states the guides and flags, in text, any that are exceeded.

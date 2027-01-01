@@ -185,7 +185,6 @@ export function EditAssetView({ asset, onClose, onBack }: EditAssetViewProps) {
                                 placeholder="1-31"
                                 className="tabular-nums h-11 rounded-xl"
                             />
-                            <p className="text-[10px] text-muted-foreground pt-1">每月需繳費的日期。</p>
                         </div>
                     )}
 

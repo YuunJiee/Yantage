@@ -107,7 +107,6 @@ export function TransactionEditDialog({ isOpen, onClose, transaction, onSuccess 
                             />
                         </div>
                     </div>
-                    <p className="text-[10px] text-muted-foreground mt-3">變更將直接反映於資產總額與淨值。</p>
                 </div>
 
                 {/* ── 操作 ────────────────────────────────── */}

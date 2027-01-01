@@ -282,8 +282,8 @@ class SpendingPeriodUpdate(BaseModel):
 # ── Recurring charges (docs/specs/recurring-charges.md) ──────────────────────
 RECURRING_INTERVALS = (1, 2, 3, 6, 12)
 RecurringKind = Literal["bill", "subscription"]
-# Not "Investment": a charge is spending (recurring-charges.md Revision 6).
-RecurringGroup = Literal["Fixed", "Living", "Growth", "Unassigned"]
+# Not "Savings": a charge is spending (recurring-charges.md Revision 6, budgets-income.md Revision 2).
+RecurringGroup = Literal["Needs", "Wants", "Growth", "Unassigned"]
 
 def _check_interval(v):
     if v is not None and v not in RECURRING_INTERVALS:

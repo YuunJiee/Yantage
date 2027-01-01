@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { BudgetCategoryFormSheet, type BudgetFormState } from './BudgetCategoryFormSheet';
 
 function baseForm(overrides: Partial<BudgetFormState> = {}): BudgetFormState {
-    return { name: '食物', icon: '', budget_amount: '5000', color: 'emerald', note: '', group_name: 'Living', ...overrides };
+    return { name: '食物', icon: '', budget_amount: '5000', color: 'emerald', note: '', group_name: 'Wants', ...overrides };
 }
 
 describe('BudgetCategoryFormSheet — amount validation (docs/specs/budgets-income.md Decision 4)', () => {

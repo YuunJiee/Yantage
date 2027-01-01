@@ -34,10 +34,12 @@ class GoalType(str, Enum):
 
 
 class BudgetGroup(str, Enum):
-    FIXED = "Fixed"
-    LIVING = "Living"
-    INVESTMENT = "Investment"
+    # 50/30/20-style: necessity, not fixed-vs-variable — that axis is 固定扣款 vs 類別
+    # (budgets-income.md Revision 2).
+    NEEDS = "Needs"
+    WANTS = "Wants"
     GROWTH = "Growth"
+    SAVINGS = "Savings"
     UNASSIGNED = "Unassigned"
 
 

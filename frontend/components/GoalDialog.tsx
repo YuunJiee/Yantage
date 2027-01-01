@@ -239,7 +239,6 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
                                         ...cashAccounts.map(a => ({ value: String(a.id), label: a.name })),
                                         { value: '', label: '先不連結' },
                                     ]} />
-                                <p className="text-[11px] text-muted-foreground">進度就是這個帳戶的餘額。</p>
                             </div>
                         </>
                     )}

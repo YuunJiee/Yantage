@@ -243,9 +243,9 @@ def test_group_is_optional_refuses_investment_and_can_be_reset(client, db, accou
     _, bank, _ = accounts
     plain = _charge(client, bank, 1, 100)
     assert plain["group_name"] is None
-    netflix = _charge(client, bank, 1, 390, name="Netflix", kind="subscription", group_name="Living")
-    assert netflix["group_name"] == "Living"
-    assert client.post("/api/recurring-charges/", json={"name": "美股", "amount": 500, "day_of_month": 1, "pay_from_asset_id": bank.id, "group_name": "Investment"}).status_code == 422
+    netflix = _charge(client, bank, 1, 390, name="Netflix", kind="subscription", group_name="Wants")
+    assert netflix["group_name"] == "Wants"
+    assert client.post("/api/recurring-charges/", json={"name": "美股", "amount": 500, "day_of_month": 1, "pay_from_asset_id": bank.id, "group_name": "Savings"}).status_code == 422
     assert client.put(f"/api/recurring-charges/{netflix['id']}", json={"group_name": "Growth"}).json()["group_name"] == "Growth"
     assert client.put(f"/api/recurring-charges/{netflix['id']}", json={"group_name": None}).json()["group_name"] is None
     assert client.put(f"/api/recurring-charges/{netflix['id']}", json={"name": "Netflix HD"}).json()["group_name"] is None

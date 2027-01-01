@@ -70,7 +70,7 @@ export function InvestmentDetailsFields({
                         ))}
                     </div>
                     {connections.length === 0 && (
-                        <p className="text-[10px] text-muted-foreground">請先透過首頁加密貨幣列的連結圖示新增錢包整合。</p>
+                        <p className="text-[10px] text-muted-foreground">請先在資產頁下方的「串接」新增錢包。</p>
                     )}
                 </div>
             )}

@@ -84,7 +84,6 @@ function CardPaymentForm({ onOpenChange, initialCardId }: { onOpenChange: (open:
             <div className="space-y-2">
                 <Label htmlFor="pay-amount">繳款金額</Label>
                 <MoneyInput id="pay-amount" value={amount} onChange={(e) => setAmount(e.target.value)} />
-                <p className="text-xs text-muted-foreground">繳多少填多少；繳卡費不算支出</p>
             </div>
             <div className="space-y-2">
                 <Label htmlFor="pay-date">日期</Label>

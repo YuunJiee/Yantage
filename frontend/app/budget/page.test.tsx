@@ -87,7 +87,7 @@ describe('BudgetPage — combined loading/error gating (docs/specs/budgets-incom
     it('renders the page normally when all three hooks are healthy', () => {
         reset();
         renderPage();
-        expect(screen.getByText('預算規劃')).toBeInTheDocument();
+        expect(screen.getByText('本月計畫')).toBeInTheDocument();
     });
 });
 
@@ -112,7 +112,7 @@ describe('BudgetPage — spending periods (docs/specs/monthly-review.md)', () =>
 
     it('lists closed periods with their savings rate, excluding the current one', () => {
         reset();
-        state.budgets.categories = [{ id: 1, name: 'x', budget_amount: 30000, group_name: 'Living' }];
+        state.budgets.categories = [{ id: 1, name: 'x', budget_amount: 30000, group_name: 'Wants' }];
         state.income.incomeItems = [{ id: 1, name: '薪水', amount: 50000 }];
         const currentRow = row(3, '2026-12-11', '2027-01-10', 4000);
         state.current.current = { ...current, card_spent: 4000, card_spent_source: 'manual', recurring_charged: 0, recurring_pending: 0, updated_at: null, entry: currentRow };
@@ -126,14 +126,14 @@ describe('BudgetPage — spending periods (docs/specs/monthly-review.md)', () =>
 
     it('uses the emergency-fund months setting, defaulting to 6', () => {
         reset();
-        state.budgets.categories = [{ id: 1, name: '吃飯', budget_amount: 5000, group_name: 'Living' }];
+        state.budgets.categories = [{ id: 1, name: '吃飯', budget_amount: 5000, group_name: 'Needs' }];
         renderPage();
-        expect(screen.getByText('緊急預備金（6 個月生活費）')).toBeInTheDocument();
+        expect(screen.getByText('緊急預備金 · 6 個月')).toBeInTheDocument();
         reset();
-        state.budgets.categories = [{ id: 1, name: '吃飯', budget_amount: 5000, group_name: 'Living' }];
+        state.budgets.categories = [{ id: 1, name: '吃飯', budget_amount: 5000, group_name: 'Needs' }];
         state.setting.value = '4';
         renderPage();
-        expect(screen.getByText('緊急預備金（4 個月生活費）')).toBeInTheDocument();
+        expect(screen.getByText('緊急預備金 · 4 個月')).toBeInTheDocument();
     });
 });
 
@@ -144,7 +144,7 @@ describe('BudgetPage — 固定扣款 (docs/specs/recurring-charges.md)', () => 
             recurring_charged: 599, recurring_pending: 1900, updated_at: null,
             entry: { id: 1, period_start: '2027-01-20', period_end: '2027-02-19', card_spent: 4000, card_spent_source: 'cards', other_spent: 0, recurring_charged: 599, plan_funded: 0, reviewed_at: null, updated_at: '' },
         };
-        state.budgets.categories = [{ id: 1, name: '吃飯', budget_amount: 20000, group_name: 'Living' }];
+        state.budgets.categories = [{ id: 1, name: '吃飯', budget_amount: 20000, group_name: 'Wants' }];
         state.charges = [{
             id: 1, name: '筆電分期', amount: 1900, day_of_month: 5, pay_from_asset_id: 99, subscription_id: null, active: true, note: null,
             installments_total: 12, first_charge_date: '2026-09-01', interval_months: 1, remaining_installments: 7, remaining_amount: 13300, created_at: '2026-01-01T00:00:00',
@@ -167,8 +167,8 @@ describe('BudgetPage — Revision 4: 固定扣款 are part of the budget', () =>
             entry: { id: 1, period_start: '2027-01-20', period_end: '2027-02-19', card_spent: 0, card_spent_source: 'cards', other_spent: 0, recurring_charged: 0, plan_funded: 0, reviewed_at: null, updated_at: '' },
         };
         state.budgets.categories = [
-            { id: 1, name: '吃飯', budget_amount: 5000, group_name: 'Living' },
-            { id: 2, name: '網路費', budget_amount: 400, group_name: 'Fixed' },
+            { id: 1, name: '吃飯', budget_amount: 5000, group_name: 'Wants' },
+            { id: 2, name: '網路費', budget_amount: 400, group_name: 'Needs' },
         ];
         const bill = (id: number, name: string, amount: number, interval_months = 1) => ({
             id, name, amount, day_of_month: 5, pay_from_asset_id: null, subscription_id: null, active: true, note: null,
@@ -200,13 +200,13 @@ describe('BudgetPage — Revision 6: charges sit in their budget group; 本月�
             charge(2, 'Netflix', { kind: 'subscription' }),
             charge(3, '筆電', { installments_total: 30, first_charge_date: '2026-12-01', remaining_installments: 29, remaining_amount: 14500, group_name: 'Growth' }),
         ];
-        state.budgets.categories = [{ id: 1, name: '吃飯', budget_amount: 5000, group_name: 'Living' }];
+        state.budgets.categories = [{ id: 1, name: '吃飯', budget_amount: 5000, group_name: 'Wants' }];
         renderPage();
         const group = (name: string) => screen.getByRole('heading', { name }).parentElement!.parentElement!;
-        expect(within(group('固定生存')).getByText('電信費')).toBeInTheDocument();
-        expect(within(group('生活支出')).getByText('Netflix')).toBeInTheDocument();
-        expect(within(group('生活支出')).getByText('訂閱')).toBeInTheDocument();
-        expect(within(group('生活支出')).getByText('$5,500')).toBeInTheDocument();       // 吃飯 5,000 + Netflix 500
+        expect(within(group('必要')).getByText('電信費')).toBeInTheDocument();
+        expect(within(group('想要')).getByText('Netflix')).toBeInTheDocument();
+        expect(within(group('想要')).getByText('訂閱')).toBeInTheDocument();
+        expect(within(group('想要')).getByText('$5,500')).toBeInTheDocument();       // 吃飯 5,000 + Netflix 500
         expect(within(group('成長')).getByText('分期·剩 29 期')).toBeInTheDocument();
         expect(screen.getByText('週期性支出 $500 · 訂閱 $500 · 分期 $500')).toBeInTheDocument();
     });
@@ -218,7 +218,7 @@ describe('BudgetPage — Revision 6: charges sit in their budget group; 本月�
         state.current.current = { period_start: '2027-01-20', period_end: '2027-02-19', card_spent: 0, card_spent_source: 'cards', recurring_charged: 0, recurring_pending: 0, updated_at: null, entry };
         state.setting.value = '20';
         state.income.incomeItems = [{ id: 1, name: '薪水', amount: 30000 }];
-        state.budgets.categories = [{ id: 1, name: '吃飯', budget_amount: 27000, group_name: 'Living' }];
+        state.budgets.categories = [{ id: 1, name: '吃飯', budget_amount: 27000, group_name: 'Wants' }];
         state.goals = [{ id: 1, name: '日本畢旅', goal_type: 'SAVINGS', target_amount: 40000, target_date: '2027-06-30', asset_id: null }];
         renderPage();
         // 6 periods (Jan–Jun 20th starts) → 40000 / 6 ≈ 6,667; 30,000 − 27,000 − 6,667 = −3,667

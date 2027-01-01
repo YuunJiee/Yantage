@@ -22,7 +22,6 @@ import {
 import {
     computeTotalIncome,
     computeTotalBudget,
-    computeInvestmentRatio,
     computeEmergencyFund,
     groupBudgetsByMacroGroup,
     duplicateCategoryNames,
@@ -37,6 +36,7 @@ import { judgedSpent, savingsPlanStatus, isSavingsPlan, totalPerPeriod } from '@
 import { RecurringSummary, RecurringRow } from '@/components/budget/RecurringSection';
 import { RecurringChargeDialog } from '@/components/budget/RecurringChargeDialog';
 import { IncomeSplitBar, SPLIT_COLORS, type SplitSegment } from '@/components/budget/IncomeSplitBar';
+import { NEEDS_GUIDE, SPENDING_GUIDE } from '@/components/budget/constants';
 import type { RecurringCharge } from '@/lib/types';
 
 export default function BudgetPage() {
@@ -132,13 +132,12 @@ export default function BudgetPage() {
     const categoryBudget = computeTotalBudget(categories);
     const totalBudget = computeTotalBudget(categories, recurringMonthly);
     const duplicates = duplicateCategoryNames(categories, recurringCharges.map(c => c.name));
-    const investmentRatio = computeInvestmentRatio(categories, totalIncome);
-    // G2: survival cost counts only the charges in 固定生存 / 生活支出.
+    // Survival cost counts only 必要, categories and charges (budgets-income.md Revision 2).
     const { fluidAssetsTotal, target: emergencyFundTarget, progress: emergencyFundProgress } =
-        computeEmergencyFund(categories, dashboard?.assets ?? [], emergencyMonths, monthlyInGroups(recurringCharges, ['Fixed', 'Living']));
+        computeEmergencyFund(categories, dashboard?.assets ?? [], emergencyMonths, monthlyInGroups(recurringCharges, ['Needs']));
 
     const spendingBudget = computeSpendingBudget(categories, recurringMonthly);
-    const investmentBudget = categories.filter(c => c.group_name === 'Investment').reduce((s, c) => s + c.budget_amount, 0);
+    const investmentBudget = categories.filter(c => c.group_name === 'Savings').reduce((s, c) => s + c.budget_amount, 0);
 
     // savings-plans.md R5: what dated plans need this period.
     const startDay = Math.min(Math.max(parseInt(startDayRaw ?? '1', 10) || 1, 1), 31);
@@ -173,23 +172,20 @@ export default function BudgetPage() {
     const groupSpend = (g: string) => (groupedBudgets[g] ?? []).reduce((s, c) => s + c.budget_amount, 0)
         + monthlyRecurringTotal(recurringCharges.filter(c => budgetGroupOf(c) === g));
     const splitSegments: SplitSegment[] = [
-        { key: 'Fixed', label: GROUP_ZH.Fixed, value: groupSpend('Fixed') },
-        { key: 'Living', label: GROUP_ZH.Living, value: groupSpend('Living') },
+        { key: 'Needs', label: GROUP_ZH.Needs, value: groupSpend('Needs') },
+        { key: 'Wants', label: GROUP_ZH.Wants, value: groupSpend('Wants') },
         { key: 'Growth', label: GROUP_ZH.Growth, value: groupSpend('Growth') },
         { key: 'Unassigned', label: GROUP_ZH.Unassigned, value: groupSpend('Unassigned') },
-        { key: 'Investment', label: GROUP_ZH.Investment, value: investmentBudget },
+        { key: 'Savings', label: GROUP_ZH.Savings, value: investmentBudget },
         { key: 'Plans', label: '存錢計畫', value: plansNeed },
     ];
+    const needsShare = totalIncome > 0 ? groupSpend('Needs') / totalIncome : 0;
+    const spendingShare = totalIncome > 0 ? spendingBudget / totalIncome : 0;
 
 
 
     // Rendered in both the loading and loaded states, so the top of the page never moves.
-    const header = (
-        <div className="mb-8">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-2">財務規劃</p>
-            <h1 className="font-display text-2xl font-medium tracking-tight">預算規劃</h1>
-        </div>
-    );
+    const header = <h1 className="sr-only">預算</h1>;
 
     if (isLoading) return (
         <div className="mx-auto max-w-5xl px-4 py-8">
@@ -295,7 +291,6 @@ export default function BudgetPage() {
                                     );
                                 })}
                             </div>
-                            <p className="text-[11px] text-muted-foreground mt-1.5">以目前的預算與預期收入計算</p>
                         </div>
                     )}
                 </section>
@@ -306,7 +301,14 @@ export default function BudgetPage() {
                 <h2 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-4">本月計畫</h2>
 
                 <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 mb-4">
-                    <IncomeSplitBar income={totalIncome} segments={splitSegments} />
+                    <IncomeSplitBar income={totalIncome} segments={splitSegments}
+                        guides={[{ at: NEEDS_GUIDE, label: '50%' }, { at: SPENDING_GUIDE, label: '80%' }]} />
+                    {(needsShare > NEEDS_GUIDE || spendingShare > SPENDING_GUIDE) && (
+                        <p className="-mt-1 mb-4 text-[11px]">
+                            {needsShare > NEEDS_GUIDE && <span className="block font-medium text-amber-700">必要佔 {Math.round(needsShare * 100)}%，超過 50%</span>}
+                            {spendingShare > SPENDING_GUIDE && <span className="block font-medium text-amber-700">支出合計佔 {Math.round(spendingShare * 100)}%，超過 80%</span>}
+                        </p>
+                    )}
                     <dl className="space-y-2 text-sm tabular-nums">
                         <div className="flex justify-between"><dt className="text-muted-foreground">收入</dt><dd>{privateMoney(totalIncome)}</dd></div>
                         <div className="flex justify-between gap-3">
@@ -315,7 +317,7 @@ export default function BudgetPage() {
                         </div>
                         {investmentBudget > 0 && (
                             <div className="flex justify-between gap-3">
-                                <dt className="text-muted-foreground">− 投資<span className="ml-1 text-[11px]">（收入的 {investmentRatio.toFixed(0)}%）</span></dt>
+                                <dt className="text-muted-foreground">− 儲蓄</dt>
                                 <dd>{privateMoney(investmentBudget)}</dd>
                             </div>
                         )}
@@ -341,7 +343,7 @@ export default function BudgetPage() {
                     {emergencyFundTarget > 0 && (
                         <div className="mt-4 border-t border-border/60 pt-3">
                             <div className="flex justify-between text-[11px] text-muted-foreground tabular-nums">
-                                <span>緊急預備金（{emergencyMonths} 個月生活費）</span>
+                                <span>緊急預備金 · {emergencyMonths} 個月</span>
                                 <span>{privateMoney(fluidAssetsTotal, '••••', { maximumFractionDigits: 0 })} / {isPrivacyMode ? '••••' : formatMoney(emergencyFundTarget, { maximumFractionDigits: 0 })} · {emergencyFundProgress.toFixed(0)}%</span>
                             </div>
                             <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-muted">
@@ -392,7 +394,6 @@ export default function BudgetPage() {
                             <Plus className="w-3.5 h-3.5" /> 新增類別
                         </button>
                     </div>
-                    <p className="text-[11px] text-muted-foreground mb-3">固定扣款按用途歸在各組裡（小標籤是種類）；類別只放會變動的支出，例如吃飯、交通。</p>
                     {duplicates.length > 0 && (
                         <p role="alert" className="mb-3 rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                             可能重複：{duplicates.join('、')} 同時是類別和固定扣款，會算兩次。刪掉其中一個。
@@ -423,11 +424,11 @@ export default function BudgetPage() {
                                     <div className="flex items-center justify-between mb-2">
                                         <h3 className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
                                             <span className="h-2 w-2 rounded-full" style={{ background: SPLIT_COLORS[group as keyof typeof SPLIT_COLORS] }} aria-hidden />
-                                            {GROUP_ZH[group]}{group === 'Investment' && <span className="ml-1.5 normal-case tracking-normal font-normal">不算支出</span>}
+                                            {GROUP_ZH[group]}
                                         </h3>
                                         <span className="text-xs text-muted-foreground tabular-nums">
                                             {money0(groupTotal)}
-                                            <span className="ml-1">{totalIncome > 0 ? `收入的 ${groupPct.toFixed(0)}%` : `(${groupPct.toFixed(0)}%)`}</span>
+                                            <span className="ml-1">· {groupPct.toFixed(0)}%</span>
                                         </span>
                                     </div>
                                     <div className="rounded-2xl border border-border bg-card divide-y divide-border/50">

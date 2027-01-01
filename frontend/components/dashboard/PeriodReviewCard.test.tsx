@@ -10,7 +10,7 @@ vi.mock('swr', () => ({ mutate: vi.fn() }));
 vi.mock('@/lib/hooks', () => ({
     SWR_KEYS: { lastEndedPeriod: 'last', spendingPeriods: 'periods', spendingCurrent: 'current', dashboard: 'dashboard' },
     useLastEndedPeriod: () => ({ review: state.review }),
-    useBudgetCategories: () => ({ categories: [{ id: 1, name: '吃飯', budget_amount: 20000, group_name: 'Living' }] }),
+    useBudgetCategories: () => ({ categories: [{ id: 1, name: '吃飯', budget_amount: 20000, group_name: 'Wants' }] }),
     useRecurringCharges: () => ({ charges: [] }),
     useIncomeItems: () => ({ incomeItems: [{ id: 1, name: '薪水', amount: 40000 }] }),
     useDashboard: () => ({ assets: [] }),
