@@ -23,8 +23,12 @@ export interface SavingsPlanStatus {
     saved: number;
     /** 0–1, capped. */
     progress: number;
-    /** null for someday plans (R3) or when already reached. */
+    /** null for someday plans (R3), plans not started yet (Revision 2), or when already reached. */
     perPeriod: number | null;
+    /** Starts in a later budget period (Revision 2). */
+    notStarted: boolean;
+    /** For a plan not started yet: what each period will need from its start. */
+    plannedPerPeriod: number | null;
     overdue: boolean;
     missing: number;
 }
@@ -36,10 +40,17 @@ export function savingsPlanStatus(goal: Goal, assets: Asset[], currentPeriodStar
     const saved = account ? getAssetDisplayValue(account) : 0;
     const missing = Math.max(goal.target_amount - saved, 0);
     const progress = goal.target_amount > 0 ? Math.min(saved / goal.target_amount, 1) : 0;
-    if (!goal.target_date) return { goal, saved, progress, perPeriod: null, overdue: false, missing };
+    const base = { goal, saved, progress, overdue: false, missing, notStarted: false, plannedPerPeriod: null };
+    if (!goal.target_date) return { ...base, perPeriod: null };
     const overdue = goal.target_date < today;
-    const perPeriod = missing <= 0 || overdue ? null : missing / periodsUntil(currentPeriodStart, goal.target_date, startDay);
-    return { goal, saved, progress, perPeriod, overdue, missing };
+    const periods = periodsUntil(currentPeriodStart, goal.target_date, startDay);
+    // Periods before the start one; >0 means the plan begins in a later period.
+    const waiting = goal.start_date && goal.start_date > currentPeriodStart ? periodsUntil(currentPeriodStart, goal.start_date, startDay) - 1 : 0;
+    if (waiting > 0 && !overdue) {
+        return { ...base, perPeriod: null, notStarted: true, plannedPerPeriod: missing > 0 ? missing / Math.max(periods - waiting, 1) : null };
+    }
+    const perPeriod = missing <= 0 || overdue ? null : missing / periods;
+    return { ...base, perPeriod, overdue };
 }
 
 /** R5: what the dated plans need this period, together. */

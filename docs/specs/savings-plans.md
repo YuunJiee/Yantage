@@ -73,3 +73,19 @@ All open questions were accepted as proposed:
 - **R1/R2** are computed on the frontend (`components/budget/savingsMetrics.ts`) from the dashboard's assets, the current period and `budget_start_day`. The dashboard API is unchanged.
 - **R6** also applies to the 儲蓄率 in 過去幾期 and on the review card. Both use spent − `plan_funded`, so a trip paid from savings doesn't look like a month of not saving.
 - The review card's contributions use the balance change in units × the current price, for non-USD accounts only (`spending_service._plan_contributions`).
+
+---
+
+# Revision 2: a start date (Approved, 2027-01-02)
+
+## Why
+Some plans are known now but funded later (牙套: save from March). Leaving the target date empty made them "someday" with no amount. Setting a target date made them count against this month's plan too early.
+
+## Rules
+- `goals.start_date` is nullable. Empty means 現在.
+- A dated plan whose start date falls in a later budget period than the current one is **not started**:
+  - its per-period amount is left out of 本月計畫 (R5 total);
+  - the widget shows 「M/D 開始 · 每期 $X」. X is what is still missing, spread over the periods from the start period to the target period, inclusive.
+- Once the start period arrives, the plan behaves as before.
+- A plan without a target date stays in 想做的事. The start date has no effect there.
+- Create refuses a start date after the target date (422). The dialog prevents it too.

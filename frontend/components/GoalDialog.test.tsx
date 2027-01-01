@@ -42,3 +42,15 @@ describe('GoalDialog — target_amount must be positive (docs/specs/goals.md Dec
         expect(screen.getByRole('button', { name: '新增' })).not.toBeDisabled();
     });
 });
+
+describe('GoalDialog — start date (savings-plans.md Revision 2)', () => {
+    it('asks for a start only once there is a target date, and refuses one after it', () => {
+        render(<GoalDialog isOpen onClose={() => {}} initialGoal={null} />);
+        expect(screen.queryByLabelText('從什麼時候開始存（選填）')).toBeNull();
+        fireEvent.change(screen.getByPlaceholderText('例如：40,000'), { target: { value: '80000' } });
+        fireEvent.change(screen.getByLabelText('想在什麼時候做到（選填）'), { target: { value: '2027-06-30' } });
+        fireEvent.change(screen.getByLabelText('從什麼時候開始存（選填）'), { target: { value: '2027-08-01' } });
+        expect(screen.getByText('要在目標日期之前')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: '新增' })).toBeDisabled();
+    });
+});

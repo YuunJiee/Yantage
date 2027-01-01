@@ -145,7 +145,7 @@ frontend/
 │   │   ├── constants.ts           # COLOR_OPTIONS / MACRO_GROUPS / GROUP_ZH / 差額與緊急預備金門檻常數
 │   │   ├── budgetMetrics.ts       # 純函式：差額/緊急預備金/投資佔比計算
 │   │   ├── spendingMetrics.ts     # 純函式：支出預算/每日可花/儲蓄率（本期支出）
-│   │   ├── savingsMetrics.ts      # 純函式：存錢計畫進度/每期要存多少、扣掉計畫支付的支出、結算卡片何時顯示
+│   │   ├── savingsMetrics.ts      # 純函式：存錢計畫進度/每期要存多少（含開始日期：還沒開始不算進本月計畫）、扣掉計畫支付的支出、結算卡片何時顯示
 │   │   ├── SpendingDialog.tsx     # 更新本期或修改過去一期的支出（追蹤信用卡時改填各卡總欠款）
 │   │   ├── CardPaymentDialog.tsx  # ＋ → 繳卡費：卡片與現金帳戶各一筆轉帳，不算支出
 │   │   ├── RecurringSection.tsx   # 固定扣款總覽一行 + 放在各預算組卡片裡的扣款列（種類標籤、分期剩幾期）

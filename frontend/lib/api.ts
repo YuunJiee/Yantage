@@ -55,6 +55,7 @@ type GoalInput = {
     target_amount: number;
     goal_type?: 'SAVINGS';
     target_date?: string | null;
+    start_date?: string | null;
     asset_id?: number | null;
 };
 

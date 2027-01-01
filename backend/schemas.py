@@ -114,7 +114,14 @@ class GoalBase(BaseModel):
     goal_type: GoalType = GoalType.SAVINGS
     # docs/specs/savings-plans.md
     target_date: Optional[date] = None
+    start_date: Optional[date] = None
     asset_id: Optional[int] = None
+
+    @model_validator(mode="after")
+    def _start_not_after_target(self):
+        if self.start_date and self.target_date and self.start_date > self.target_date:
+            raise ValueError("start_date must not be after target_date")
+        return self
 
 class GoalCreate(GoalBase):
     pass
@@ -124,6 +131,7 @@ class GoalUpdate(BaseModel):
     target_amount: Optional[float] = Field(default=None, gt=0)
     goal_type: Optional[GoalType] = None
     target_date: Optional[date] = None
+    start_date: Optional[date] = None
     asset_id: Optional[int] = None
 
     _not_null = field_validator('name', 'target_amount', 'goal_type')(_reject_null)
@@ -150,6 +158,7 @@ class Goal(BaseModel):
     goal_type: str
     allocation_data: Optional[str] = None
     target_date: Optional[date] = None
+    start_date: Optional[date] = None
     asset_id: Optional[int] = None
     completed_at: Optional[datetime] = None
     created_at: datetime

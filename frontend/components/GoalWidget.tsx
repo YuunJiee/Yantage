@@ -54,6 +54,7 @@ export function GoalWidget({ dashboardData, onEditGoal, onAddGoal }: {
                 {!s.goal.asset_id ? <span className="text-amber-700">還沒連結帳戶，點這裡設定</span>
                     : s.progress >= 1 ? <span className="text-emerald-700 font-medium">已存夠</span>
                     : s.overdue ? <span className="text-amber-700">已到期 · 還差 {privateMoney(s.missing)}</span>
+                    : s.notStarted ? <span className="text-muted-foreground">{+s.goal.start_date!.slice(5, 7)}/{+s.goal.start_date!.slice(8, 10)} 開始{s.plannedPerPeriod !== null && ` · 每期 ${privateMoney(s.plannedPerPeriod, '••••', { maximumFractionDigits: 0 })}`}</span>
                     : s.perPeriod !== null ? <span className="text-muted-foreground">每期還要存 {privateMoney(s.perPeriod, '••••', { maximumFractionDigits: 0 })}</span>
                     : <span className="text-muted-foreground">還差 {privateMoney(s.missing)}</span>}
             </div>

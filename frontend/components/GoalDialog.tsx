@@ -67,6 +67,7 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
     }, [deleteError, toast]);
 
     const [targetDate, setTargetDate] = useState('');
+    const [startDate, setStartDate] = useState('');
     const [accountId, setAccountId] = useState<string>(NEW_ACCOUNT);
     const { submit: toggleDone, loading: togglingDone } = useFormSubmit(async () => {
         if (!initialGoal) return;
@@ -83,11 +84,13 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
             setName(initialGoal.name || '');
             setTargetAmount(String(initialGoal.target_amount || ''));
             setTargetDate(initialGoal.target_date ?? '');
+            setStartDate(initialGoal.start_date ?? '');
             setAccountId(initialGoal.asset_id ? String(initialGoal.asset_id) : '');
         } else {
             setName('');
             setTargetAmount('');
             setTargetDate('');
+            setStartDate('');
             setAccountId(NEW_ACCOUNT);
         }
     }, [initialGoal, isOpen]);
@@ -100,6 +103,7 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
             target_amount: parseFloat(targetAmount),
             goal_type: 'SAVINGS',
             target_date: targetDate || null,
+            start_date: startDate || null,
             asset_id: accountId === NEW_ACCOUNT ? NEW_ACCOUNT : (accountId ? Number(accountId) : null),
         };
 
@@ -109,7 +113,8 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
     // ----- Delete -----
     const handleDelete = () => submitDelete();
 
-    const isValid = !!targetAmount && parseFloat(targetAmount) > 0;
+    const startAfterTarget = !!startDate && !!targetDate && startDate > targetDate;
+    const isValid = !!targetAmount && parseFloat(targetAmount) > 0 && !startAfterTarget;
 
     return (
         <Sheet isOpen={isOpen} onClose={onClose} title={initialGoal ? '存錢計畫' : '新增存錢計畫'}>
@@ -142,6 +147,15 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
                                 <Input id="goal-date" type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} />
                                 <p className="text-[11px] text-muted-foreground">還沒決定就留空，會放在「想做的事」，先不算每期要存多少。</p>
                             </div>
+                            {targetDate && (
+                                <div className="space-y-1.5 mt-4">
+                                    <label htmlFor="goal-start" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">從什麼時候開始存（選填）</label>
+                                    <Input id="goal-start" type="date" value={startDate} max={targetDate} onChange={(e) => setStartDate(e.target.value)} />
+                                    {startAfterTarget
+                                        ? <p className="text-[11px] text-destructive">要在目標日期之前</p>
+                                        : <p className="text-[11px] text-muted-foreground">留空就是現在；開始之前不算進本月計畫。</p>}
+                                </div>
+                            )}
                             <div className="space-y-1.5 mt-4">
                                 <label htmlFor="goal-account" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">存在哪個帳戶</label>
                                 <CustomSelect id="goal-account" value={accountId} onChange={setAccountId}

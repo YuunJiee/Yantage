@@ -36,6 +36,17 @@ describe('savingsPlanStatus', () => {
         expect(savingsPlanStatus({ ...trip, asset_id: null }, acct(10000), '2027-01-20', 20, '2027-01-22').saved).toBe(0);
     });
 
+    it('a plan starting in a later period is left out until then, with its planned amount (Revision 2)', () => {
+        const later = savingsPlanStatus({ ...trip, start_date: '2027-03-05' }, acct(10000), '2027-01-20', 20, '2027-01-22');
+        expect(later.notStarted).toBe(true);
+        expect(later.perPeriod).toBeNull();
+        expect(later.plannedPerPeriod).toBe(6000);   // 30,000 over the 2/20 … 6/20 periods
+        expect(totalPerPeriod([later])).toBe(0);
+        const thisPeriod = savingsPlanStatus({ ...trip, start_date: '2027-02-10' }, acct(10000), '2027-01-20', 20, '2027-01-22');
+        expect(thisPeriod.notStarted).toBe(false);
+        expect(thisPeriod.perPeriod).toBe(5000);
+    });
+
     it('totals per-period needs', () => {
         const a = savingsPlanStatus(trip, acct(10000), '2027-01-20', 20, '2027-01-22');
         const b = savingsPlanStatus({ ...trip, target_date: null }, acct(0), '2027-01-20', 20, '2027-01-22');

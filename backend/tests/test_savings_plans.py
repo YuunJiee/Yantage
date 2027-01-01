@@ -45,3 +45,13 @@ def test_other_goal_types_are_refused(client, db):
     """goals.md Revision 1: a net-worth target is the `net_worth_target` setting now."""
     r = client.post("/api/goals/", json={"name": "FIRE", "target_amount": 30000000, "goal_type": "NET_WORTH"})
     assert r.status_code == 422
+
+
+def test_start_date_round_trips_and_cannot_follow_the_target(client, db):
+    """savings-plans.md Revision 2."""
+    r = client.post("/api/goals/", json={"name": "牙套", "target_amount": 80000, "target_date": "2027-12-31", "start_date": "2027-03-01"})
+    assert r.status_code == 200 and r.json()["start_date"] == "2027-03-01"
+    gid = r.json()["id"]
+    assert client.put(f"/api/goals/{gid}", json={"start_date": None}).json()["start_date"] is None
+    bad = client.post("/api/goals/", json={"name": "x", "target_amount": 1, "target_date": "2027-01-31", "start_date": "2027-03-01"})
+    assert bad.status_code == 422
