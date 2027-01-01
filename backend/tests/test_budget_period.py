@@ -71,3 +71,12 @@ def test_charge_date_is_clamped_to_short_months():
 def test_period_boundaries_are_inclusive():
     assert charge_dates(20, date(2027, 1, 20), date(2027, 2, 19)) == [date(2027, 1, 20)]
     assert charge_dates(19, date(2027, 1, 20), date(2027, 2, 19)) == [date(2027, 2, 19)]
+
+
+from backend.utils.budget_period import interval_dates
+
+
+def test_interval_dates_run_both_ways_from_the_anchor():
+    assert interval_dates(15, date(2027, 3, 1), 3, date(2026, 10, 1), date(2027, 7, 31)) == [
+        date(2026, 12, 15), date(2027, 3, 15), date(2027, 6, 15)]
+    assert interval_dates(31, date(2027, 2, 1), 12, date(2027, 1, 1), date(2028, 3, 1)) == [date(2027, 2, 28), date(2028, 2, 29)]

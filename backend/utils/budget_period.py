@@ -43,7 +43,25 @@ def charge_dates(day_of_month: int, start: date, end: date) -> list[date]:
     return dates
 
 
-def installment_dates(day_of_month: int, first_charge: date, total: int) -> list[date]:
-    """Every installment date: `day_of_month` in the month of `first_charge` and the
-    `total - 1` months after it (recurring-charges.md Revision 2)."""
-    return [_start_day_in(*_shift_month(first_charge.year, first_charge.month, k), day_of_month) for k in range(total)]
+def installment_dates(day_of_month: int, first_charge: date, total: int, interval_months: int = 1) -> list[date]:
+    """Every installment date: `day_of_month` in the month of `first_charge` and every
+    `interval_months` after it, `total` in all (recurring-charges.md Revision 2)."""
+    return [_start_day_in(*_shift_month(first_charge.year, first_charge.month, k * interval_months), day_of_month)
+            for k in range(total)]
+
+
+def interval_dates(day_of_month: int, anchor: date, interval_months: int, start: date, end: date) -> list[date]:
+    """Charge dates within start..end for a bill every `interval_months`, counted forwards
+    and backwards from the anchor's month (recurring-charges.md Revision 3 R1')."""
+    anchor_index = anchor.year * 12 + anchor.month - 1
+    first_index = start.year * 12 + start.month - 1
+    # First month at or after `start` that is a whole number of intervals from the anchor.
+    index = first_index + (anchor_index - first_index) % interval_months
+    dates = []
+    while True:
+        d = _start_day_in(index // 12, index % 12 + 1, day_of_month)
+        if d > end:
+            return dates
+        if d >= start:
+            dates.append(d)
+        index += interval_months

@@ -114,13 +114,18 @@ class RecurringCharge(Base):
     name = Column(String)
     amount = Column(Float)
     day_of_month = Column(Integer)
-    pay_from_asset_id = Column(Integer, ForeignKey("assets.id"), index=True)
+    # Null = 自己繳: paid by hand, no account to post to (Revision 3).
+    pay_from_asset_id = Column(Integer, ForeignKey("assets.id"), index=True, nullable=True)
     subscription_id = Column(Integer, ForeignKey("subscriptions.id", ondelete="SET NULL"), nullable=True)
     active = Column(Boolean, default=True)
     note = Column(String, nullable=True)
     # 分期 (recurring-charges.md Revision 2): both set, or both empty for an ongoing bill.
     installments_total = Column(Integer, nullable=True)
+    # Also the anchor month of a bill that isn't monthly (Revision 3).
     first_charge_date = Column(Date, nullable=True)
+    interval_months = Column(Integer, default=1)
+    # Newest charge date already written onto the paying account by auto-posting (R8).
+    last_posted_date = Column(Date, nullable=True)
     # A charge only counts from the day it was listed, so adding one never rewrites past periods.
     created_at = Column(DateTime, default=datetime.now)
 

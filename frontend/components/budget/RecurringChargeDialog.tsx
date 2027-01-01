@@ -17,6 +17,10 @@ import { SWR_KEYS, useDashboard, useSubscriptions } from "@/lib/hooks";
 import { createRecurringCharge, updateRecurringCharge, deleteRecurringCharge } from "@/lib/api";
 import type { RecurringCharge, RecurringChargeInput } from "@/lib/types";
 import { creditCards, paymentSources, localToday } from "./spendingMetrics";
+import { INTERVAL_LABELS } from "./recurringMetrics";
+
+/** CustomSelect needs a non-empty value for 自己繳; the API gets null (Revision 3). */
+const SELF_PAID = 'self';
 
 interface RecurringChargeDialogProps {
     open: boolean;
@@ -46,7 +50,10 @@ function RecurringChargeForm({ onOpenChange, charge }: Omit<RecurringChargeDialo
     const [name, setName] = useState(charge?.name ?? "");
     const [amount, setAmount] = useState(charge ? String(charge.amount) : "");
     const [day, setDay] = useState(charge ? String(charge.day_of_month) : "");
-    const [payFrom, setPayFrom] = useState(charge ? String(charge.pay_from_asset_id) : (sources[0] ? String(sources[0].id) : ""));
+    const [payFrom, setPayFrom] = useState(
+        charge ? (charge.pay_from_asset_id === null ? SELF_PAID : String(charge.pay_from_asset_id)) : (sources[0] ? String(sources[0].id) : SELF_PAID),
+    );
+    const [interval, setIntervalMonths] = useState(String(charge?.interval_months ?? 1));
     const [subscription, setSubscription] = useState(charge?.subscription_id ? String(charge.subscription_id) : "");
     const [active, setActive] = useState(charge?.active ?? true);
     const [isInstallment, setIsInstallment] = useState(!!charge?.installments_total);
@@ -56,16 +63,20 @@ function RecurringChargeForm({ onOpenChange, charge }: Omit<RecurringChargeDialo
 
     const dayValue = parseInt(day, 10);
     const totalValue = parseInt(total, 10);
-    const isValid = name.trim() !== "" && parseFloat(amount) >= 0 && dayValue >= 1 && dayValue <= 31 && payFrom !== ""
-        && (!isInstallment || (totalValue >= 1 && /^\d{4}-\d{2}$/.test(firstMonth)));
+    const needsAnchor = isInstallment || interval !== '1';
+    const isValid = name.trim() !== "" && parseFloat(amount) >= 0 && dayValue >= 1 && dayValue <= 31
+        && (!isInstallment || totalValue >= 1) && (!needsAnchor || /^\d{4}-\d{2}$/.test(firstMonth));
+    const payingCard = creditCards(assets).some(c => String(c.id) === payFrom);
+    const autoPosts = payFrom !== SELF_PAID && !(payingCard && isInstallment);
 
     const { submit: save, loading: saving, error: saveError } = useFormSubmit(async () => {
         if (!isValid) return;
         const data: RecurringChargeInput = {
-            name: name.trim(), amount: parseFloat(amount), day_of_month: dayValue, pay_from_asset_id: Number(payFrom),
+            name: name.trim(), amount: parseFloat(amount), day_of_month: dayValue,
+            pay_from_asset_id: payFrom === SELF_PAID ? null : Number(payFrom), interval_months: Number(interval),
             subscription_id: subscription ? Number(subscription) : null, active, note: charge?.note ?? null,
             installments_total: isInstallment ? totalValue : null,
-            first_charge_date: isInstallment ? `${firstMonth}-01` : null,
+            first_charge_date: needsAnchor ? `${firstMonth}-01` : null,
         };
         if (charge) await updateRecurringCharge(charge.id, data);
         else await createRecurringCharge(data);
@@ -85,10 +96,6 @@ function RecurringChargeForm({ onOpenChange, charge }: Omit<RecurringChargeDialo
 
     const loading = saving || deleting;
 
-    if (sources.length === 0) {
-        return <p className="py-4 text-sm text-muted-foreground">先到 資產 新增一張信用卡或一個現金帳戶，才能設定從哪裡扣。</p>;
-    }
-
     return (
         <form onSubmit={(e) => { e.preventDefault(); save(); }} className="grid gap-4 py-4">
             <div className="space-y-2">
@@ -97,7 +104,7 @@ function RecurringChargeForm({ onOpenChange, charge }: Omit<RecurringChargeDialo
             </div>
             <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
-                    <Label htmlFor="rc-amount">{isInstallment ? '每期金額' : '每月金額'}</Label>
+                    <Label htmlFor="rc-amount">{isInstallment ? '每期金額' : '每次金額'}</Label>
                     <MoneyInput id="rc-amount" value={amount} onChange={(e) => setAmount(e.target.value)} />
                 </div>
                 <div className="space-y-2">
@@ -105,10 +112,29 @@ function RecurringChargeForm({ onOpenChange, charge }: Omit<RecurringChargeDialo
                     <Input id="rc-day" type="number" inputMode="numeric" min={1} max={31} value={day} onChange={(e) => setDay(e.target.value)} />
                 </div>
             </div>
+            <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                    <Label htmlFor="rc-interval">多久扣一次</Label>
+                    <CustomSelect id="rc-interval" value={interval} onChange={setIntervalMonths}
+                        options={Object.entries(INTERVAL_LABELS).map(([value, label]) => ({ value, label }))} />
+                </div>
+                {interval !== '1' && !isInstallment && (
+                    <div className="space-y-2">
+                        <Label htmlFor="rc-anchor">下一次扣款月份</Label>
+                        <Input id="rc-anchor" type="month" value={firstMonth} onChange={(e) => setFirstMonth(e.target.value)} />
+                    </div>
+                )}
+            </div>
             <div className="space-y-2">
                 <Label htmlFor="rc-from">從哪裡扣</Label>
                 <CustomSelect id="rc-from" value={payFrom} onChange={setPayFrom}
-                    options={sources.map(s => ({ value: String(s.id), label: s.category === 'Liabilities' ? `${s.name}（信用卡）` : s.name }))} />
+                    options={[
+                        ...sources.map(s => ({ value: String(s.id), label: s.category === 'Liabilities' ? `${s.name}（信用卡）` : s.name })),
+                        { value: SELF_PAID, label: '自己繳（超商／臨櫃）' },
+                    ]} />
+                <p className="text-xs text-muted-foreground">
+                    {autoPosts ? '到期會自動記在這個帳戶上；之後照常更新餘額即可，只會記差額。' : '到期不會自動記帳，只算進本期支出並提醒你。'}
+                </p>
             </div>
 
             <div className="rounded-xl border border-border px-3 py-3 space-y-3">

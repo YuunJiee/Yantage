@@ -42,7 +42,7 @@ describe('CardDueReminders (docs/specs/card-due-reminder.md)', () => {
         vi.setSystemTime(new Date(2027, 0, 8, 12));
         dash.assets = [];
         dash.charges = [{ id: 1, name: '中華電信', amount: 599, day_of_month: 10, pay_from_asset_id: 1, subscription_id: null, active: true, note: null,
-            installments_total: null, first_charge_date: null, remaining_installments: null, remaining_amount: null, created_at: '' }];
+            installments_total: null, first_charge_date: null, interval_months: 1, remaining_installments: null, remaining_amount: null, created_at: '' }];
         render(<PrivacyProvider><CardDueReminders /></PrivacyProvider>);
         expect(screen.getByText('2 天後：中華電信 $599')).toBeInTheDocument();
         dash.charges = [];

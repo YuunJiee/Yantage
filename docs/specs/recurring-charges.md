@@ -119,3 +119,48 @@ Installment k (k = 0 … n−1) falls on `day_of_month`, clamped, in the month o
 
 ## Decisions
 - Option A (per-period), chosen by the owner, 2027-01-01.
+
+---
+
+# Revision 3: intervals, self-paid bills, auto-posting (Approved, 2027-01-01)
+
+## Why
+- Some bills aren't monthly: the owner's internet is billed every 3 months; insurance and annual fees come once a year.
+- The owner's health insurance (健保費) isn't debited from any account. They pay it themselves, at a convenience store.
+- Listing a bill didn't touch any account, so a balance stayed wrong until the owner next updated it by hand. The owner asked for bills to post themselves on their due date.
+
+## Model
+`recurring_charges` changes as follows (new migration `0013`):
+
+| field | change |
+|---|---|
+| interval_months | new, int in {1, 2, 3, 6, 12}, default 1 |
+| first_charge_date | now also the **anchor** for non-monthly bills: their next (or any past) charge month. Required when `interval_months > 1` or the charge is an installment plan. |
+| pay_from_asset_id | may now be **null** = 自己繳（超商／臨櫃）, a bill paid by hand |
+| last_posted_date | new, Date, nullable: the newest charge date already auto-posted |
+
+## Rules
+- **R1' Charge dates.** The charge dates are `day_of_month`, clamped, in the month of `first_charge_date` plus every multiple of `interval_months`, forwards and backwards. A monthly bill without an anchor falls every month. An installment plan takes `installments_total` of those dates starting from the anchor.
+- **R3' Self-paid bills** count as spending on their date, like bank-paid ones (R3).
+- **R7' Monthly total.** The budget comparison uses `amount / interval_months`, labelled 「平均每月」.
+- **R8 Auto-posting.** A job runs hourly and once at startup. For every active charge, for each charge date that is after `last_posted_date`, on or after the day the charge was listed, and on or before today, it writes one `Transaction` on the paying account, then advances `last_posted_date`:
+  - **Cash account** (a `Fluid` asset that isn't USD-denominated): `amount = −charge / current_price`, `buy_price = current_price`.
+  - **Credit card**: `+charge`. With card tracking on, this is how the bill reaches card spend (R4), now dated on its charge day rather than on the owner's next update.
+  - **Not posted**: card installments (their principal is already in total owed, per Revision 2 I2), self-paid bills (no account), and USD-denominated accounts.
+  - Every row is non-transfer, with note `固定扣款・{name}`.
+  - The owner's later set-balance update records only the difference, so nothing counts twice.
+- **Spending is unchanged by posting.** Bank-paid and self-paid bills count through `recurring_charged` (R3, R3'), not through the cash row. A card row counts through card spend (R4).
+
+## API
+- Create and update accept `interval_months`, and a null `pay_from_asset_id`. It's a 422 when `interval_months` isn't one of 1, 2, 3, 6, 12, or when an interval above 1 has no `first_charge_date`.
+- `installments_total` still requires `first_charge_date`, but `first_charge_date` no longer requires `installments_total`.
+
+## UI
+- The form gains 「多久扣一次」: 每月, 每 2 個月, 每 3 個月, 每半年, 每年. Anything but 每月 asks 「下一次扣款月份」.
+- 「從哪裡扣」 gains 「自己繳（超商／臨櫃）」.
+- Rows show 「每 3 個月」 where the interval isn't monthly.
+- The form notes that the bill 「到期會自動記在帳戶上」, except for card installments and self-paid bills.
+
+## Known limitations (accepted)
+- **A wrong amount posts a wrong row.** The owner can delete it in the account's history, or fix the balance with the next set-balance update.
+- **Editing a bill's day or interval** doesn't revisit dates already posted.

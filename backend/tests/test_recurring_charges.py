@@ -108,7 +108,8 @@ def test_installment_fields_come_together_and_report_what_is_left(client, db, ac
     card, bank, _ = accounts
     bad = {"name": "x", "amount": 1, "day_of_month": 1, "pay_from_asset_id": card.id}
     assert client.post("/api/recurring-charges/", json={**bad, "installments_total": 3}).status_code == 422
-    assert client.post("/api/recurring-charges/", json={**bad, "first_charge_date": "2027-01-01"}).status_code == 422
+    # Revision 3: first_charge_date alone is a bill's anchor month, so that is fine now.
+    assert client.post("/api/recurring-charges/", json={**bad, "first_charge_date": "2027-01-01"}).status_code == 200
     assert client.post("/api/recurring-charges/", json={**bad, "installments_total": 0, "first_charge_date": "2027-01-01"}).status_code == 422
     c = _installment(client, card, "2026-09-05", 12)       # 9/5 … 2027/8/5; today 1/25 → 2/5 onward left
     assert (c["remaining_installments"], c["remaining_amount"]) == (7, 13300)
@@ -156,3 +157,73 @@ def test_served_without_the_trailing_slash_next_strips(client, db, accounts):
     r = client.post("/api/recurring-charges", json={"name": "x", "amount": 1, "day_of_month": 1, "pay_from_asset_id": bank.id})
     assert r.status_code == 200
     assert client.get("/api/recurring-charges", follow_redirects=False).status_code == 200
+
+
+# ── Revision 3: intervals, self-paid, auto-posting ────────────────────────────
+
+def test_interval_bills_fall_only_in_their_months(client, db, accounts, today):
+    _, bank, _ = accounts
+    c = _charge(client, bank, 22, 1200, interval_months=3, first_charge_date="2026-10-01")   # Oct, Jan, Apr…
+    _backdate(db, c["id"])
+    assert client.get("/api/spending/periods/current").json()["recurring_charged"] == 1200     # 1/22
+    today["value"] = date(2027, 2, 25)                                                        # period 2/20–3/19
+    body = client.get("/api/spending/periods/current").json()
+    assert (body["recurring_charged"], body["recurring_pending"]) == (0, 0)
+
+
+def test_interval_validation(client, db, accounts):
+    _, bank, _ = accounts
+    base = {"name": "x", "amount": 1, "day_of_month": 1, "pay_from_asset_id": bank.id}
+    assert client.post("/api/recurring-charges/", json={**base, "interval_months": 3}).status_code == 422       # needs an anchor
+    assert client.post("/api/recurring-charges/", json={**base, "interval_months": 4, "first_charge_date": "2027-01-01"}).status_code == 422
+    assert client.post("/api/recurring-charges/", json={**base, "interval_months": 12, "first_charge_date": "2027-03-01"}).status_code == 200
+    assert client.post("/api/recurring-charges/", json={**base, "first_charge_date": "2027-03-01"}).status_code == 200  # monthly with anchor is fine
+
+
+def test_self_paid_bills_count_like_bank_paid(client, db, accounts):
+    r = client.post("/api/recurring-charges/", json={"name": "健保費", "amount": 826, "day_of_month": 22, "pay_from_asset_id": None})
+    assert r.status_code == 200
+    _backdate(db, r.json()["id"])
+    assert client.get("/api/spending/periods/current").json()["recurring_charged"] == 826
+
+
+def _rows(db, asset):
+    return [(t.amount, t.date.date(), t.note) for t in db.query(models.Transaction).filter_by(asset_id=asset.id).order_by(models.Transaction.date)]
+
+
+def test_auto_posting_writes_each_due_date_once(client, db, accounts, today):
+    card, bank, _ = accounts
+    phone = _charge(client, bank, 22, 599, name="中華電信")
+    netflix = _charge(client, card, 10, 390, name="Netflix")
+    _backdate(db, phone["id"], datetime(2026, 12, 1))
+    _backdate(db, netflix["id"], datetime(2026, 12, 1))
+
+    recurring_service.post_due_charges(db, date(2027, 1, 25))
+    recurring_service.post_due_charges(db, date(2027, 1, 25))     # idempotent
+    assert _rows(db, bank) == [(-599, date(2026, 12, 22), "固定扣款・中華電信"), (-599, date(2027, 1, 22), "固定扣款・中華電信")]
+    assert _rows(db, card) == [(390, date(2026, 12, 10), "固定扣款・Netflix"), (390, date(2027, 1, 10), "固定扣款・Netflix")]
+
+
+def test_auto_posting_skips_card_installments_self_paid_and_dates_before_listing(client, db, accounts):
+    card, bank, _ = accounts
+    plan = _installment(client, card, "2026-12-05", 6)
+    _backdate(db, plan["id"], datetime(2026, 11, 1))
+    client.post("/api/recurring-charges/", json={"name": "健保費", "amount": 826, "day_of_month": 5, "pay_from_asset_id": None})
+    late = _charge(client, bank, 3, 100)
+    _backdate(db, late["id"], datetime(2027, 1, 4))               # listed after the 1/3 date
+    loan = _installment(client, bank, "2027-01-05", 3, amount=5000)
+    _backdate(db, loan["id"], datetime(2026, 12, 20))
+
+    recurring_service.post_due_charges(db, date(2027, 1, 25))
+    assert _rows(db, card) == []
+    assert _rows(db, bank) == [(-5000, date(2027, 1, 5), "固定扣款・筆電分期")]
+
+
+def test_posted_card_bill_is_card_spend_under_tracking_and_not_counted_twice(client, db, accounts):
+    card, *_ = accounts
+    _setting(db, "card_tracking_since", "2026-12-01")
+    c = _charge(client, card, 21, 390)
+    _backdate(db, c["id"], datetime(2026, 12, 1))
+    recurring_service.post_due_charges(db, date(2027, 1, 25))
+    body = client.get("/api/spending/periods/current").json()
+    assert (body["card_spent"], body["recurring_charged"]) == (390, 0)

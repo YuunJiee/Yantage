@@ -138,8 +138,10 @@ Exchange/wallet connections used to auto-sync crypto asset balances.
 | Method | Path | Purpose | Body → Response |
 |---|---|---|---|
 | GET | `/` | All charges, ordered by day; installments carry `remaining_installments` / `remaining_amount` | → `RecurringCharge[]` |
-| POST | `/` | Create; `pay_from_asset_id` must be a Credit Card liability or a Fluid account (else 422); `installments_total` and `first_charge_date` go together | `RecurringChargeCreate` → `RecurringCharge` |
+| POST | `/` | Create; `pay_from_asset_id` is a Credit Card liability, a Fluid account, or null for 自己繳 (else 422); `interval_months` ∈ {1,2,3,6,12}; installments and non-monthly bills need `first_charge_date` | `RecurringChargeCreate` → `RecurringCharge` |
 | PUT | `/{id}` | Partial update, same rules | `RecurringChargeUpdate` → `RecurringCharge` |
 | DELETE | `/{id}` | Delete | — → 204 |
 
 `/api/spending/periods/current` also returns `recurring_charged` (bank-paid bills and, with card tracking, card installments already charged) and `recurring_pending` (still to come, set aside from 今天還能花); `/periods` rows carry `recurring_charged`.
+
+Due charges are auto-posted onto their paying account by an hourly scheduler job (`recurring_postings_job`, also at startup) — see Revision 3 R8.

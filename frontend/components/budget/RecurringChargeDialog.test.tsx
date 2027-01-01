@@ -1,0 +1,55 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+
+const api = vi.hoisted(() => ({ createRecurringCharge: vi.fn(), updateRecurringCharge: vi.fn(), deleteRecurringCharge: vi.fn() }));
+vi.mock('@/lib/api', () => api);
+vi.mock('swr', () => ({ mutate: vi.fn() }));
+vi.mock('@/lib/hooks', () => ({
+    SWR_KEYS: { recurringCharges: 'rc', spendingCurrent: 'current', spendingPeriods: 'periods' },
+    useDashboard: () => ({ assets: [
+        { id: 1, name: '聯邦卡', category: 'Liabilities', sub_category: 'Credit Card' },
+        { id: 2, name: '台新', category: 'Fluid' },
+    ] }),
+    useSubscriptions: () => ({ subscriptions: [] }),
+}));
+
+import { RecurringChargeDialog } from './RecurringChargeDialog';
+
+const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+beforeEach(() => api.createRecurringCharge.mockClear());
+
+describe('RecurringChargeDialog (docs/specs/recurring-charges.md Revision 3)', () => {
+    it('adds a bill every 3 months with its next month as the anchor', async () => {
+        const onOpenChange = vi.fn();
+        render(<RecurringChargeDialog open onOpenChange={onOpenChange} charge={null} />);
+        fill('名稱', '網路費'); fill('每次金額', '1200'); fill('每月幾號扣', '15');
+        fill('多久扣一次', '3');
+        fill('下一次扣款月份', '2027-03');
+        fill('從哪裡扣', '2');
+        expect(screen.getByText(/到期會自動記在這個帳戶上/)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: '儲存' }));
+        await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+        expect(api.createRecurringCharge).toHaveBeenCalledWith(expect.objectContaining({
+            name: '網路費', amount: 1200, day_of_month: 15, interval_months: 3, first_charge_date: '2027-03-01', pay_from_asset_id: 2,
+        }));
+    });
+
+    it('a self-paid bill sends no account and does not auto-post', async () => {
+        render(<RecurringChargeDialog open onOpenChange={() => {}} charge={null} />);
+        fill('名稱', '健保費'); fill('每次金額', '826'); fill('每月幾號扣', '20');
+        fill('從哪裡扣', 'self');
+        expect(screen.getByText(/到期不會自動記帳/)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: '儲存' }));
+        await waitFor(() => expect(api.createRecurringCharge).toHaveBeenCalledWith(expect.objectContaining({
+            pay_from_asset_id: null, interval_months: 1, first_charge_date: null,
+        })));
+    });
+
+    it('a card installment does not auto-post', () => {
+        render(<RecurringChargeDialog open onOpenChange={() => {}} charge={null} />);
+        fill('從哪裡扣', '1');
+        fireEvent.click(screen.getByRole('switch', { name: '這是分期' }));
+        expect(screen.getByText(/到期不會自動記帳/)).toBeInTheDocument();
+    });
+});

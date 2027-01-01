@@ -8,26 +8,20 @@ export const RECURRING_REMIND_MIN_AMOUNT = 300;
 const toUtc = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
 const daysBetween = (from: string, to: string) => Math.round((toUtc(to) - toUtc(from)) / 86_400_000);
 
-/** All of an installment plan's dates, or null for an ongoing bill (Revision 2). */
-function installmentDates(c: RecurringCharge): string[] | null {
-    if (!c.installments_total || !c.first_charge_date) return null;
-    const y = +c.first_charge_date.slice(0, 4), m = +c.first_charge_date.slice(5, 7);
-    return Array.from({ length: c.installments_total }, (_, k) => {
-        const d = new Date(y, m - 1 + k, 1);
-        return dueDateIn(d.getFullYear(), d.getMonth() + 1, c.day_of_month);
-    });
-}
+const monthIndex = (iso: string) => +iso.slice(0, 4) * 12 + +iso.slice(5, 7) - 1;
+const dateAt = (index: number, day: number) => dueDateIn(Math.floor(index / 12), index % 12 + 1, day);
 
-/** The charge's date inside [start, end], if it has one there (R1). */
+/** The charge's date inside [start, end], if it has one there (R1, Revision 2 installments, Revision 3 intervals). */
 export function chargeDateIn(c: RecurringCharge, start: string, end: string): string | null {
-    const plan = installmentDates(c);
-    if (plan) return plan.find(d => d >= start && d <= end) ?? null;
-    const y = +start.slice(0, 4), m = +start.slice(5, 7);
-    for (let k = 0; k <= 12; k++) {
-        const d = new Date(y, m - 1 + k, 1);
-        const date = dueDateIn(d.getFullYear(), d.getMonth() + 1, c.day_of_month);
-        if (date > end) return null;
-        if (date >= start) return date;
+    const step = c.interval_months || 1;
+    const anchor = c.first_charge_date ? monthIndex(c.first_charge_date) : null;
+    const last = anchor !== null && c.installments_total ? anchor + (c.installments_total - 1) * step : null;
+    let index = monthIndex(start);
+    if (anchor !== null) index += (((anchor - index) % step) + step) % step;
+    for (; index <= monthIndex(end); index += step) {
+        if (c.installments_total && anchor !== null && (index < anchor || index > (last as number))) continue;
+        const date = dateAt(index, c.day_of_month);
+        if (date >= start && date <= end) return date;
     }
     return null;
 }
@@ -48,7 +42,10 @@ export function upcomingCharges(charges: RecurringCharge[], today: string): Upco
         .sort((a, b) => a.daysUntil - b.daysUntil);
 }
 
-/** What the active bills add up to per month — compared with the Fixed budget (R7). */
+/** What the active bills average per month — compared with the Fixed budget (R7). */
 export function monthlyRecurringTotal(charges: RecurringCharge[]): number {
-    return charges.filter(c => c.active && !isFinished(c)).reduce((s, c) => s + c.amount, 0);
+    // Non-monthly bills count at their monthly average (Revision 3 R7').
+    return charges.filter(c => c.active && !isFinished(c)).reduce((s, c) => s + c.amount / (c.interval_months || 1), 0);
 }
+
+export const INTERVAL_LABELS: Record<number, string> = { 1: '每月', 2: '每 2 個月', 3: '每 3 個月', 6: '每半年', 12: '每年' };

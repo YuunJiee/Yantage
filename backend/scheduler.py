@@ -7,6 +7,7 @@ from .services.price_service import update_prices
 from .services.exchange_rate_service import get_usdt_twd_rate
 from .services.snapshot_service import snapshot_net_worth
 import logging
+from datetime import datetime
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +27,20 @@ def run_price_updates():
         logger.error(f"Error in scheduled price update: {e}")
     finally:
         db.close()
+
+def run_recurring_postings():
+    from datetime import date
+    from .services.recurring_service import post_due_charges
+    db: Session = SessionLocal()
+    try:
+        posted = post_due_charges(db, date.today())
+        if posted:
+            logger.info(f"Posted {posted} recurring charge(s).")
+    except Exception as e:
+        logger.error(f"Error posting recurring charges: {e}")
+    finally:
+        db.close()
+
 
 def _run_provider_sync(name: str) -> None:
     db: Session = SessionLocal()
@@ -65,6 +80,10 @@ def start_scheduler():
             )
         # Daily midnight snapshot ensures history data exists even on days with no manual refresh
         scheduler.add_job(lambda: run_price_updates(), 'cron', hour=0, minute=5, id='daily_snapshot_job', **_job_defaults)
+        # Hourly and once right away: posting is idempotent, so a NAS that was off at midnight catches up
+        # (docs/specs/recurring-charges.md Revision 3 R8).
+        scheduler.add_job(run_recurring_postings, 'interval', hours=1, id='recurring_postings_job',
+                          next_run_time=datetime.now(), **_job_defaults)
         scheduler.start()
         logger.info(f"Scheduler started with interval: {interval_minutes} minutes")
 

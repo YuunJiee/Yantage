@@ -107,12 +107,15 @@ export interface RecurringCharge {
     name: string;
     amount: number;
     day_of_month: number;
-    pay_from_asset_id: number;
+    /** null = 自己繳（超商／臨櫃） (Revision 3). */
+    pay_from_asset_id: number | null;
     subscription_id: number | null;
     active: boolean;
     note: string | null;
     installments_total: number | null;
+    /** Installment start, or the anchor month of a bill that isn't monthly. */
     first_charge_date: string | null;
+    interval_months: number;
     remaining_installments: number | null;
     remaining_amount: number | null;
     created_at: string;

@@ -5,7 +5,7 @@ import { chargeDateIn, upcomingCharges, monthlyRecurringTotal } from './recurrin
 const charge = (over: Partial<RecurringCharge>): RecurringCharge => ({
     id: 1, name: '中華電信', amount: 599, day_of_month: 10, pay_from_asset_id: 1, subscription_id: null,
     active: true, note: null, installments_total: null, first_charge_date: null,
-    remaining_installments: null, remaining_amount: null, created_at: '2026-01-01T00:00:00', ...over,
+    interval_months: 1, remaining_installments: null, remaining_amount: null, created_at: '2026-01-01T00:00:00', ...over,
 });
 
 describe('recurringMetrics (docs/specs/recurring-charges.md)', () => {
@@ -34,5 +34,13 @@ describe('recurringMetrics (docs/specs/recurring-charges.md)', () => {
 
     it('totals active, unfinished charges per month', () => {
         expect(monthlyRecurringTotal([charge({ amount: 599 }), charge({ amount: 1900 }), charge({ amount: 50, active: false })])).toBe(2499);
+    });
+
+    it('bills every few months fall only in their months, counted both ways from the anchor', () => {
+        const internet = charge({ day_of_month: 15, amount: 1200, interval_months: 3, first_charge_date: '2027-03-01' });
+        expect(chargeDateIn(internet, '2026-12-01', '2026-12-31')).toBe('2026-12-15');
+        expect(chargeDateIn(internet, '2027-01-01', '2027-02-28')).toBeNull();
+        expect(chargeDateIn(internet, '2027-05-20', '2027-06-19')).toBe('2027-06-15');
+        expect(monthlyRecurringTotal([internet, charge({ amount: 599 })])).toBe(999);
     });
 });

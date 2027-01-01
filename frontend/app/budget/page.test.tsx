@@ -141,7 +141,7 @@ describe('BudgetPage — 固定扣款 (docs/specs/recurring-charges.md)', () => 
         state.budgets.categories = [{ id: 1, name: '吃飯', budget_amount: 20000, group_name: 'Living' }];
         state.charges = [{
             id: 1, name: '筆電分期', amount: 1900, day_of_month: 5, pay_from_asset_id: 99, subscription_id: null, active: true, note: null,
-            installments_total: 12, first_charge_date: '2026-09-01', remaining_installments: 7, remaining_amount: 13300, created_at: '2026-01-01T00:00:00',
+            installments_total: 12, first_charge_date: '2026-09-01', interval_months: 1, remaining_installments: 7, remaining_amount: 13300, created_at: '2026-01-01T00:00:00',
         }];
         renderPage();
         expect(screen.getByText(/固定扣款 \$599/)).toBeInTheDocument();

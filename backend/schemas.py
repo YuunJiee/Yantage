@@ -270,21 +270,36 @@ class SpendingPeriodUpdate(BaseModel):
     _not_null = field_validator('card_spent', 'other_spent')(_reject_null)
 
 # ── Recurring charges (docs/specs/recurring-charges.md) ──────────────────────
+RECURRING_INTERVALS = (1, 2, 3, 6, 12)
+
+def _check_interval(v):
+    if v is not None and v not in RECURRING_INTERVALS:
+        raise ValueError(f'interval_months must be one of {RECURRING_INTERVALS}')
+    return v
+
+def check_recurring_anchor(installments_total, first_charge_date, interval_months) -> None:
+    """Installment plans and non-monthly bills need an anchor month (recurring-charges.md Revision 3)."""
+    if first_charge_date is None and (installments_total is not None or (interval_months or 1) > 1):
+        raise ValueError('first_charge_date is required for installments and non-monthly bills')
+
 class RecurringChargeCreate(BaseModel):
     name: str = Field(min_length=1)
     amount: float = Field(ge=0)
     day_of_month: int = Field(ge=1, le=31)
-    pay_from_asset_id: int
+    # None = 自己繳（超商／臨櫃）.
+    pay_from_asset_id: Optional[int] = None
     subscription_id: Optional[int] = None
     active: bool = True
     note: Optional[str] = None
     installments_total: Optional[int] = Field(default=None, ge=1)
     first_charge_date: Optional[date] = None
+    interval_months: int = 1
+
+    _interval = field_validator('interval_months')(_check_interval)
 
     @model_validator(mode='after')
-    def _installment_fields_together(self):
-        if (self.installments_total is None) != (self.first_charge_date is None):
-            raise ValueError('installments_total and first_charge_date go together')
+    def _anchor(self):
+        check_recurring_anchor(self.installments_total, self.first_charge_date, self.interval_months)
         return self
 
 class RecurringChargeUpdate(BaseModel):
@@ -297,20 +312,23 @@ class RecurringChargeUpdate(BaseModel):
     note: Optional[str] = None
     installments_total: Optional[int] = Field(default=None, ge=1)
     first_charge_date: Optional[date] = None
+    interval_months: Optional[int] = None
 
-    _not_null = field_validator('name', 'amount', 'day_of_month', 'pay_from_asset_id', 'active')(_reject_null)
+    _not_null = field_validator('name', 'amount', 'day_of_month', 'active', 'interval_months')(_reject_null)
+    _interval = field_validator('interval_months')(_check_interval)
 
 class RecurringCharge(BaseModel):
     id: int
     name: str
     amount: float
     day_of_month: int
-    pay_from_asset_id: int
+    pay_from_asset_id: Optional[int] = None
     subscription_id: Optional[int] = None
     active: bool
     note: Optional[str] = None
     installments_total: Optional[int] = None
     first_charge_date: Optional[date] = None
+    interval_months: int = 1
     # As of today; None for an ongoing bill.
     remaining_installments: Optional[int] = None
     remaining_amount: Optional[float] = None

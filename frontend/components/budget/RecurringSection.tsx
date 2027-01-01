@@ -7,7 +7,7 @@ import { usePrivateMoney } from '@/lib/usePrivateMoney';
 import { cn } from '@/lib/utils';
 import type { RecurringCharge } from '@/lib/types';
 import { RecurringChargeDialog } from './RecurringChargeDialog';
-import { chargeDateIn, isFinished, monthlyRecurringTotal } from './recurringMetrics';
+import { chargeDateIn, isFinished, monthlyRecurringTotal, INTERVAL_LABELS } from './recurringMetrics';
 
 const md = (iso: string) => `${+iso.slice(5, 7)}/${+iso.slice(8, 10)}`;
 const ym = (iso: string) => `${iso.slice(0, 4)}/${iso.slice(5, 7)}`;
@@ -26,7 +26,7 @@ export function RecurringSection({ periodStart, periodEnd, today, fixedBudget }:
     const { charges } = useRecurringCharges();
     const { assets } = useDashboard();
     const [editing, setEditing] = useState<{ open: boolean; charge: RecurringCharge | null }>({ open: false, charge: null });
-    const accountName = (id: number) => assets.find(a => a.id === id)?.name ?? '—';
+    const accountName = (id: number | null) => id === null ? '自己繳' : (assets.find(a => a.id === id)?.name ?? '—');
     const total = monthlyRecurringTotal(charges);
 
     return (
@@ -57,6 +57,7 @@ export function RecurringSection({ periodStart, periodEnd, today, fixedBudget }:
                                     <span className="block truncate text-sm font-medium">{c.name}</span>
                                     <span className="block text-[11px] leading-snug text-muted-foreground">
                                         {accountName(c.pay_from_asset_id)}
+                                        {(c.interval_months ?? 1) > 1 && ` · ${INTERVAL_LABELS[c.interval_months] ?? `每 ${c.interval_months} 個月`}`}
                                         {c.installments_total && (finished
                                             ? ' · 已繳完'
                                             : ` · 剩 ${c.remaining_installments} 期 · 剩餘 ${privateMoney(c.remaining_amount ?? 0)} · ${lastInstallmentMonth(c)} 繳完`)}
@@ -74,7 +75,7 @@ export function RecurringSection({ periodStart, periodEnd, today, fixedBudget }:
             )}
             {charges.length > 0 && (
                 <p className="text-[11px] text-muted-foreground mt-1.5 tabular-nums">
-                    每月固定扣款 {privateMoney(total)} · 固定支出預算 {privateMoney(fixedBudget)}
+                    固定扣款平均每月 {privateMoney(total, '••••', { maximumFractionDigits: 0 })} · 固定支出預算 {privateMoney(fixedBudget)}
                 </p>
             )}
             <RecurringChargeDialog open={editing.open} onOpenChange={(o) => setEditing(e => ({ ...e, open: o }))} charge={editing.charge} />
