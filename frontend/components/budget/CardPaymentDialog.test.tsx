@@ -30,7 +30,7 @@ describe('CardPaymentDialog (docs/specs/monthly-review.md Revision 2)', () => {
         const onOpenChange = vi.fn();
         renderDialog(onOpenChange);
         expect(screen.getByText('目前欠款 $9,702')).toBeInTheDocument();
-        const save = screen.getByRole('button', { name: '儲存' });
+        const save = screen.getByRole('button', { name: '記錄繳款' });
         expect(save).toBeDisabled();
         fireEvent.change(screen.getByLabelText('繳款金額'), { target: { value: '9702' } });
         fireEvent.click(save);
@@ -41,7 +41,7 @@ describe('CardPaymentDialog (docs/specs/monthly-review.md Revision 2)', () => {
     it('rejects a zero amount', () => {
         renderDialog();
         fireEvent.change(screen.getByLabelText('繳款金額'), { target: { value: '0' } });
-        expect(screen.getByRole('button', { name: '儲存' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: '記錄繳款' })).toBeDisabled();
     });
 
     it('explains when there is no credit card yet', () => {

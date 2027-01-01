@@ -13,19 +13,19 @@ describe('IncomeItemDialog — amount validation (docs/specs/budgets-income.md D
     it('disables save when amount is negative', () => {
         render(<IncomeItemDialog open onOpenChange={() => {}} onSave={() => {}} editingItem={null} />);
         fireEvent.change(screen.getByLabelText('名稱'), { target: { value: 'Salary' } });
-        fireEvent.change(screen.getByLabelText('預期收入'), { target: { value: '-100' } });
-        expect(screen.getByRole('button', { name: '儲存變更' })).toBeDisabled();
+        fireEvent.change(screen.getByLabelText('每月金額'), { target: { value: '-100' } });
+        expect(screen.getByRole('button', { name: '新增' })).toBeDisabled();
     });
 
     it('enables save with a valid name and non-negative amount', () => {
         render(<IncomeItemDialog open onOpenChange={() => {}} onSave={() => {}} editingItem={null} />);
         fireEvent.change(screen.getByLabelText('名稱'), { target: { value: 'Salary' } });
-        fireEvent.change(screen.getByLabelText('預期收入'), { target: { value: '50000' } });
-        expect(screen.getByRole('button', { name: '儲存變更' })).not.toBeDisabled();
+        fireEvent.change(screen.getByLabelText('每月金額'), { target: { value: '50000' } });
+        expect(screen.getByRole('button', { name: '新增' })).not.toBeDisabled();
     });
 
     it('disables save when required fields are empty', () => {
         render(<IncomeItemDialog open onOpenChange={() => {}} onSave={() => {}} editingItem={null} />);
-        expect(screen.getByRole('button', { name: '儲存變更' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: '新增' })).toBeDisabled();
     });
 });

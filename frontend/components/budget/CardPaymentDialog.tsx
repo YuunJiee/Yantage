@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { mutate } from "swr";
-import { Sheet } from "@/components/ui/sheet";
+import { Sheet, SheetFooter } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { MoneyInput } from "@/components/ui/MoneyInput";
@@ -82,18 +82,26 @@ function CardPaymentForm({ onOpenChange, initialCardId }: { onOpenChange: (open:
                     options={sources.map(s => ({ value: String(s.id), label: s.name }))} />
             </div>
             <div className="space-y-2">
-                <Label htmlFor="pay-amount">繳款金額</Label>
-                <MoneyInput id="pay-amount" value={amount} onChange={(e) => setAmount(e.target.value)} />
+                <div className="flex items-baseline justify-between">
+                    <Label htmlFor="pay-amount">繳款金額</Label>
+                    {card && assetBalance(card) > 0 && (
+                        <button type="button" onClick={() => setAmount(String(assetBalance(card)))}
+                            className="text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground">
+                            全額 {privateMoney(assetBalance(card))}
+                        </button>
+                    )}
+                </div>
+                <MoneyInput id="pay-amount" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" />
             </div>
             <div className="space-y-2">
                 <Label htmlFor="pay-date">日期</Label>
                 <input id="pay-date" type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)}
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+                    className="flex h-10 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm" />
             </div>
-            <div className="flex justify-end gap-2 mt-2">
+            <SheetFooter className="justify-end">
                 <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>取消</Button>
-                <Button type="submit" disabled={loading || !isValid}>{loading ? '儲存中…' : '儲存'}</Button>
-            </div>
+                <Button type="submit" disabled={loading || !isValid}>{loading ? '記錄中…' : '記錄繳款'}</Button>
+            </SheetFooter>
         </form>
     );
 }

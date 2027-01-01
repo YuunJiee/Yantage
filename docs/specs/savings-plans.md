@@ -89,3 +89,21 @@ Some plans are known now but funded later (牙套: save from March). Leaving the
 - Once the start period arrives, the plan behaves as before.
 - A plan without a target date stays in 想做的事. The start date has no effect there.
 - Create refuses a start date after the target date (422). The dialog prevents it too.
+
+---
+
+# Revision 3: save a fixed amount per month (Approved, 2027-01-02)
+
+## Why
+Sometimes the monthly amount is what's known, not the deadline: 「每月存 3,000，看什麼時候夠」.
+
+## Rules
+- `goals.monthly_amount` is nullable. A plan is saved one of two ways:
+  - **by date**: `target_date` set. The per-period amount is derived (R2).
+  - **by amount**: `monthly_amount` set and `target_date` empty. The per-period amount is `min(monthly_amount, missing)`.
+- A plan with neither set stays in 想做的事 (R3).
+- For a plan saved by amount, the widget shows 「每期存 $X · 預計 YYYY/M 存到」:
+  - the finish is the budget period `ceil(missing / monthly_amount)` periods from now;
+  - if the plan hasn't started yet, the count begins at its start period (Revision 2).
+- A plan saved by amount counts in 本月計畫 exactly like a dated plan.
+- The dialog offers the two ways as a segmented control: 「到某天前存到」 and 「每月存固定金額」. Switching clears the other field. Its preview line shows the finish month as you type.

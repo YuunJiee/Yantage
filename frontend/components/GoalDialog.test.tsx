@@ -37,6 +37,7 @@ describe('GoalDialog — target_amount must be positive (docs/specs/goals.md Dec
 
     it('enables submit once a positive target amount is entered', () => {
         render(<GoalDialog isOpen onClose={() => {}} initialGoal={null} />);
+        fireEvent.change(screen.getByLabelText('名稱'), { target: { value: '牙套' } });
         const input = screen.getByPlaceholderText('例如：40,000');
         fireEvent.change(input, { target: { value: '1000000' } });
         expect(screen.getByRole('button', { name: '新增' })).not.toBeDisabled();
@@ -52,5 +53,21 @@ describe('GoalDialog — start date (savings-plans.md Revision 2)', () => {
         fireEvent.change(screen.getByLabelText('從什麼時候開始存（選填）'), { target: { value: '2027-08-01' } });
         expect(screen.getByText('要在目標日期之前')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: '新增' })).toBeDisabled();
+    });
+});
+
+describe('GoalDialog — save a fixed amount per month (savings-plans.md Revision 3)', () => {
+    it('previews how long it takes and requires the monthly amount', () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2027-01-10T10:00:00'));
+        render(<GoalDialog isOpen onClose={() => {}} initialGoal={null} />);
+        fireEvent.change(screen.getByLabelText('名稱'), { target: { value: '牙套' } });
+        fireEvent.change(screen.getByPlaceholderText('例如：40,000'), { target: { value: '80000' } });
+        fireEvent.click(screen.getByRole('radio', { name: '每月存固定金額' }));
+        expect(screen.getByRole('button', { name: '新增' })).toBeDisabled();
+        fireEvent.change(screen.getByLabelText('每月存多少'), { target: { value: '10000' } });
+        expect(screen.getByText('約 8 個月，預計 2027/8 存到')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: '新增' })).not.toBeDisabled();
+        vi.useRealTimers();
     });
 });

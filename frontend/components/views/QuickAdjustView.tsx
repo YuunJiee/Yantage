@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { SheetFooter } from '@/components/ui/sheet';
 import { Button } from "@/components/ui/button";
 import { cn, toLocalIso } from "@/lib/utils";
 import { createTransaction } from '@/lib/api';
@@ -25,6 +26,10 @@ export function QuickAdjustView({ asset, onClose, onBack }: QuickAdjustViewProps
 
     const currentBalance = asset.transactions?.reduce((acc, t) => acc + t.amount, 0) ?? 0;
     const needsPrice = asset.category === 'Stock' || asset.category === 'Crypto';
+    // Only Taiwan stocks are quoted in TWD; US stocks, funds and coins in USD.
+    const priceCurrency = asset.sub_category === 'TW Stock' ? 'TWD' : 'USD';
+    const unit = asset.category === 'Stock' ? ' 股' : asset.category === 'Crypto' ? ` ${(asset.ticker ?? '').replace(/-USD$/, '')}` : '';
+    const showBalance = (n: number) => needsPrice ? `${n.toLocaleString()}${unit}` : `$${n.toLocaleString()}`;
 
     const { submit: submitAdjust, loading } = useFormSubmit(async () => {
         const amount = parseFloat(value);
@@ -60,9 +65,9 @@ export function QuickAdjustView({ asset, onClose, onBack }: QuickAdjustViewProps
 
             {/* ── 目前餘額 ────────────────────────────── */}
             <div className="pb-5 text-center">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-2">目前餘額</p>
+                <p className="text-sm font-medium text-foreground mb-2">{needsPrice ? '目前持有' : '目前餘額'}</p>
                 <p className="font-display text-4xl font-medium tabular-nums">
-                    ${currentBalance.toLocaleString()}
+                    {showBalance(currentBalance)}
                 </p>
             </div>
 
@@ -87,43 +92,43 @@ export function QuickAdjustView({ asset, onClose, onBack }: QuickAdjustViewProps
                 </div>
 
                 <div className="space-y-1.5">
-                    <label htmlFor="adjust-amount" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">
-                        {mode === 'set' ? '新餘額' : '增減金額（負數為賣出/支出）'}
+                    <label htmlFor="adjust-amount" className="block text-sm font-medium">
+                        {mode === 'set' ? (needsPrice ? '新的持有數量' : '新餘額') : (needsPrice ? '買進或賣出數量' : '增減金額')}
                     </label>
-                    <MoneyInput id="adjust-amount"
-                        autoFocus
-                        placeholder={mode === 'set' ? '例如：5000' : '例如：-200'}
-                        className="tabular-nums text-xl h-12"
-                        value={value}
-                        onChange={(e) => setValue(e.target.value)}
-                    />
+                    <div className="flex gap-2">
+                        {mode === 'adjust' && (
+                            // iOS number keypads have no minus key, so the sign is a button.
+                            <button type="button" onClick={() => setValue(v => v.startsWith('-') ? v.slice(1) : `-${v}`)}
+                                aria-label={value.startsWith('-') ? '改成增加' : '改成減少'}
+                                className={cn('h-12 w-14 shrink-0 rounded-xl border text-sm font-medium transition-colors',
+                                    value.startsWith('-') ? 'border-trend-down/40 text-trend-down' : 'border-trend-up/40 text-trend-up')}>
+                                {value.startsWith('-') ? (needsPrice ? '賣出' : '減少') : (needsPrice ? '買進' : '增加')}
+                            </button>
+                        )}
+                        <MoneyInput id="adjust-amount"
+                            autoFocus
+                            placeholder={mode === 'set' ? '例如：5,000' : '例如：200'}
+                            className="tabular-nums text-xl h-12 flex-1"
+                            value={value}
+                            onChange={(e) => setValue(e.target.value)}
+                        />
+                    </div>
                     {diff !== null ? (
-                        <p className="text-[10px] text-muted-foreground text-right tabular-nums">
+                        <p className="text-xs text-muted-foreground text-right tabular-nums">
                             {mode === 'set'
                                 ? `調整 ${diff >= 0 ? '+' : ''}${diff.toLocaleString()}`
-                                : `新餘額 $${resultBalance?.toLocaleString()}`}
+                                : `新的${needsPrice ? '持有' : '餘額'} ${showBalance(resultBalance ?? 0)}`}
                         </p>
                     ) : value !== '' ? (
-                        <p className="text-[10px] text-red-500 text-right">請輸入有效數字</p>
+                        <p className="text-xs text-destructive text-right">請輸入有效數字</p>
                     ) : null}
-                </div>
-
-                {/* ── 日期 ────────────────────────────────── */}
-                <div className="space-y-1.5">
-                    <label htmlFor="adjust-date" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">日期</label>
-                    <input id="adjust-date"
-                        type="datetime-local"
-                        value={date}
-                        onChange={e => setDate(e.target.value)}
-                        className="w-full h-10 rounded-xl border border-border bg-background px-3 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
-                    />
                 </div>
 
                 {/* ── 成交價（股票 / 加密） ─────────────────── */}
                 {needsPrice && (
                     <div className="space-y-1.5">
-                        <label htmlFor="adjust-price" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">
-                            {asset.category === 'Stock' ? '成交價（TWD）' : '成交價（USD）'}
+                        <label htmlFor="adjust-price" className="block text-sm font-medium">
+                            成交價（{priceCurrency}）
                         </label>
                         <MoneyInput id="adjust-price"
                             value={price}
@@ -133,19 +138,30 @@ export function QuickAdjustView({ asset, onClose, onBack }: QuickAdjustViewProps
                         />
                     </div>
                 )}
+                {/* ── 日期 ────────────────────────────────── */}
+                <div className="space-y-1.5">
+                    <label htmlFor="adjust-date" className="block text-sm font-medium">日期</label>
+                    <input id="adjust-date"
+                        type="datetime-local"
+                        value={date}
+                        onChange={e => setDate(e.target.value)}
+                        className="w-full h-10 rounded-xl border border-border bg-background px-3 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                    />
+                </div>
+
             </div>
 
             {/* ── 操作 ─────────────────────────────────── */}
-            <div className="border-t border-border/20 pt-4 flex justify-between">
+            <SheetFooter>
                 {onBack && (
                     <Button type="button" variant="ghost" onClick={onBack} className="text-muted-foreground">
                         ← 返回
                     </Button>
                 )}
                 <Button type="submit" disabled={loading || !value || !date || isNaN(parsedValue)} className="ml-auto">
-                    {loading ? '確認中…' : '確認'}
+                    {loading ? '儲存中…' : '儲存'}
                 </Button>
-            </div>
+            </SheetFooter>
         </form>
     );
 }

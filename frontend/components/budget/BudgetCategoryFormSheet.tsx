@@ -1,7 +1,8 @@
 'use client';
 
 import { Trash2 } from 'lucide-react';
-import { Sheet } from '@/components/ui/sheet';
+import { Sheet, SheetFooter } from '@/components/ui/sheet';
+import { SPLIT_COLORS } from './IncomeSplitBar';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { MoneyInput } from '@/components/ui/MoneyInput';
@@ -59,7 +60,7 @@ export function BudgetCategoryFormSheet({
 
                 {/* ── 圖示 & 名稱 ──────────────────────────── */}
                 <div className="pb-5">
-                    <label htmlFor="budget-name" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3">名稱</label>
+                    <label htmlFor="budget-name" className="block text-sm font-medium text-foreground mb-3">名稱</label>
                     <div className="flex gap-3 items-end">
                         <IconPicker
                             value={budgetForm.icon}
@@ -78,27 +79,9 @@ export function BudgetCategoryFormSheet({
                     </div>
                 </div>
 
-                {/* ── 大項分類 ──────────────────────────────── */}
-                <div className="border-t border-border/20 py-5">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3">大項分類</p>
-                    <div className="flex flex-wrap gap-1.5">
-                        {MACRO_GROUPS.map(g => (
-                            <button key={g} type="button" onClick={() => setBudgetForm({ ...budgetForm, group_name: g })}
-                                className={cn(
-                                    'px-3 py-1.5 rounded-lg border text-xs font-medium transition-all duration-150',
-                                    budgetForm.group_name === g
-                                        ? 'bg-foreground text-background border-foreground'
-                                        : 'bg-transparent border-border/60 hover:bg-muted text-muted-foreground hover:text-foreground'
-                                )}>
-                                {GROUP_ZH[g]}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-
                 {/* ── 預算金額 ──────────────────────────────── */}
                 <div className="border-t border-border/20 py-5">
-                    <label htmlFor="budget-amount" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3">每月預算（TWD）</label>
+                    <label htmlFor="budget-amount" className="block text-sm font-medium text-foreground mb-3">每月預算</label>
                     <MoneyInput id="budget-amount"
                         className="tabular-nums"
                         value={budgetForm.budget_amount}
@@ -107,9 +90,29 @@ export function BudgetCategoryFormSheet({
                     />
                 </div>
 
+                {/* ── 大項分類 ──────────────────────────────── */}
+                <div className="border-t border-border/20 py-5">
+                    <p id="budget-group-label" className="text-sm font-medium text-foreground mb-3">分組</p>
+                    <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-labelledby="budget-group-label">
+                        {MACRO_GROUPS.map(g => (
+                            <button key={g} type="button" role="radio" aria-checked={budgetForm.group_name === g}
+                                onClick={() => setBudgetForm({ ...budgetForm, group_name: g })}
+                                className={cn(
+                                    'flex items-center gap-1.5 px-3 py-2 rounded-lg border text-sm font-medium transition-colors',
+                                    budgetForm.group_name === g
+                                        ? 'bg-foreground text-background border-foreground'
+                                        : 'bg-transparent border-border/60 hover:bg-muted text-muted-foreground hover:text-foreground'
+                                )}>
+                                <span className="h-2 w-2 rounded-full" style={{ background: SPLIT_COLORS[g as keyof typeof SPLIT_COLORS] }} aria-hidden />
+                                {GROUP_ZH[g]}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
                 {/* ── 備註 ─────────────────────────────────── */}
                 <div className="border-t border-border/20 py-5">
-                    <label htmlFor="budget-note" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3">備註（選填）</label>
+                    <label htmlFor="budget-note" className="block text-sm font-medium text-foreground mb-3">備註（選填）</label>
                     <Input id="budget-note"
                         placeholder="例如：包含外食和買菜"
                         value={budgetForm.note}
@@ -118,7 +121,7 @@ export function BudgetCategoryFormSheet({
                 </div>
 
                 {/* ── 操作 ─────────────────────────────────── */}
-                <div className="border-t border-border/20 pt-4 flex items-center justify-between">
+                <SheetFooter className="justify-between">
                     {editingBudgetId ? (
                         confirmDelete ? (
                             <ConfirmDelete
@@ -135,9 +138,9 @@ export function BudgetCategoryFormSheet({
                         )
                     ) : <span />}
                     <Button type="submit" disabled={loading || !amountValid}>
-                        {loading ? '儲存中…' : (editingBudgetId ? '儲存變更' : '新增類別')}
+                        {loading ? (editingBudgetId ? '儲存中…' : '新增中…') : (editingBudgetId ? '儲存' : '新增')}
                     </Button>
-                </div>
+                </SheetFooter>
             </form>
         </Sheet>
     );

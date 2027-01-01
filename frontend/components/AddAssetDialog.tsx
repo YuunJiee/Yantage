@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useToast } from '@/components/ui/toast';
-import { Sheet } from "@/components/ui/sheet";
+import { Sheet, SheetFooter } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from '@/components/ui/MoneyInput';
@@ -103,7 +103,7 @@ export function AddAssetDialog({ isOpen, onClose, defaultCategory }: AddAssetDia
 
 
             // Determine Name and Icon defaults
-            const finalName = formData.name || formData.subCategory || "New Asset";
+            const finalName = formData.name || (formData.subCategory ? getSubCategoryLabel(formData.subCategory) : "新帳戶");
             const finalIcon = formData.icon || getDefaultIcon(formData.category, formData.subCategory);
 
             const assetRes = await createAsset({
@@ -183,34 +183,8 @@ export function AddAssetDialog({ isOpen, onClose, defaultCategory }: AddAssetDia
         <Sheet isOpen={isOpen} onClose={onClose} title="新增資產">
             <form onSubmit={handleSubmit} className="space-y-0">
 
-                {/* ── 名稱 & 圖示 ───────────────────────── */}
-                <div className="pb-5">
-                    <div className="flex gap-3 items-end">
-                        <div className="space-y-1.5 shrink-0">
-                            <SectionLabel>圖示</SectionLabel>
-                            <IconPicker
-                                value={formData.icon}
-                                onChange={(icon) => setFormData({ ...formData, icon })}
-                                defaultIcon={defaultIconPreview}
-                            />
-                        </div>
-                        <div className="flex-1 space-y-1.5">
-                            <SectionLabel htmlFor="asset-name">名稱</SectionLabel>
-                            <Input id="asset-name"
-                                value={formData.name}
-                                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                placeholder={
-                                    formData.category === 'Fluid' ? '例如：我的銀行帳戶' :
-                                    formData.category === 'Stock' ? '例如：台積電' :
-                                    formData.category === 'Crypto' ? 'Bitcoin' : '資產名稱'
-                                }
-                            />
-                        </div>
-                    </div>
-                </div>
-
                 {/* ── 分類 ──────────────────────────────── */}
-                <div className="border-t border-border/20 py-5">
+                <div className="pb-5">
                     <SectionLabel htmlFor="asset-category">分類</SectionLabel>
                     <div className="grid grid-cols-2 gap-3">
                         <CustomSelect id="asset-category"
@@ -255,23 +229,47 @@ export function AddAssetDialog({ isOpen, onClose, defaultCategory }: AddAssetDia
                     />
                 )}
 
+                {/* ── 名稱 & 圖示 ───────────────────────── */}
+                <div className="border-t border-border/20 py-5">
+                    <div className="flex gap-3 items-end">
+                        <div className="space-y-1.5 shrink-0">
+                            <SectionLabel>圖示</SectionLabel>
+                            <IconPicker
+                                value={formData.icon}
+                                onChange={(icon) => setFormData({ ...formData, icon })}
+                                defaultIcon={defaultIconPreview}
+                            />
+                        </div>
+                        <div className="flex-1 space-y-1.5">
+                            <SectionLabel htmlFor="asset-name">名稱</SectionLabel>
+                            <Input id="asset-name"
+                                value={formData.name}
+                                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                                placeholder={
+                                    formData.category === 'Fluid' ? '例如：我的銀行帳戶' :
+                                    formData.category === 'Stock' ? '例如：台積電' :
+                                    formData.category === 'Crypto' ? 'Bitcoin' : '資產名稱'
+                                }
+                            />
+                        </div>
+                    </div>
+                </div>
+
                 {/* ── 持倉 & 成本 ───────────────────────── */}
                 <div className="border-t border-border/20 py-5">
-                    <SectionLabel>
-                        {formData.category === 'Stock' ? '持股' :
-                         formData.category === 'Crypto' ? '持倉' : '初始金額'}
-                    </SectionLabel>
+                    {(formData.category === 'Stock' || formData.category === 'Crypto') && <SectionLabel>{formData.category === 'Stock' ? '持股' : '持倉'}</SectionLabel>}
                     <div className="grid grid-cols-2 gap-3">
                         <div className={`space-y-1.5 ${formData.category !== 'Stock' && formData.category !== 'Crypto' ? 'col-span-2' : ''}`}>
-                            <label htmlFor="asset-amount" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">
+                            <label htmlFor="asset-amount" className="block text-sm font-medium">
                                 {formData.category === 'Stock' ? '股數' :
-                                 formData.category === 'Crypto' ? '數量' : '金額'}
+                                 formData.category === 'Crypto' ? '數量' :
+                                 formData.category === 'Liabilities' ? '目前欠款' : '目前金額'}
                             </label>
                             <MoneyInput id="asset-amount"
                                 className="tabular-nums"
                                 value={formData.initialBalance}
                                 onChange={(e) => setFormData({ ...formData, initialBalance: e.target.value })}
-                                placeholder="例如：1000"
+                                placeholder={formData.category === 'Stock' ? '例如：10' : formData.category === 'Crypto' ? '例如：0.5' : '例如：10,000'}
                             />
                             {fetchedPrice !== null && formData.initialBalance && !isNaN(parseFloat(formData.initialBalance)) && (
                                 <p className="text-[10px] text-muted-foreground text-right">
@@ -284,22 +282,22 @@ export function AddAssetDialog({ isOpen, onClose, defaultCategory }: AddAssetDia
 
                         {(formData.category === 'Stock' || formData.category === 'Crypto') && (
                             <div className="space-y-1.5">
-                                <label htmlFor="asset-avg-cost" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">平均成本</label>
+                                <label htmlFor="asset-avg-cost" className="block text-sm font-medium">平均成本（{market === 'TW' && formData.category === 'Stock' ? 'TWD' : 'USD'}）</label>
                                 <MoneyInput id="asset-avg-cost"
                                     value={formData.manualAvgCost}
                                     onChange={(e) => setFormData({ ...formData, manualAvgCost: e.target.value })}
                                     placeholder={fetchedPrice ? `${fetchedPrice}` : '例如：100'}
                                     className="tabular-nums"
                                 />
-                                <p className="text-[10px] text-muted-foreground">依目前市價預填，可修改。</p>
+                                {fetchedPrice !== null && <p className="text-xs text-muted-foreground">留空就用目前市價</p>}
                             </div>
                         )}
 
                         {formData.category === 'Liabilities' && (
                             <div className="space-y-1.5">
-                                <label htmlFor="asset-due-day" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">繳費日（每月）</label>
+                                <label htmlFor="asset-due-day" className="block text-sm font-medium">每月繳款日</label>
                                 <Input id="asset-due-day"
-                                    type="number" min="1" max="31"
+                                    type="text" inputMode="numeric"
                                     value={formData.paymentDueDay}
                                     onChange={(e) => setFormData({ ...formData, paymentDueDay: e.target.value })}
                                     placeholder="1–31"
@@ -311,7 +309,7 @@ export function AddAssetDialog({ isOpen, onClose, defaultCategory }: AddAssetDia
                 </div>
 
                 {/* ── 設定 & 送出 ───────────────────────── */}
-                <div className="border-t border-border/20 pt-4 flex items-center justify-between">
+                <SheetFooter className="justify-between">
                     <label htmlFor="includeInNetWorth" className="flex items-center gap-2.5 cursor-pointer select-none">
                         <input
                             type="checkbox"
@@ -323,9 +321,9 @@ export function AddAssetDialog({ isOpen, onClose, defaultCategory }: AddAssetDia
                         <span className="text-sm text-muted-foreground">計入淨值計算</span>
                     </label>
                     <Button type="submit" disabled={loading}>
-                        {loading ? '新增中…' : '新增資產'}
+                        {loading ? '新增中…' : '新增'}
                     </Button>
-                </div>
+                </SheetFooter>
             </form>
         </Sheet>
     );

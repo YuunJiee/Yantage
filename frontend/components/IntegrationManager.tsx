@@ -4,8 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sheet } from "@/components/ui/sheet";
-import { Select } from "@/components/ui/select";
+import { Sheet, SheetFooter } from "@/components/ui/sheet";
 import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { Trash2, Plus, Wallet, RefreshCw, CheckCircle2, XCircle } from "lucide-react";
 import { mutate } from 'swr';
@@ -30,7 +29,13 @@ export function IntegrationManager() {
     const [apiSecret, setApiSecret] = useState("");
     const [address, setAddress] = useState("");
 
-    const handleAdd = async () => {
+    const handleAdd = async (e?: React.FormEvent) => {
+        e?.preventDefault();
+        // Check before calling the exchange, so a blank field isn't reported as a wrong key.
+        if (newType === 'wallet' ? !/^0x[0-9a-fA-F]{40}$/.test(address.trim()) : !apiKey.trim() || !apiSecret.trim()) {
+            setAddError(newType === 'wallet' ? '錢包地址要是 0x 開頭的 42 個字元' : '請填 API Key 和 Secret');
+            return;
+        }
         setLoading(true);
         setAddError('');
         try {
@@ -100,7 +105,7 @@ export function IntegrationManager() {
         <div className="space-y-4">
             <div className="flex justify-end">
                 <Button onClick={() => setIsOpen(true)}>
-                    <Plus className="w-4 h-4 mr-2" /> 新增連線
+                    <Plus className="w-4 h-4 mr-2" /> 新增串接
                 </Button>
             </div>
 
@@ -164,56 +169,62 @@ export function IntegrationManager() {
 
                 {connections.length === 0 && (
                     <div className="py-8 text-center text-muted-foreground text-sm border border-dashed border-border rounded-xl">
-                        尚未連接任何整合。新增一個來追蹤您的加密貨幣。
+                        還沒有串接。串接交易所或錢包，餘額會自動同步。
                     </div>
                 )}
             </div>
 
-            <Sheet isOpen={isOpen} onClose={() => { setIsOpen(false); setAddError(''); }} title="新增整合">
-                <div className="space-y-4 py-2">
+            <Sheet isOpen={isOpen} onClose={() => { setIsOpen(false); setAddError(''); }} title="新增串接">
+                <form onSubmit={handleAdd} className="space-y-4 py-2">
                     <div className="space-y-2">
-                        <Label htmlFor="integration-type">提供者類型</Label>
-                        <Select id="integration-type" value={newType} onChange={(e) => setNewType(e.target.value)}>
+                        <p className="text-sm font-medium" id="integration-type">交易所／錢包</p>
+                        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-labelledby="integration-type">
                             {PROVIDERS.map(p => (
-                                <option key={p.id} value={p.id}>{p.label}</option>
+                                <button key={p.id} type="button" role="radio" aria-checked={newType === p.id}
+                                    onClick={() => { setNewType(p.id); setAddError(''); }}
+                                    className={cn('flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm transition-colors',
+                                        newType === p.id ? 'border-foreground bg-muted/60 font-medium' : 'border-border text-muted-foreground hover:text-foreground')}>
+                                    <p.icon className={cn('h-4 w-4', p.iconColor)} /> {p.label}
+                                </button>
                             ))}
-                        </Select>
-                    </div>
-
-                    <div className="space-y-2">
-                        <Label htmlFor="integration-name">名稱（可選）</Label>
-                        <Input id="integration-name" placeholder="例如：主要帳戶" value={newName} onChange={e => setNewName(e.target.value)} />
+                        </div>
                     </div>
 
                     {newType === 'wallet' ? (
                         <div className="space-y-2">
-                            <Label htmlFor="integration-address">錢包地址 (0x...)</Label>
-                            <Input id="integration-address" placeholder="0x..." value={address} onChange={e => setAddress(e.target.value)} className="font-mono" />
+                            <Label htmlFor="integration-address">錢包地址</Label>
+                            <Input id="integration-address" placeholder="0x..." value={address} onChange={e => setAddress(e.target.value)} className="font-mono" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
                         </div>
                     ) : (
                         <>
                             <div className="space-y-2">
                                 <Label htmlFor="integration-key">API Key</Label>
-                                <Input id="integration-key" placeholder="輸入 API Key..." value={apiKey} onChange={e => setApiKey(e.target.value)} className="font-mono" />
+                                <Input id="integration-key" placeholder="輸入 API Key..." value={apiKey} onChange={e => setApiKey(e.target.value)} className="font-mono" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="integration-secret">API Secret</Label>
-                                <Input id="integration-secret" type="password" placeholder="輸入 Secret..." value={apiSecret} onChange={e => setApiSecret(e.target.value)} className="font-mono" />
+                                <Input id="integration-secret" type="password" placeholder="輸入 Secret..." value={apiSecret} onChange={e => setApiSecret(e.target.value)} className="font-mono" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+                                <p className="text-xs text-muted-foreground">請建立只有讀取權限的 API Key</p>
                             </div>
                         </>
                     )}
 
+                    <div className="space-y-2">
+                        <Label htmlFor="integration-name">名稱（選填）</Label>
+                        <Input id="integration-name" placeholder="例如：主要帳戶" value={newName} onChange={e => setNewName(e.target.value)} />
+                    </div>
+
                     {addError && (
-                        <p className="text-sm text-destructive">{addError}</p>
+                        <p className="text-sm text-destructive" role="alert">{addError}</p>
                     )}
 
-                    <div className="flex justify-end gap-2 pt-4">
-                        <Button variant="outline" onClick={() => { setIsOpen(false); setAddError(''); }}>取消</Button>
-                        <Button onClick={handleAdd} disabled={loading}>
-                            {loading ? '新增中...' : '新增整合'}
+                    <SheetFooter className="justify-end">
+                        <Button type="button" variant="outline" onClick={() => { setIsOpen(false); setAddError(''); }}>取消</Button>
+                        <Button type="submit" disabled={loading}>
+                            {loading ? '新增中…' : '新增'}
                         </Button>
-                    </div>
-                </div>
+                    </SheetFooter>
+                </form>
             </Sheet>
         </div>
     );

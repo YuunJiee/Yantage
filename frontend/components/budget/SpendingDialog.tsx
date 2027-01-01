@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { mutate } from "swr";
 import { Trash2 } from "lucide-react";
-import { Sheet } from "@/components/ui/sheet";
+import { Sheet, SheetFooter } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { MoneyInput } from "@/components/ui/MoneyInput";
@@ -53,7 +53,12 @@ function SpendingForm({ onOpenChange, period, isCurrent, cardSource }: Omit<Spen
     const editsCards = fromCards && isCurrent;
 
     const [card, setCard] = useState(period && !fromCards ? String(period.card_spent) : "");
-    const [other, setOther] = useState(period && period.other_spent ? String(period.other_spent) : "");
+    // monthly-review.md Revision 9: in the current period you add what you just spent; the total is kept for you.
+    const existingOther = period?.other_spent ?? 0;
+    const [otherMode, setOtherMode] = useState<'add' | 'total'>(isCurrent && existingOther > 0 ? 'add' : 'total');
+    const adds = otherMode === 'add';
+    const [other, setOther] = useState(!adds && existingOther ? String(existingOther) : "");
+    const [showPlan, setShowPlan] = useState(!!period?.plan_funded);
     const [planFunded, setPlanFunded] = useState(period && period.plan_funded ? String(period.plan_funded) : "");
     const [owed, setOwed] = useState<Record<number, string>>(
         () => Object.fromEntries(cards.map(c => [c.id, String(assetBalance(c))])),
@@ -61,10 +66,11 @@ function SpendingForm({ onOpenChange, period, isCurrent, cardSource }: Omit<Spen
     const [confirmDelete, setConfirmDelete] = useState(false);
 
     const cardValue = parseFloat(card);
-    const otherValue = other === "" ? 0 : parseFloat(other);
+    const otherInput = other === "" ? 0 : parseFloat(other);
+    const otherValue = adds ? existingOther + otherInput : otherInput;
     const planFundedValue = planFunded === "" ? 0 : parseFloat(planFunded);
     const owedValid = cards.every(c => owed[c.id] === undefined || owed[c.id] === "" || parseFloat(owed[c.id]) >= 0);
-    const isValid = otherValue >= 0 && planFundedValue >= 0 && (fromCards ? owedValid : card !== "" && cardValue >= 0);
+    const isValid = otherInput >= 0 && otherValue >= 0 && planFundedValue >= 0 && (fromCards ? owedValid : card !== "" && cardValue >= 0);
 
     const { submit: handleSave, loading: saving, error: saveError } = useFormSubmit(async () => {
         if (!isValid) return;
@@ -116,7 +122,7 @@ function SpendingForm({ onOpenChange, period, isCurrent, cardSource }: Omit<Spen
                         {cards.map(c => (
                             <div key={c.id} className="space-y-2">
                                 <Label htmlFor={`owed-${c.id}`}>{`${c.name}・目前總欠款`}</Label>
-                                <MoneyInput id={`owed-${c.id}`} value={owed[c.id] ?? ""} onChange={(e) => setOwed(o => ({ ...o, [c.id]: e.target.value }))} />
+                                <MoneyInput id={`owed-${c.id}`} placeholder="0" value={owed[c.id] ?? ""} onChange={(e) => setOwed(o => ({ ...o, [c.id]: e.target.value }))} />
                             </div>
                         ))}
                         <p className="text-xs text-muted-foreground">銀行 App 裡的「已用額度」。繳卡費請用 ＋ → 繳卡費，不要在這裡扣。</p>
@@ -137,16 +143,34 @@ function SpendingForm({ onOpenChange, period, isCurrent, cardSource }: Omit<Spen
                 </div>
             )}
             <div className="space-y-2">
-                <Label htmlFor="spending-other">其他支出</Label>
-                <MoneyInput id="spending-other" value={other} onChange={(e) => setOther(e.target.value)} placeholder="0" />
-                <p className="text-xs text-muted-foreground">轉帳房租、現金等；不含存錢與投資，也不含已列在固定扣款裡的帳戶扣款</p>
+                <div className="flex items-baseline justify-between">
+                    <Label htmlFor="spending-other">其他支出</Label>
+                    {isCurrent && existingOther > 0 && (
+                        <button type="button" onClick={() => { setOtherMode(adds ? 'total' : 'add'); setOther(adds ? String(existingOther) : ''); }}
+                            className="text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground">
+                            {adds ? '改總額' : '改成加一筆'}
+                        </button>
+                    )}
+                </div>
+                <MoneyInput id="spending-other" value={other} onChange={(e) => setOther(e.target.value)} placeholder={adds ? '這次花了多少' : '0'} />
+                <p className="text-xs text-muted-foreground tabular-nums">
+                    {adds ? <>本期已記 {privateMoney(existingOther)}{otherInput > 0 && <> → <span className="font-medium text-foreground">{privateMoney(otherValue)}</span></>}</>
+                        : '現金、轉帳等，不含固定扣款與存錢'}
+                </p>
             </div>
-            <div className="space-y-2">
-                <Label htmlFor="spending-plan-funded">其中由存錢計畫支付（選填）</Label>
-                <MoneyInput id="spending-plan-funded" value={planFunded} onChange={(e) => setPlanFunded(e.target.value)} placeholder="0" />
-                <p className="text-xs text-muted-foreground">例如出國時刷的錢是從存錢計畫出的；判斷超支時會扣掉這部分</p>
-            </div>
-            <div className="flex justify-between mt-2">
+            {showPlan ? (
+                <div className="space-y-2">
+                    <Label htmlFor="spending-plan-funded">其中由存錢計畫支付</Label>
+                    <MoneyInput id="spending-plan-funded" value={planFunded} onChange={(e) => setPlanFunded(e.target.value)} placeholder="0" />
+                    <p className="text-xs text-muted-foreground">例如旅費從存錢計畫出；這部分不算超支</p>
+                </div>
+            ) : (
+                <button type="button" onClick={() => setShowPlan(true)}
+                    className="justify-self-start text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground">
+                    有些是從存錢計畫出的？
+                </button>
+            )}
+            <SheetFooter className="justify-between">
                 {!isCurrent && period ? (
                     confirmDelete ? (
                         <ConfirmDelete onConfirm={() => handleDelete()} onCancel={() => setConfirmDelete(false)} loading={deleting} />
@@ -161,7 +185,7 @@ function SpendingForm({ onOpenChange, period, isCurrent, cardSource }: Omit<Spen
                     <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>取消</Button>
                     <Button type="submit" disabled={loading || !isValid}>{saving ? '儲存中…' : '儲存'}</Button>
                 </div>
-            </div>
+            </SheetFooter>
         </form>
     );
 }

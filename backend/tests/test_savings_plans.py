@@ -55,3 +55,12 @@ def test_start_date_round_trips_and_cannot_follow_the_target(client, db):
     assert client.put(f"/api/goals/{gid}", json={"start_date": None}).json()["start_date"] is None
     bad = client.post("/api/goals/", json={"name": "x", "target_amount": 1, "target_date": "2027-01-31", "start_date": "2027-03-01"})
     assert bad.status_code == 422
+
+
+def test_monthly_amount_round_trips_and_must_be_positive(client, db):
+    """savings-plans.md Revision 3."""
+    r = client.post("/api/goals/", json={"name": "牙套", "target_amount": 80000, "monthly_amount": 3000})
+    assert r.status_code == 200 and r.json()["monthly_amount"] == 3000
+    gid = r.json()["id"]
+    assert client.put(f"/api/goals/{gid}", json={"monthly_amount": None, "target_date": "2027-12-31"}).json()["monthly_amount"] is None
+    assert client.post("/api/goals/", json={"name": "x", "target_amount": 1, "monthly_amount": 0}).status_code == 422

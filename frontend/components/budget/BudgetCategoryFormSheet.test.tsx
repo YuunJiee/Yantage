@@ -15,7 +15,7 @@ describe('BudgetCategoryFormSheet — amount validation (docs/specs/budgets-inco
                 onSubmit={() => {}} confirmDelete={false} setConfirmDelete={() => {}} onDelete={() => {}}
             />
         );
-        expect(screen.getByRole('button', { name: '新增類別' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: '新增' })).toBeDisabled();
     });
 
     it('allows submit when budget_amount is 0', () => {
@@ -26,7 +26,7 @@ describe('BudgetCategoryFormSheet — amount validation (docs/specs/budgets-inco
                 onSubmit={() => {}} confirmDelete={false} setConfirmDelete={() => {}} onDelete={() => {}}
             />
         );
-        expect(screen.getByRole('button', { name: '新增類別' })).not.toBeDisabled();
+        expect(screen.getByRole('button', { name: '新增' })).not.toBeDisabled();
     });
 
     it('disables submit while loading', () => {
@@ -37,7 +37,7 @@ describe('BudgetCategoryFormSheet — amount validation (docs/specs/budgets-inco
                 onSubmit={() => {}} loading confirmDelete={false} setConfirmDelete={() => {}} onDelete={() => {}}
             />
         );
-        expect(screen.getByRole('button', { name: '儲存中…' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: '新增中…' })).toBeDisabled();
     });
 });
 

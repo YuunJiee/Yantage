@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { mutate } from "swr";
 import { Trash2 } from "lucide-react";
-import { Sheet } from "@/components/ui/sheet";
+import { Sheet, SheetFooter } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -73,7 +73,7 @@ function RecurringChargeForm({ onOpenChange, charge, defaultGroup }: Omit<Recurr
     const dayValue = parseInt(day, 10);
     const totalValue = parseInt(total, 10);
     const needsAnchor = isInstallment || interval !== '1';
-    const isValid = name.trim() !== "" && parseFloat(amount) >= 0 && dayValue >= 1 && dayValue <= 31
+    const isValid = name.trim() !== "" && parseFloat(amount) > 0 && dayValue >= 1 && dayValue <= 31
         && (!isInstallment || totalValue >= 1) && (!needsAnchor || /^\d{4}-\d{2}$/.test(firstMonth));
     const payingCard = creditCards(assets).some(c => String(c.id) === payFrom);
     const autoPosts = payFrom !== SELF_PAID && !(payingCard && isInstallment);
@@ -122,22 +122,17 @@ function RecurringChargeForm({ onOpenChange, charge, defaultGroup }: Omit<Recurr
                 <Input id="rc-name" value={name} onChange={(e) => setName(e.target.value)}
                     placeholder={group === 'subscription' ? 'Netflix' : group === 'installment' ? '筆電分期' : '中華電信'} />
             </div>
-            <div className="space-y-2">
-                <Label htmlFor="rc-budget-group">歸在哪一組</Label>
-                <CustomSelect id="rc-budget-group" value={effectiveBudgetGroup} onChange={(v) => setBudgetGroup(v as RecurringBudgetGroup)}
-                    options={RECURRING_BUDGET_GROUPS.map(g => ({ value: g, label: GROUP_ZH[g] }))} />
-            </div>
             <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
                     <Label htmlFor="rc-amount">{isInstallment ? '每期金額' : '每次金額'}</Label>
                     <MoneyInput id="rc-amount" value={amount} onChange={(e) => setAmount(e.target.value)} />
                 </div>
                 <div className="space-y-2">
-                    <Label htmlFor="rc-day">每月幾號扣</Label>
-                    <Input id="rc-day" type="number" inputMode="numeric" min={1} max={31} value={day} onChange={(e) => setDay(e.target.value)} />
+                    <Label htmlFor="rc-day">{interval === '1' || isInstallment ? '每月幾號扣' : '幾號扣'}</Label>
+                    <Input id="rc-day" inputMode="numeric" placeholder="1–31" value={day} onChange={(e) => setDay(e.target.value)} />
                 </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            {!isInstallment && <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
                     <Label htmlFor="rc-interval">多久扣一次</Label>
                     <CustomSelect id="rc-interval" value={interval} onChange={setIntervalMonths}
@@ -149,7 +144,7 @@ function RecurringChargeForm({ onOpenChange, charge, defaultGroup }: Omit<Recurr
                         <Input id="rc-anchor" type="month" value={firstMonth} onChange={(e) => setFirstMonth(e.target.value)} />
                     </div>
                 )}
-            </div>
+            </div>}
             <div className="space-y-2">
                 <Label htmlFor="rc-from">從哪裡扣</Label>
                 <CustomSelect id="rc-from" value={payFrom} onChange={setPayFrom}
@@ -162,12 +157,18 @@ function RecurringChargeForm({ onOpenChange, charge, defaultGroup }: Omit<Recurr
                 </p>
             </div>
 
+            <div className="space-y-2">
+                <Label htmlFor="rc-budget-group">歸在哪一組</Label>
+                <CustomSelect id="rc-budget-group" value={effectiveBudgetGroup} onChange={(v) => setBudgetGroup(v as RecurringBudgetGroup)}
+                    options={RECURRING_BUDGET_GROUPS.map(g => ({ value: g, label: GROUP_ZH[g] }))} />
+            </div>
+
             {isInstallment && (
                 <div className="space-y-2">
                     <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-2">
                             <Label htmlFor="rc-total">總期數</Label>
-                            <Input id="rc-total" type="number" inputMode="numeric" min={1} value={total} onChange={(e) => setTotal(e.target.value)} placeholder="12" />
+                            <Input id="rc-total" inputMode="numeric" value={total} onChange={(e) => setTotal(e.target.value)} placeholder="12" />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="rc-first">第一期是哪個月</Label>
@@ -192,7 +193,7 @@ function RecurringChargeForm({ onOpenChange, charge, defaultGroup }: Omit<Recurr
                 </div>
             )}
 
-            <div className="flex justify-between mt-2">
+            <SheetFooter className="justify-between">
                 {charge ? (
                     confirmDelete ? (
                         <ConfirmDelete onConfirm={() => remove()} onCancel={() => setConfirmDelete(false)} loading={deleting} />
@@ -205,9 +206,9 @@ function RecurringChargeForm({ onOpenChange, charge, defaultGroup }: Omit<Recurr
                 ) : <div />}
                 <div className="space-x-2">
                     <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>取消</Button>
-                    <Button type="submit" disabled={loading || !isValid}>{saving ? '儲存中…' : '儲存'}</Button>
+                    <Button type="submit" disabled={loading || !isValid}>{saving ? (charge ? '儲存中…' : '新增中…') : (charge ? '儲存' : '新增')}</Button>
                 </div>
-            </div>
+            </SheetFooter>
         </form>
     );
 }

@@ -36,8 +36,19 @@ export function GoalWidget({ dashboardData, onEditGoal, onAddGoal }: {
     const startDay = Math.min(Math.max(parseInt(startDayRaw ?? '1', 10) || 1, 1), 31);
     const planStatus = (g: Goal) => savingsPlanStatus(g, assets, current?.period_start ?? today, startDay, today);
     const activeGoals = goals.filter(g => !g.completed_at && isSavingsPlan(g));
-    const someday = activeGoals.filter(g => !g.target_date);
-    const shown = activeGoals.filter(g => g.target_date);
+    // Neither a date nor a monthly amount yet (savings-plans.md R3, Revision 3).
+    const isSomeday = (g: Goal) => !g.target_date && !g.monthly_amount;
+    const someday = activeGoals.filter(isSomeday);
+    const shown = activeGoals.filter(g => !isSomeday(g));
+
+    const money0 = (n: number) => privateMoney(n, '••••', { maximumFractionDigits: 0 });
+    const md = (iso: string) => `${+iso.slice(5, 7)}/${+iso.slice(8, 10)}`;
+    const planLine = (s: SavingsPlanStatus) => [
+        s.notStarted && s.goal.start_date ? `${md(s.goal.start_date)} 開始` : null,
+        s.notStarted ? (s.plannedPerPeriod !== null ? `每期 ${money0(s.plannedPerPeriod)}` : null)
+            : s.perPeriod !== null ? `每期${s.goal.monthly_amount && !s.goal.target_date ? '' : '還要'}存 ${money0(s.perPeriod)}` : `還差 ${money0(s.missing)}`,
+        s.finishPeriod ? `預計 ${s.finishPeriod.slice(0, 4)}/${+s.finishPeriod.slice(5, 7)} 存到` : null,
+    ].filter(Boolean).join(' · ');
 
     const savingsRow = (s: SavingsPlanStatus) => (
         <button type="button" key={s.goal.id} onClick={() => onEditGoal(s.goal)} className="block w-full text-left cursor-pointer">
@@ -54,9 +65,7 @@ export function GoalWidget({ dashboardData, onEditGoal, onAddGoal }: {
                 {!s.goal.asset_id ? <span className="text-amber-700">還沒連結帳戶，點這裡設定</span>
                     : s.progress >= 1 ? <span className="text-emerald-700 font-medium">已存夠</span>
                     : s.overdue ? <span className="text-amber-700">已到期 · 還差 {privateMoney(s.missing)}</span>
-                    : s.notStarted ? <span className="text-muted-foreground">{+s.goal.start_date!.slice(5, 7)}/{+s.goal.start_date!.slice(8, 10)} 開始{s.plannedPerPeriod !== null && ` · 每期 ${privateMoney(s.plannedPerPeriod, '••••', { maximumFractionDigits: 0 })}`}</span>
-                    : s.perPeriod !== null ? <span className="text-muted-foreground">每期還要存 {privateMoney(s.perPeriod, '••••', { maximumFractionDigits: 0 })}</span>
-                    : <span className="text-muted-foreground">還差 {privateMoney(s.missing)}</span>}
+                    : <span className="text-muted-foreground">{planLine(s)}</span>}
             </div>
         </button>
     );

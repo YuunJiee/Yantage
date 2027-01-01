@@ -50,7 +50,7 @@ export function InvestmentDetailsFields({
             {/* Source toggle for Crypto */}
             {formData.category === 'Crypto' && (
                 <div className="space-y-1.5">
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-[0.15em]">來源</p>
+                    <p className="text-sm font-medium">來源</p>
                     <div className="flex gap-1 rounded-xl border border-border/60 bg-muted/40 p-1 w-fit">
                         {(['manual', 'wallet'] as const).map(s => (
                             <button
@@ -79,12 +79,12 @@ export function InvestmentDetailsFields({
             {source === 'wallet' && (
                 <div className="grid grid-cols-2 gap-3 pl-3 border-l-2 border-primary/20">
                     <div className="space-y-1.5">
-                        <label htmlFor="asset-connection" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">連接</label>
+                        <label htmlFor="asset-connection" className="block text-sm font-medium">連接</label>
                         <CustomSelect id="asset-connection" value={selectedConnectionId} onChange={setSelectedConnectionId}
                             options={connections.map(c => ({ value: c.id.toString(), label: c.name || `連接 ${c.id}` }))} />
                     </div>
                     <div className="space-y-1.5">
-                        <label htmlFor="asset-network" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">網路</label>
+                        <label htmlFor="asset-network" className="block text-sm font-medium">網路</label>
                         <CustomSelect id="asset-network" value={network} onChange={setNetwork}
                             options={[
                                 { value: 'Ethereum', label: 'Ethereum' },
@@ -94,19 +94,19 @@ export function InvestmentDetailsFields({
                             ]} />
                     </div>
                     <div className="space-y-1.5 col-span-2">
-                        <label htmlFor="asset-contract" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">合約地址</label>
-                        <Input id="asset-contract" value={contractAddress} onChange={(e) => setContractAddress(e.target.value)} placeholder="0x..." className="font-mono text-xs" />
+                        <label htmlFor="asset-contract" className="block text-sm font-medium">合約地址</label>
+                        <Input id="asset-contract" value={contractAddress} onChange={(e) => setContractAddress(e.target.value)} placeholder="0x..." className="font-mono text-xs" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="off" />
                     </div>
                     <div className="space-y-1.5">
-                        <label htmlFor="asset-decimals" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">小數位數</label>
-                        <Input id="asset-decimals" value={decimals} onChange={(e) => setDecimals(e.target.value)} placeholder="18" type="number" className="font-mono" />
+                        <label htmlFor="asset-decimals" className="block text-sm font-medium">小數位數</label>
+                        <Input id="asset-decimals" value={decimals} onChange={(e) => setDecimals(e.target.value)} placeholder="18" inputMode="numeric" className="font-mono" />
                     </div>
                 </div>
             )}
 
             {/* Ticker */}
             <div className="space-y-1.5">
-                <label htmlFor="asset-ticker" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">
+                <label htmlFor="asset-ticker" className="block text-sm font-medium">
                     {formData.category === 'Crypto' ? '幣種代號' : '股票代號'}
                 </label>
                 <div className="relative">
@@ -114,7 +114,8 @@ export function InvestmentDetailsFields({
                         value={formData.ticker}
                         onChange={(e) => setFormData(prev => ({ ...prev, ticker: e.target.value }))}
                         onBlur={onTickerBlur}
-                        placeholder={market === 'TW' ? '例如：2330' : '例如：AAPL'}
+                        placeholder={formData.category === 'Crypto' ? '例如：BTC' : market === 'TW' ? '例如：2330' : '例如：AAPL'}
+                        autoCapitalize="characters" autoCorrect="off" spellCheck={false} autoComplete="off"
                         className="pr-28 font-mono uppercase"
                     />
                     {fetchedPrice !== null && (

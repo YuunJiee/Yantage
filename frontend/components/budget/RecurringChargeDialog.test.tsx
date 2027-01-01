@@ -28,7 +28,7 @@ describe('RecurringChargeDialog (docs/specs/recurring-charges.md Revision 3)', (
         fill('下一次扣款月份', '2027-03');
         fill('從哪裡扣', '2');
         expect(screen.getByText(/到期會自動記在這個帳戶上/)).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: '儲存' }));
+        fireEvent.click(screen.getByRole('button', { name: '新增' }));
         await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
         expect(api.createRecurringCharge).toHaveBeenCalledWith(expect.objectContaining({
             name: '網路費', amount: 1200, day_of_month: 15, interval_months: 3, first_charge_date: '2027-03-01', pay_from_asset_id: 2,
@@ -40,7 +40,7 @@ describe('RecurringChargeDialog (docs/specs/recurring-charges.md Revision 3)', (
         fill('名稱', '健保費'); fill('每次金額', '826'); fill('每月幾號扣', '20');
         fill('從哪裡扣', 'self');
         expect(screen.getByText(/到期不會自動記帳/)).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: '儲存' }));
+        fireEvent.click(screen.getByRole('button', { name: '新增' }));
         await waitFor(() => expect(api.createRecurringCharge).toHaveBeenCalledWith(expect.objectContaining({
             pay_from_asset_id: null, interval_months: 1, first_charge_date: null,
         })));
@@ -59,7 +59,7 @@ describe('kind (Revision 5)', () => {
         render(<RecurringChargeDialog open onOpenChange={() => {}} charge={null} />);
         fireEvent.click(screen.getByRole('radio', { name: '訂閱' }));
         fill('名稱', 'Netflix'); fill('每次金額', '390'); fill('每月幾號扣', '5');
-        fireEvent.click(screen.getByRole('button', { name: '儲存' }));
+        fireEvent.click(screen.getByRole('button', { name: '新增' }));
         await waitFor(() => expect(api.createRecurringCharge).toHaveBeenCalledWith(expect.objectContaining({
             name: 'Netflix', kind: 'subscription', installments_total: null,
         })));
@@ -85,7 +85,7 @@ describe('kind (Revision 5)', () => {
         expect(screen.getByLabelText('歸在哪一組')).toHaveValue('Growth');
         expect(screen.queryByRole('option', { name: '投資' })).toBeNull();
         fill('名稱', '線上課程'); fill('每次金額', '300'); fill('每月幾號扣', '3');
-        fireEvent.click(screen.getByRole('button', { name: '儲存' }));
+        fireEvent.click(screen.getByRole('button', { name: '新增' }));
         await waitFor(() => expect(api.createRecurringCharge).toHaveBeenCalledWith(expect.objectContaining({ group_name: 'Growth', kind: 'bill' })));
     });
 });

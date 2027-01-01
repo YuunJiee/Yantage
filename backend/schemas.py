@@ -115,6 +115,7 @@ class GoalBase(BaseModel):
     # docs/specs/savings-plans.md
     target_date: Optional[date] = None
     start_date: Optional[date] = None
+    monthly_amount: Optional[float] = Field(default=None, gt=0)
     asset_id: Optional[int] = None
 
     @model_validator(mode="after")
@@ -132,6 +133,7 @@ class GoalUpdate(BaseModel):
     goal_type: Optional[GoalType] = None
     target_date: Optional[date] = None
     start_date: Optional[date] = None
+    monthly_amount: Optional[float] = Field(default=None, gt=0)
     asset_id: Optional[int] = None
 
     _not_null = field_validator('name', 'target_amount', 'goal_type')(_reject_null)
@@ -159,6 +161,7 @@ class Goal(BaseModel):
     allocation_data: Optional[str] = None
     target_date: Optional[date] = None
     start_date: Optional[date] = None
+    monthly_amount: Optional[float] = None
     asset_id: Optional[int] = None
     completed_at: Optional[datetime] = None
     created_at: datetime

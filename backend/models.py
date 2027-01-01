@@ -69,6 +69,7 @@ class Goal(Base):
     # SAVINGS (docs/specs/savings-plans.md): empty date = someday; the account holds the money.
     target_date = Column(Date, nullable=True)
     start_date = Column(Date, nullable=True)  # empty = saving now (savings-plans.md Revision 2)
+    monthly_amount = Column(Float, nullable=True)  # saved by amount instead of by date (Revision 3)
     asset_id = Column(Integer, ForeignKey("assets.id", ondelete="SET NULL"), nullable=True)
     completed_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.now)

@@ -12,8 +12,10 @@ import type { Asset } from '@/lib/types';
 const md = (iso: string) => `${+iso.slice(5, 7)}/${+iso.slice(8, 10)}`;
 
 /** card-due-reminder.md Revision 1 R7: mark an earlier hand-typed decrease as the 繳卡費. */
-export function MarkPaidSheet({ card, dueDate, payments, onClose }: {
+export function MarkPaidSheet({ card, dueDate, payments, onClose, onPayInstead }: {
     card: Asset | null; dueDate: string; payments: NonNullable<Asset['transactions']>; onClose: () => void;
+    /** None of these was the payment: record it as 繳卡費 instead. */
+    onPayInstead?: () => void;
 }) {
     const privateMoney = usePrivateMoney();
     const { submit, loading } = useFormSubmit(async (id: number) => {
@@ -26,7 +28,7 @@ export function MarkPaidSheet({ card, dueDate, payments, onClose }: {
         <Sheet isOpen={card !== null} onClose={onClose} title="已經繳過了？">
             <div className="space-y-4 py-2">
                 <p className="text-sm text-muted-foreground">
-                    {card?.name} {md(dueDate)} 這期，之前手動調低過這些餘額。哪一筆是繳卡費？標記之後金額不變，也不會動到銀行帳戶。
+                    {card?.name} {md(dueDate)} 這期手動調低過這些餘額，哪一筆是繳卡費？
                 </p>
                 <div className="rounded-2xl border border-border divide-y divide-border/50">
                     {payments.map(t => (
@@ -36,6 +38,12 @@ export function MarkPaidSheet({ card, dueDate, payments, onClose }: {
                         </div>
                     ))}
                 </div>
+                {onPayInstead && (
+                    <button type="button" onClick={onPayInstead}
+                        className="text-sm font-medium underline underline-offset-4 decoration-border hover:decoration-foreground">
+                        都不是，去繳卡費
+                    </button>
+                )}
             </div>
         </Sheet>
     );

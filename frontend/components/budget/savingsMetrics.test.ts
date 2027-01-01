@@ -47,6 +47,18 @@ describe('savingsPlanStatus', () => {
         expect(thisPeriod.perPeriod).toBe(5000);
     });
 
+    it('saved by a fixed amount: min(amount, missing) each period and a finish period (Revision 3)', () => {
+        const byAmount = { ...trip, target_date: null, monthly_amount: 7000 };
+        const s = savingsPlanStatus(byAmount, acct(10000), '2027-01-20', 20, '2027-01-22');
+        expect(s.perPeriod).toBe(7000);
+        expect(s.finishPeriod).toBe('2027-05-20');   // 30,000 / 7,000 → 5 periods: 1/20 … 5/20
+        expect(savingsPlanStatus(byAmount, acct(37000), '2027-01-20', 20, '2027-01-22').perPeriod).toBe(3000);
+        const later = savingsPlanStatus({ ...byAmount, start_date: '2027-03-25' }, acct(10000), '2027-01-20', 20, '2027-01-22');
+        expect(later.notStarted).toBe(true);
+        expect(later.perPeriod).toBeNull();
+        expect(later.finishPeriod).toBe('2027-07-20');   // starts in the 3/20 period, then 5 periods
+    });
+
     it('totals per-period needs', () => {
         const a = savingsPlanStatus(trip, acct(10000), '2027-01-20', 20, '2027-01-22');
         const b = savingsPlanStatus({ ...trip, target_date: null }, acct(0), '2027-01-20', 20, '2027-01-22');

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { Sheet } from "@/components/ui/sheet";
+import { Sheet, SheetFooter } from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { updateTransaction, deleteTransaction } from "@/lib/api";
@@ -36,7 +37,8 @@ export function TransactionEditDialog({ isOpen, onClose, transaction, onSuccess 
 
     const isValid = !!date && !isNaN(parseFloat(amount)) && !isNaN(parseFloat(price));
 
-    const handleSave = async () => {
+    const handleSave = async (e?: React.FormEvent) => {
+        e?.preventDefault();
         if (!transaction) return;
         setLoading(true);
         try {
@@ -71,14 +73,16 @@ export function TransactionEditDialog({ isOpen, onClose, transaction, onSuccess 
     };
 
     if (!transaction) return null;
+    // Cash moves are stored at price 1; only priced holdings need a unit price.
+    const isPriced = transaction.buy_price !== 1;
 
     return (
         <Sheet isOpen={isOpen} onClose={onClose} title="編輯交易">
-            <div className="space-y-0">
+            <form onSubmit={handleSave} className="space-y-0">
 
                 {/* ── 日期 ────────────────────────────────── */}
                 <div className="pb-5">
-                    <label htmlFor="tx-date" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3">日期與時間</label>
+                    <label htmlFor="tx-date" className="block text-sm font-medium text-foreground mb-3">日期與時間</label>
                     <Input id="tx-date"
                         type="datetime-local"
                         value={date}
@@ -88,29 +92,36 @@ export function TransactionEditDialog({ isOpen, onClose, transaction, onSuccess 
 
                 {/* ── 數量 & 單價 ──────────────────────────── */}
                 <div className="border-t border-border/20 py-5">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3">金額</p>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className={cn('grid gap-3', isPriced && 'grid-cols-2')}>
                         <div className="space-y-1.5">
-                            <label htmlFor="tx-amount" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">數量</label>
-                            <MoneyInput id="tx-amount"
-                                value={amount}
-                                onChange={(e) => setAmount(e.target.value)}
-                                className="tabular-nums"
-                            />
+                            <label htmlFor="tx-amount" className="block text-sm font-medium">{isPriced ? '數量' : '金額'}</label>
+                            <div className="flex gap-2">
+                                {/* iOS number keypads have no minus key. */}
+                                <button type="button" onClick={() => setAmount(v => v.startsWith('-') ? v.slice(1) : `-${v}`)}
+                                    className={cn('h-10 w-12 shrink-0 rounded-xl border text-xs font-medium',
+                                        amount.startsWith('-') ? 'border-trend-down/40 text-trend-down' : 'border-trend-up/40 text-trend-up')}>
+                                    {amount.startsWith('-') ? '減少' : '增加'}
+                                </button>
+                                <MoneyInput id="tx-amount"
+                                    value={amount.replace(/^-/, '')}
+                                    onChange={(e) => setAmount((amount.startsWith('-') ? '-' : '') + e.target.value.replace(/^-/, ''))}
+                                    className="tabular-nums flex-1"
+                                />
+                            </div>
                         </div>
-                        <div className="space-y-1.5">
-                            <label htmlFor="tx-price" className="block text-[10px] text-muted-foreground uppercase tracking-[0.15em]">單價</label>
+                        {isPriced && <div className="space-y-1.5">
+                            <label htmlFor="tx-price" className="block text-sm font-medium">單價</label>
                             <MoneyInput id="tx-price"
                                 value={price}
                                 onChange={(e) => setPrice(e.target.value)}
                                 className="tabular-nums"
                             />
-                        </div>
+                        </div>}
                     </div>
                 </div>
 
                 {/* ── 操作 ────────────────────────────────── */}
-                <div className="border-t border-border/20 pt-4 flex items-center justify-between">
+                <SheetFooter className="justify-between">
                     {confirmDelete ? (
                         <ConfirmDelete
                             onConfirm={handleDelete}
@@ -125,11 +136,11 @@ export function TransactionEditDialog({ isOpen, onClose, transaction, onSuccess 
                         </button>
                     )}
                     <div className="flex gap-2">
-                        <Button variant="outline" onClick={onClose} disabled={loading}>取消</Button>
-                        <Button onClick={handleSave} disabled={loading || !isValid}>{loading ? '儲存中…' : '儲存'}</Button>
+                        <Button type="button" variant="outline" onClick={onClose} disabled={loading}>取消</Button>
+                        <Button type="submit" disabled={loading || !isValid}>{loading ? '儲存中…' : '儲存'}</Button>
                     </div>
-                </div>
-            </div>
+                </SheetFooter>
+            </form>
         </Sheet>
     );
 }

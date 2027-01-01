@@ -123,3 +123,9 @@ In 類別 view, tapping a category scrolls to its list (`#category-{Category}`).
   - Slide only: 260ms to open, 180ms to close, on a fast-out curve.
   - Each page's gear settings are preloaded with the page, so the sheet opens already filled.
   - Reason: on phones the blur made sheets stutter, and the late fetch made the sheet's height jump after it opened.
+- Forms (2027-01-02):
+  - Action row pinned to the sheet bottom (`SheetFooter`).
+  - Labels at 14px.
+  - 新增 to create, 儲存 to edit, a verb for a one-off action (記錄繳款).
+  - Every form submits on the keyboard's 前往 key.
+  - Where iOS number keypads lack a minus key, the sign is a 增加/減少 button.

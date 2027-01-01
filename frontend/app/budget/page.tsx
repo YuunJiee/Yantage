@@ -221,7 +221,7 @@ export default function BudgetPage() {
                     {needsFirstEntry(spendingCurrent) ? (
                         <div className="rounded-2xl border border-dashed border-border px-4 py-8 text-center">
                             <p className="text-sm text-muted-foreground mb-3">本期還沒記錄支出</p>
-                            <Button variant="outline" onClick={openCurrentSpending}>記錄本期支出</Button>
+                            <Button variant="outline" onClick={openCurrentSpending}>更新本期支出</Button>
                         </div>
                     ) : (
                         <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">

@@ -54,4 +54,15 @@ describe('GoalWidget — SAVINGS (docs/specs/savings-plans.md)', () => {
         expect(screen.queryByText('舊計畫')).toBeNull();
         vi.useRealTimers();
     });
+
+    it('a plan saved by a monthly amount shows its pace and finish (Revision 3)', () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2027-01-22T10:00:00'));
+        goals.push({ id: 6, name: '牙套', goal_type: 'SAVINGS', target_amount: 30000, target_date: null, monthly_amount: 10000, asset_id: 7 });
+        const assets = [asset({ id: 7, category: 'Fluid', current_price: 1, value_twd: 0, transactions: [] })];
+        renderWidget({ net_worth: 0, assets } as unknown as DashboardData);
+        expect(screen.getByText('每期存 $10,000 · 預計 2027/3 存到')).toBeInTheDocument();
+        expect(screen.queryByText(/想做的事/)).toBeNull();
+        vi.useRealTimers();
+    });
 });

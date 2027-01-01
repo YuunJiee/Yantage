@@ -1,12 +1,14 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Sheet } from "@/components/ui/sheet";
+import { Sheet, SheetFooter } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { CustomSelect } from "@/components/ui/custom-select";
 import { mutate } from 'swr';
+import { cn } from "@/lib/utils";
+import { getAssetDisplayValue } from './AssetAccordion/helpers';
 
 import { createGoal, updateGoal, deleteGoal, createAsset, setGoalCompleted } from '@/lib/api';
 import { SWR_KEYS, useDashboard } from '@/lib/hooks';
@@ -68,6 +70,9 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
 
     const [targetDate, setTargetDate] = useState('');
     const [startDate, setStartDate] = useState('');
+    // savings-plans.md Revision 3: save toward a date, or a fixed amount each month.
+    const [mode, setMode] = useState<'date' | 'monthly'>('date');
+    const [monthly, setMonthly] = useState('');
     const [accountId, setAccountId] = useState<string>(NEW_ACCOUNT);
     const { submit: toggleDone, loading: togglingDone } = useFormSubmit(async () => {
         if (!initialGoal) return;
@@ -85,12 +90,16 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
             setTargetAmount(String(initialGoal.target_amount || ''));
             setTargetDate(initialGoal.target_date ?? '');
             setStartDate(initialGoal.start_date ?? '');
+            setMode(!initialGoal.target_date && initialGoal.monthly_amount ? 'monthly' : 'date');
+            setMonthly(initialGoal.monthly_amount ? String(initialGoal.monthly_amount) : '');
             setAccountId(initialGoal.asset_id ? String(initialGoal.asset_id) : '');
         } else {
             setName('');
             setTargetAmount('');
             setTargetDate('');
             setStartDate('');
+            setMode('date');
+            setMonthly('');
             setAccountId(NEW_ACCOUNT);
         }
     }, [initialGoal, isOpen]);
@@ -102,8 +111,9 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
             name,
             target_amount: parseFloat(targetAmount),
             goal_type: 'SAVINGS',
-            target_date: targetDate || null,
-            start_date: startDate || null,
+            target_date: mode === 'date' ? (targetDate || null) : null,
+            monthly_amount: mode === 'monthly' ? parseFloat(monthly) : null,
+            start_date: (mode === 'date' ? targetDate : monthly) ? (startDate || null) : null,
             asset_id: accountId === NEW_ACCOUNT ? NEW_ACCOUNT : (accountId ? Number(accountId) : null),
         };
 
@@ -113,16 +123,29 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
     // ----- Delete -----
     const handleDelete = () => submitDelete();
 
-    const startAfterTarget = !!startDate && !!targetDate && startDate > targetDate;
-    const isValid = !!targetAmount && parseFloat(targetAmount) > 0 && !startAfterTarget;
+    const startAfterTarget = mode === 'date' && !!startDate && !!targetDate && startDate > targetDate;
+    const monthlyValue = parseFloat(monthly);
+    const isValid = name.trim() !== '' && !!targetAmount && parseFloat(targetAmount) > 0 && !startAfterTarget
+        && (mode === 'date' || monthlyValue > 0);
+    // Preview for 每月存固定金額: months to cover what the linked account doesn't hold yet.
+    const linked = accountId && accountId !== NEW_ACCOUNT ? assets.find(a => String(a.id) === accountId) : undefined;
+    const stillNeeded = Math.max((parseFloat(targetAmount) || 0) - (linked ? getAssetDisplayValue(linked) : 0), 0);
+    const monthsNeeded = monthlyValue > 0 && stillNeeded > 0 ? Math.ceil(stillNeeded / monthlyValue) : null;
+    const finishLabel = (() => {
+        if (monthsNeeded === null) return null;
+        const from = startDate ? new Date(`${startDate}T00:00:00`) : new Date();
+        const d = new Date(from.getFullYear(), from.getMonth() + monthsNeeded - 1, 1);
+        return `約 ${monthsNeeded} 個月，預計 ${d.getFullYear()}/${d.getMonth() + 1} 存到`;
+    })();
+    const hasPlan = mode === 'date' ? !!targetDate : monthlyValue > 0;
 
     return (
-        <Sheet isOpen={isOpen} onClose={onClose} title={initialGoal ? '存錢計畫' : '新增存錢計畫'}>
+        <Sheet isOpen={isOpen} onClose={onClose} title={initialGoal ? '編輯存錢計畫' : '新增存錢計畫'}>
             <form onSubmit={handleSubmit} className="space-y-0">
 
                 {/* ── 基本資訊 ───────────────────────────── */}
                 <div className="pb-5 space-y-4">
-                    <label htmlFor="goal-name" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">目標名稱</label>
+                    <label htmlFor="goal-name" className="block text-sm font-medium text-foreground">名稱</label>
                     <Input id="goal-name"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
@@ -132,7 +155,7 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
                     />
 
                         <div className="space-y-1.5 mt-4">
-                            <label htmlFor="goal-amount" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">目標金額（TWD）</label>
+                            <label htmlFor="goal-amount" className="block text-sm font-medium text-foreground">目標金額</label>
                             <MoneyInput id="goal-amount"
                                 className="tabular-nums"
                                 value={targetAmount}
@@ -142,22 +165,40 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
                             />
                         </div>
 
-                            <div className="space-y-1.5 mt-4">
-                                <label htmlFor="goal-date" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">想在什麼時候做到（選填）</label>
-                                <Input id="goal-date" type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} />
-                                <p className="text-[11px] text-muted-foreground">還沒決定就留空，會放在「想做的事」，先不算每期要存多少。</p>
+                            <div className="mt-4 space-y-3">
+                                <div role="radiogroup" aria-label="怎麼存" className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
+                                    {([['date', '到某天前存到'], ['monthly', '每月存固定金額']] as const).map(([m, label]) => (
+                                        <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}
+                                            className={cn('rounded-lg py-1.5 text-sm transition-colors', mode === m ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
+                                            {label}
+                                        </button>
+                                    ))}
+                                </div>
+                                {mode === 'date' ? (
+                                    <div className="space-y-1.5">
+                                        <label htmlFor="goal-date" className="block text-sm font-medium text-foreground">想在什麼時候做到（選填）</label>
+                                        <Input id="goal-date" type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} />
+                                        <p className="text-xs text-muted-foreground">還沒決定就留空，先放在「想做的事」。</p>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-1.5">
+                                        <label htmlFor="goal-monthly" className="block text-sm font-medium text-foreground">每月存多少</label>
+                                        <MoneyInput id="goal-monthly" className="tabular-nums" value={monthly} onChange={(e) => setMonthly(e.target.value)} placeholder="例如：3,000" />
+                                        {finishLabel && <p className="text-xs font-medium text-foreground">{finishLabel}</p>}
+                                    </div>
+                                )}
                             </div>
-                            {targetDate && (
+                            {hasPlan && (
                                 <div className="space-y-1.5 mt-4">
-                                    <label htmlFor="goal-start" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">從什麼時候開始存（選填）</label>
-                                    <Input id="goal-start" type="date" value={startDate} max={targetDate} onChange={(e) => setStartDate(e.target.value)} />
+                                    <label htmlFor="goal-start" className="block text-sm font-medium text-foreground">從什麼時候開始存（選填）</label>
+                                    <Input id="goal-start" type="date" value={startDate} max={mode === 'date' ? targetDate : undefined} onChange={(e) => setStartDate(e.target.value)} />
                                     {startAfterTarget
-                                        ? <p className="text-[11px] text-destructive">要在目標日期之前</p>
-                                        : <p className="text-[11px] text-muted-foreground">留空就是現在；開始之前不算進本月計畫。</p>}
+                                        ? <p className="text-xs text-destructive">要在目標日期之前</p>
+                                        : <p className="text-xs text-muted-foreground">留空就是現在；開始之前不算進本月計畫。</p>}
                                 </div>
                             )}
                             <div className="space-y-1.5 mt-4">
-                                <label htmlFor="goal-account" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">存在哪個帳戶</label>
+                                <label htmlFor="goal-account" className="block text-sm font-medium text-foreground">存在哪個帳戶</label>
                                 <CustomSelect id="goal-account" value={accountId} onChange={setAccountId}
                                     options={[
                                         ...(initialGoal ? [] : [{ value: NEW_ACCOUNT, label: '新建一個帳戶（用計畫名稱）' }]),
@@ -168,7 +209,13 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
                 </div>
 
                 {/* ── 操作按鈕 ───────────────────────────── */}
-                <div className="border-t border-border/20 pt-4 flex items-center justify-between">
+                {initialGoal && !confirmDelete && (
+                    <button type="button" onClick={() => toggleDone()} disabled={togglingDone}
+                        className="mt-5 text-sm font-medium text-foreground underline underline-offset-4 decoration-border hover:decoration-foreground">
+                        {initialGoal.completed_at ? '重新開啟計畫' : '標記為已達成'}
+                    </button>
+                )}
+                <SheetFooter className="justify-between">
                     {initialGoal ? (
                         confirmDelete ? (
                             <ConfirmDelete
@@ -184,15 +231,10 @@ export function GoalDialog({ isOpen, onClose, initialGoal }: GoalDialogProps) {
                             </button>
                         )
                     ) : <span />}
-                    {initialGoal && !confirmDelete && (
-                        <Button type="button" variant="outline" onClick={() => toggleDone()} disabled={togglingDone} className="ml-auto mr-2">
-                            {initialGoal.completed_at ? '重新開啟' : '完成'}
-                        </Button>
-                    )}
                     <Button type="submit" disabled={loading || !isValid}>
-                        {loading ? '儲存中…' : (initialGoal ? '儲存' : '新增')}
+                        {loading ? (initialGoal ? '儲存中…' : '新增中…') : (initialGoal ? '儲存' : '新增')}
                     </Button>
-                </div>
+                </SheetFooter>
             </form>
         </Sheet>
     );

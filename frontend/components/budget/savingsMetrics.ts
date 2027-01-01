@@ -18,6 +18,15 @@ export function periodsUntil(currentPeriodStart: string, targetDate: string, sta
     return Math.max(count, 1);
 }
 
+/** The start date of the budget period `offset` periods after the one starting `periodStart`. */
+export function periodStartAfter(periodStart: string, offset: number, startDay: number): string {
+    const index = monthIndex(periodStart) + offset;
+    return dueDateIn(Math.floor(index / 12), index % 12 + 1, startDay);
+}
+
+/** Revision 3: how many periods a fixed monthly amount needs to cover what is missing. */
+export const periodsToFinish = (missing: number, monthly: number) => Math.max(Math.ceil(missing / monthly), 1);
+
 export interface SavingsPlanStatus {
     goal: Goal;
     saved: number;
@@ -29,6 +38,8 @@ export interface SavingsPlanStatus {
     notStarted: boolean;
     /** For a plan not started yet: what each period will need from its start. */
     plannedPerPeriod: number | null;
+    /** Saved by amount (Revision 3): start date of the period it should be done in. */
+    finishPeriod: string | null;
     overdue: boolean;
     missing: number;
 }
@@ -40,7 +51,16 @@ export function savingsPlanStatus(goal: Goal, assets: Asset[], currentPeriodStar
     const saved = account ? getAssetDisplayValue(account) : 0;
     const missing = Math.max(goal.target_amount - saved, 0);
     const progress = goal.target_amount > 0 ? Math.min(saved / goal.target_amount, 1) : 0;
-    const base = { goal, saved, progress, overdue: false, missing, notStarted: false, plannedPerPeriod: null };
+    const base = { goal, saved, progress, overdue: false, missing, notStarted: false, plannedPerPeriod: null, finishPeriod: null };
+    if (!goal.target_date && goal.monthly_amount && goal.monthly_amount > 0) {
+        const monthly = goal.monthly_amount;
+        const waiting = goal.start_date && goal.start_date > currentPeriodStart ? periodsUntil(currentPeriodStart, goal.start_date, startDay) - 1 : 0;
+        const finishPeriod = missing > 0 ? periodStartAfter(currentPeriodStart, waiting + periodsToFinish(missing, monthly) - 1, startDay) : null;
+        const amount = missing > 0 ? Math.min(monthly, missing) : null;
+        return waiting > 0
+            ? { ...base, perPeriod: null, notStarted: true, plannedPerPeriod: amount, finishPeriod }
+            : { ...base, perPeriod: amount, finishPeriod };
+    }
     if (!goal.target_date) return { ...base, perPeriod: null };
     const overdue = goal.target_date < today;
     const periods = periodsUntil(currentPeriodStart, goal.target_date, startDay);

@@ -1,6 +1,6 @@
 "use client";
 
-import { Sheet } from "@/components/ui/sheet";
+import { Sheet, SheetFooter } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -73,32 +73,36 @@ export function IncomeItemDialog({ open, onOpenChange, onSave, editingItem }: In
         if (deleteError) toast('刪除收入項目失敗', 'error');
     }, [deleteError, toast]);
 
+    const canSave = name.trim() !== '' && !!amount && parseFloat(amount) > 0;
+
     return (
         <Sheet
             isOpen={open}
             onClose={() => onOpenChange(false)}
             title={editingItem ? '編輯收入' : '新增收入'}
         >
+            <form onSubmit={(e) => { e.preventDefault(); if (canSave) handleSave(); }}>
             <div className="grid gap-4 py-4">
                 <div className="space-y-2">
                     <Label htmlFor="income-name">名稱</Label>
                     <Input
                         id="income-name"
-                        placeholder="例如：薪資、兼職、助教..."
+                        placeholder="例如：薪水、助教"
                         value={name}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
                     />
                 </div>
                 <div className="space-y-2">
-                    <Label htmlFor="income-amount">預期收入</Label>
+                    <Label htmlFor="income-amount">每月金額</Label>
                     <MoneyInput
                         id="income-amount"
                         value={amount}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAmount(e.target.value)}
+                        placeholder="0"
                     />
                 </div>
             </div>
-            <div className="flex justify-between mt-4">
+            <SheetFooter className="justify-between">
                 {editingItem ? (
                     confirmDelete ? (
                         <ConfirmDelete
@@ -107,21 +111,22 @@ export function IncomeItemDialog({ open, onOpenChange, onSave, editingItem }: In
                             loading={deleting}
                         />
                     ) : (
-                        <Button variant="ghost" onClick={() => setConfirmDelete(true)} disabled={loading} aria-label="刪除此收入"
+                        <Button type="button" variant="ghost" onClick={() => setConfirmDelete(true)} disabled={loading} aria-label="刪除此收入"
                             className="px-3 text-destructive/70 hover:text-destructive hover:bg-transparent">
                             <Trash2 className="h-4 w-4" />
                         </Button>
                     )
                 ) : <div></div>}
                 <div className="space-x-2">
-                    <Button variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
+                    <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
                         取消
                     </Button>
-                    <Button onClick={handleSave} disabled={loading || !name || !amount || parseFloat(amount) < 0}>
-                        {loading ? "..." : '儲存變更'}
+                    <Button type="submit" disabled={loading || !canSave}>
+                        {loading ? (editingItem ? '儲存中…' : '新增中…') : (editingItem ? '儲存' : '新增')}
                     </Button>
                 </div>
-            </div>
+            </SheetFooter>
+            </form>
         </Sheet>
     );
 }

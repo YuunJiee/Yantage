@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { SheetFooter } from '@/components/ui/sheet';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -122,7 +123,7 @@ export function EditAssetView({ asset, onClose, onBack }: EditAssetViewProps) {
                     {/* Name & Icon */}
                     <div className="flex gap-4 items-end">
                         <div className="space-y-2">
-                            <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">圖示</Label>
+                            <Label>圖示</Label>
                             <IconPicker
                                 value={formData.icon}
                                 onChange={(icon) => setFormData({ ...formData, icon })}
@@ -130,7 +131,7 @@ export function EditAssetView({ asset, onClose, onBack }: EditAssetViewProps) {
                             />
                         </div>
                         <div className="flex-1 space-y-2">
-                            <Label htmlFor="edit-asset-name" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">名稱</Label>
+                            <Label htmlFor="edit-asset-name">名稱</Label>
                             <Input id="edit-asset-name"
                                 value={formData.name}
                                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -139,7 +140,7 @@ export function EditAssetView({ asset, onClose, onBack }: EditAssetViewProps) {
                     </div>
 
                     <div className="space-y-2">
-                        <Label htmlFor="edit-asset-category" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">分類</Label>
+                        <Label htmlFor="edit-asset-category">分類</Label>
                         <CustomSelect id="edit-asset-category"
                             value={formData.category}
                             onChange={(val) => setFormData({
@@ -153,7 +154,7 @@ export function EditAssetView({ asset, onClose, onBack }: EditAssetViewProps) {
 
                     {formData.category !== 'Receivables' && (
                         <div className="space-y-2">
-                            <Label htmlFor="edit-asset-subcategory" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">子類別</Label>
+                            <Label htmlFor="edit-asset-subcategory">子類別</Label>
                             <CustomSelect id="edit-asset-subcategory"
                                 value={formData.subCategory}
                                 onChange={(val) => setFormData({ ...formData, subCategory: val })}
@@ -164,10 +165,11 @@ export function EditAssetView({ asset, onClose, onBack }: EditAssetViewProps) {
 
                     {(formData.category === 'Stock' || formData.category === 'Crypto') && (
                         <div className="space-y-2">
-                            <Label htmlFor="edit-asset-ticker" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">股票代號</Label>
+                            <Label htmlFor="edit-asset-ticker">{formData.category === 'Crypto' ? '幣種代號' : '股票代號'}</Label>
                             <Input id="edit-asset-ticker"
                                 className="h-11 rounded-xl"
                                 value={formData.ticker}
+                                autoCapitalize="characters" autoCorrect="off" spellCheck={false} autoComplete="off"
                                 onChange={(e) => setFormData({ ...formData, ticker: e.target.value })}
                             />
                         </div>
@@ -175,11 +177,10 @@ export function EditAssetView({ asset, onClose, onBack }: EditAssetViewProps) {
 
                     {formData.category === 'Liabilities' && (
                         <div className="space-y-2">
-                            <Label htmlFor="edit-asset-due-day" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">繳費日期</Label>
+                            <Label htmlFor="edit-asset-due-day">每月繳款日</Label>
                             <Input id="edit-asset-due-day"
-                                type="number"
-                                min="1"
-                                max="31"
+                                type="text"
+                                inputMode="numeric"
                                 value={formData.paymentDueDay}
                                 onChange={(e) => setFormData({ ...formData, paymentDueDay: e.target.value })}
                                 placeholder="1-31"
@@ -206,7 +207,7 @@ export function EditAssetView({ asset, onClose, onBack }: EditAssetViewProps) {
                     </div>
                 </fieldset>
 
-                <div className="flex justify-between items-center pt-6">
+                <SheetFooter className="justify-between">
                     <div className="flex gap-2">
                         {onBack && (
                             <Button type="button" variant="ghost" onClick={onBack}>
@@ -230,11 +231,11 @@ export function EditAssetView({ asset, onClose, onBack }: EditAssetViewProps) {
                     <div className="flex gap-2">
                         {!isManaged && (
                             <Button type="submit" disabled={loading}>
-                                {loading ? '載入中...' : '儲存變更'}
+                                {loading ? '儲存中…' : '儲存'}
                             </Button>
                         )}
                     </div>
-                </div>
+                </SheetFooter>
             </form>
         </div>
     );

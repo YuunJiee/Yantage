@@ -107,7 +107,7 @@ describe('BudgetPage — spending periods (docs/specs/monthly-review.md)', () =>
         reset();
         state.current.current = { ...current, card_spent: 0, card_spent_source: 'manual', recurring_charged: 0, recurring_pending: 0, updated_at: null, entry: null };
         renderPage();
-        expect(screen.getByRole('button', { name: '記錄本期支出' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: '更新本期支出' })).toBeInTheDocument();
     });
 
     it('lists closed periods with their savings rate, excluding the current one', () => {

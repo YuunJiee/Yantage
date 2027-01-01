@@ -57,6 +57,7 @@ export interface Goal {
     /** SAVINGS (docs/specs/savings-plans.md): null = someday. */
     target_date?: string | null;
     start_date?: string | null;
+    monthly_amount?: number | null;
     /** SAVINGS: the account that holds the money. */
     asset_id?: number | null;
     completed_at?: string | null;

@@ -203,3 +203,17 @@ Refunds (negative non-transfer changes) reduce it. This is an **accrual** view: 
 ## Decisions (confirmed with the owner, 2027-01-01)
 1. **Every `Credit Card` liability counts**, which today means both of the owner's cards.
 2. ~~**Accrual for installments is accepted**: an installment purchase counts in full in the period it's made.~~ Superseded 2027-01-01 by `recurring-charges.md` Revision 2: listed installments count per period, and their principal is taken out of card spend.
+
+---
+
+# Revision 9: add to 其他支出 instead of retyping the total (Approved, 2027-01-02)
+
+## Why
+Remembering and retyping a running total to record a 200 元 lunch was the sheet's oddest part.
+
+## Rules
+- **Current period with 其他支出 already recorded.** The field takes what was just spent. The sheet shows 「本期已記 $X → $Y」 and saves X + input.
+  - 「改總額」 switches to editing the total. 「改成加一筆」 switches back.
+- **Past periods, or a current period with nothing recorded yet.** The field edits the total, as before.
+- 其中由存錢計畫支付 is behind a 「有些是從存錢計畫出的？」 link. It opens by itself when the period already has an amount.
+- The sheet and every button that opens it say 更新本期支出.

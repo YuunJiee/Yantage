@@ -87,3 +87,17 @@ describe('SpendingDialog (docs/specs/monthly-review.md)', () => {
         });
     });
 });
+
+describe('SpendingDialog — add to 其他支出 (monthly-review.md Revision 9)', () => {
+    it('in the current period, what you type is added to the stored total', async () => {
+        api.updateSpendingCurrent.mockClear();
+        dash.assets = [];
+        const current = { ...past, id: 8, other_spent: 3000, card_spent: 100 };
+        render(<PrivacyProvider><SpendingDialog open onOpenChange={() => {}} period={current} isCurrent cardSource="manual" /></PrivacyProvider>);
+        fireEvent.change(screen.getByLabelText('信用卡本期已刷'), { target: { value: '100' } });
+        fireEvent.change(screen.getByLabelText('其他支出'), { target: { value: '200' } });
+        expect(screen.getByText('$3,200')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: '儲存' }));
+        await waitFor(() => expect(api.updateSpendingCurrent).toHaveBeenCalledWith({ card_spent: 100, other_spent: 3200, plan_funded: 0 }));
+    });
+});

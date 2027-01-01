@@ -53,11 +53,26 @@ export function Sheet({ isOpen, onClose, title, children, className }: SheetProp
 
                     {/* Scrollable body */}
                     <DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>
-                    <div className="overflow-y-auto flex-1 px-6 pb-10">
+                    <div className="overflow-y-auto overscroll-contain flex-1 px-6 pb-[max(env(safe-area-inset-bottom),1.5rem)]">
                         {children}
                     </div>
                 </DialogPrimitive.Content>
             </DialogPrimitive.Portal>
         </DialogPrimitive.Root>
+    );
+}
+
+/**
+ * A form's action row, pinned to the bottom of the sheet so the primary button
+ * is reachable on long forms and above the phone keyboard.
+ */
+export function SheetFooter({ children, className }: { children: React.ReactNode; className?: string }) {
+    return (
+        <div className={cn(
+            "sticky bottom-0 z-10 -mx-6 mt-6 flex items-center gap-2 border-t border-border/50 bg-card px-6 pt-3 pb-1",
+            className,
+        )}>
+            {children}
+        </div>
     );
 }

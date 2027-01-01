@@ -57,7 +57,8 @@ export function CardDueReminders() {
                 </p>
             ))}
             <MarkPaidSheet card={marking?.asset ?? null} dueDate={marking?.dueDate ?? ''}
-                payments={marking ? unmarkedPayments(marking.asset, marking.dueDate) : []} onClose={() => setMarking(null)} />
+                payments={marking ? unmarkedPayments(marking.asset, marking.dueDate) : []} onClose={() => setMarking(null)}
+                onPayInstead={() => { const id = marking?.asset.id ?? null; setMarking(null); setPayingCard(id); }} />
             <CardPaymentDialog open={payingCard !== null} onOpenChange={(o) => !o && setPayingCard(null)} cardId={payingCard ?? undefined} />
         </section>
     );
