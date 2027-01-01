@@ -41,3 +41,9 @@ def charge_dates(day_of_month: int, start: date, end: date) -> list[date]:
             dates.append(d)
         year, month = _shift_month(year, month, 1)
     return dates
+
+
+def installment_dates(day_of_month: int, first_charge: date, total: int) -> list[date]:
+    """Every installment date: `day_of_month` in the month of `first_charge` and the
+    `total - 1` months after it (recurring-charges.md Revision 2)."""
+    return [_start_day_in(*_shift_month(first_charge.year, first_charge.month, k), day_of_month) for k in range(total)]

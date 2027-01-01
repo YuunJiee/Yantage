@@ -202,4 +202,4 @@ Refunds (negative non-transfer changes) reduce it. This is an **accrual** view: 
 
 ## Decisions (confirmed with the owner, 2027-01-01)
 1. **Every `Credit Card` liability counts**, which today means both of the owner's cards.
-2. **Accrual for installments is accepted**: an installment purchase counts in full in the period it's made.
+2. ~~**Accrual for installments is accepted**: an installment purchase counts in full in the period it's made.~~ Superseded 2027-01-01 by `recurring-charges.md` Revision 2: listed installments count per period, and their principal is taken out of card spend.

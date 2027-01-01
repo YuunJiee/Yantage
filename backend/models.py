@@ -118,6 +118,9 @@ class RecurringCharge(Base):
     subscription_id = Column(Integer, ForeignKey("subscriptions.id", ondelete="SET NULL"), nullable=True)
     active = Column(Boolean, default=True)
     note = Column(String, nullable=True)
+    # 分期 (recurring-charges.md Revision 2): both set, or both empty for an ongoing bill.
+    installments_total = Column(Integer, nullable=True)
+    first_charge_date = Column(Date, nullable=True)
     # A charge only counts from the day it was listed, so adding one never rewrites past periods.
     created_at = Column(DateTime, default=datetime.now)
 

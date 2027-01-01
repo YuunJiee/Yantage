@@ -36,7 +36,7 @@ A new Alembic migration `0012` creates the table, guarded on its existence like 
 - **R3 Bank-paid charges are spending.** A charged bill whose `pay_from` is a `Fluid` account adds its amount to the period's spending, as a third part beside 信用卡 and 其他支出.
   - No transaction is written. The account's balance still moves only when the owner updates it, as today.
   - The 其他支出 hint changes to 「不含已列在固定扣款裡的帳戶扣款」.
-- **R4 Card-paid charges are not added.** They reach spending through the card's balance (Revision 2). When card tracking is **off**, they are counted like R3 instead; otherwise they would never count.
+- **R4 Card-paid charges are not added.** They reach spending through the card: derived from its balance (Revision 2), or inside the typed 信用卡 amount while card tracking is off. *(Corrected 2027-01-01: the draft counted them again while tracking was off, which double-counted the typed amount.)*
 - **R5 Set aside pending bills (reverses the earlier 「不預留」, see Open Question 1).**
   > 今天還能花 = (支出預算 − 已花 − 本期待扣) / 剩餘天數
   - 本期待扣 = the sum of pending active charges in the current period.
@@ -75,3 +75,47 @@ A new Alembic migration `0012` creates the table, guarded on its existence like 
 All open questions were accepted as proposed:
 1. Pending bills are set aside (R5). This reverses 「不預留」 now that bills have dates.
 2. Reminders are only for amounts of at least NT$300 (R6).
+
+---
+
+# Revision 2: 分期 (installments) (Approved, 2027-01-01)
+
+## Why
+The owner is paying off a laptop in installments, at NT$1,900 per period, and tracked it as a budget category (「筆電分期」). Two problems show up once card spend is derived from the card's total owed (`monthly-review.md` Revision 2):
+- The card's 已用額度 includes the **whole unpaid principal**. So the period where tracking is switched on, or where a new installment purchase is made, counts all of it as spending.
+- The monthly installment doesn't raise the balance, so it never counts afterwards, while the budget still reserves 1,900 for it.
+
+**The owner chose to count installments per period (option A).** This reverses `monthly-review.md` Revision 2 Decision 2, which counted the whole purchase in the period it was made.
+
+## Model
+`recurring_charges` gains two nullable columns:
+
+| field | type | notes |
+|---|---|---|
+| installments_total | int ≥ 1, nullable | empty = an ongoing bill |
+| first_charge_date | Date, nullable | required with `installments_total` |
+
+Installment k (k = 0 … n−1) falls on `day_of_month`, clamped, in the month of `first_charge_date` plus k. The charge dates use `day_of_month`, not the day of `first_charge_date`.
+
+## Rules
+- **I1 Each installment is spending in the period it's charged.**
+  - Bank-paid (a loan, say): always, like R3.
+  - Card-paid: only while card tracking is on, because then the card balance won't show it. While tracking is off, it's already inside the typed 信用卡 amount (R4).
+  - Pending installments are set aside like any bill (R5).
+- **I2 The principal is taken out of card spend.** With card tracking on, a card-paid installment subtracts its remaining principal from the derived card spend of one period.
+  - **Remaining principal** = amount × the number of installments dated on or after the anchor.
+  - **The anchor** is the later of the day the installment was listed and `card_tracking_since`.
+  - This cancels the jump when the owner enters total owed: at the switch for an existing installment, at purchase for a new one.
+- **I3 Finished.** After the last installment, it counts nothing and is shown as 「已繳完」.
+- **I4 Display.** 「筆電分期 $1,900 · 剩 N 期 · 剩餘 $X · 2027/08 繳完」.
+
+## API
+- Create and update accept `installments_total` and `first_charge_date`. It's a 422 to give one without the other.
+- Responses add `remaining_installments` and `remaining_amount`, computed as of today.
+
+## Known limitations (accepted)
+- **List an installment in the same period you enter the purchase on the card.** Otherwise one period looks overspent and the next underspent by the principal. The add form says so.
+- **The anchor count assumes installments dated before the anchor are already paid or billed.** An installment that is billed but unpaid at the switch is counted both in the switch diff and as spending (at most one installment).
+
+## Decisions
+- Option A (per-period), chosen by the owner, 2027-01-01.

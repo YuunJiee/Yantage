@@ -64,6 +64,7 @@ def _resolve(db: Session, start: date, end: date, row: models.SpendingPeriod | N
     # The cut-over period keeps what was typed before the switch and adds card changes from then on.
     from_day = start if _fully_derived(start, since) else since
     card = repo.card_spend(from_day, end) + (0.0 if _fully_derived(start, since) else stored)
+    card -= recurring_service.installment_principal(db, start, end, since)
     latest = repo.latest_card_change(from_day, end)
     updated = max((d for d in (row_updated, latest) if d is not None), default=None)
     return card, "cards", updated

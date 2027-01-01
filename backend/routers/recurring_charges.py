@@ -10,7 +10,7 @@ router = APIRouter(prefix="/api/recurring-charges", tags=["recurring-charges"])
 
 @router.get("/", response_model=list[schemas.RecurringCharge])
 def list_charges(db: Session = Depends(database.get_db)):
-    return RecurringChargeRepository(db).list_all()
+    return recurring_service.list_all(db)
 
 
 @router.post("/", response_model=schemas.RecurringCharge)

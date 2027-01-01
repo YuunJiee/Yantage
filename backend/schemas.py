@@ -278,6 +278,14 @@ class RecurringChargeCreate(BaseModel):
     subscription_id: Optional[int] = None
     active: bool = True
     note: Optional[str] = None
+    installments_total: Optional[int] = Field(default=None, ge=1)
+    first_charge_date: Optional[date] = None
+
+    @model_validator(mode='after')
+    def _installment_fields_together(self):
+        if (self.installments_total is None) != (self.first_charge_date is None):
+            raise ValueError('installments_total and first_charge_date go together')
+        return self
 
 class RecurringChargeUpdate(BaseModel):
     name: Optional[str] = Field(default=None, min_length=1)
@@ -287,6 +295,8 @@ class RecurringChargeUpdate(BaseModel):
     subscription_id: Optional[int] = None
     active: Optional[bool] = None
     note: Optional[str] = None
+    installments_total: Optional[int] = Field(default=None, ge=1)
+    first_charge_date: Optional[date] = None
 
     _not_null = field_validator('name', 'amount', 'day_of_month', 'pay_from_asset_id', 'active')(_reject_null)
 
@@ -299,6 +309,11 @@ class RecurringCharge(BaseModel):
     subscription_id: Optional[int] = None
     active: bool
     note: Optional[str] = None
+    installments_total: Optional[int] = None
+    first_charge_date: Optional[date] = None
+    # As of today; None for an ongoing bill.
+    remaining_installments: Optional[int] = None
+    remaining_amount: Optional[float] = None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

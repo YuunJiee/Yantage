@@ -5,13 +5,14 @@ from datetime import date, datetime
 import pytest
 
 from backend import models
-from backend.services import spending_service
+from backend.services import recurring_service, spending_service
 
 
 @pytest.fixture
 def today(monkeypatch):
     current = {"value": date(2027, 1, 25)}
     monkeypatch.setattr(spending_service, "_today", lambda: current["value"])
+    monkeypatch.setattr(recurring_service, "_today", lambda: current["value"])
     return current
 
 
@@ -71,10 +72,12 @@ def test_bank_paid_charges_count_once_charged_and_pending_ones_are_set_aside(cli
     assert body["recurring_pending"] == 300 + 390     # 2/5 bank + 2/10 card are still to come
 
 
-def test_card_paid_charges_count_when_card_tracking_is_off(client, db, accounts):
+def test_card_paid_bills_never_add_because_the_card_amount_already_has_them(client, db, accounts):
     card, *_ = accounts
     _backdate(db, _charge(client, card, 21, 390)["id"])
-    assert client.get("/api/spending/periods/current").json()["recurring_charged"] == 390
+    assert client.get("/api/spending/periods/current").json()["recurring_charged"] == 0   # tracking off: in the typed amount
+    _setting(db, "card_tracking_since", "2026-12-01")
+    assert client.get("/api/spending/periods/current").json()["recurring_charged"] == 0   # tracking on: in the card balance
 
 
 def test_a_charge_added_later_does_not_count_before_it_existed(client, db, accounts, today):
@@ -92,3 +95,57 @@ def test_past_periods_include_their_bank_paid_charges(client, db, accounts, toda
     today["value"] = date(2027, 1, 25)
     past = [p for p in client.get("/api/spending/periods").json() if p["period_start"] == "2026-12-20"][0]
     assert past["recurring_charged"] == 599
+
+
+# ── 分期 (Revision 2) ─────────────────────────────────────────────────────────
+
+def _installment(client, pay_from, first, n, amount=1900, day=None):
+    return _charge(client, pay_from, day or int(first[-2:]), amount, name="筆電分期",
+                   installments_total=n, first_charge_date=first)
+
+
+def test_installment_fields_come_together_and_report_what_is_left(client, db, accounts):
+    card, bank, _ = accounts
+    bad = {"name": "x", "amount": 1, "day_of_month": 1, "pay_from_asset_id": card.id}
+    assert client.post("/api/recurring-charges/", json={**bad, "installments_total": 3}).status_code == 422
+    assert client.post("/api/recurring-charges/", json={**bad, "first_charge_date": "2027-01-01"}).status_code == 422
+    assert client.post("/api/recurring-charges/", json={**bad, "installments_total": 0, "first_charge_date": "2027-01-01"}).status_code == 422
+    c = _installment(client, card, "2026-09-05", 12)       # 9/5 … 2027/8/5; today 1/25 → 2/5 onward left
+    assert (c["remaining_installments"], c["remaining_amount"]) == (7, 13300)
+
+
+def test_card_installments_count_per_period_and_their_principal_leaves_card_spend(client, db, accounts):
+    card, *_ = accounts
+    c = _installment(client, card, "2026-09-05", 12)
+    _backdate(db, c["id"])
+    _setting(db, "card_tracking_since", "2027-01-22")
+    # On the switch the owner re-enters total owed: unbilled 3,000 + the 7 installments still to come.
+    db.add(models.Transaction(asset_id=card.id, amount=3000 + 7 * 1900, buy_price=1, date=datetime(2027, 1, 22, 9)))
+    db.commit()
+    body = client.get("/api/spending/periods/current").json()
+    assert body["card_spent"] == 3000
+    assert body["recurring_pending"] == 1900               # 2/5 still to come this period
+    assert body["recurring_charged"] == 0
+
+
+def test_card_installment_charged_counts_only_with_card_tracking(client, db, accounts, today):
+    card, *_ = accounts
+    _backdate(db, _installment(client, card, "2026-09-22", 12)["id"])
+    assert client.get("/api/spending/periods/current").json()["recurring_charged"] == 0      # inside the typed amount
+    _setting(db, "card_tracking_since", "2026-06-01")
+    assert client.get("/api/spending/periods/current").json()["recurring_charged"] == 1900
+
+
+def test_finished_installments_count_nothing(client, db, accounts):
+    _, bank, _ = accounts
+    c = _installment(client, bank, "2026-01-22", 12)       # last one 2026-12-22
+    _backdate(db, c["id"])
+    body = client.get("/api/spending/periods/current").json()
+    assert (body["recurring_charged"], body["recurring_pending"]) == (0, 0)
+    assert client.get("/api/recurring-charges/").json()[0]["remaining_installments"] == 0
+
+
+def test_bank_installment_counts_like_a_bill(client, db, accounts):
+    _, bank, _ = accounts
+    _backdate(db, _installment(client, bank, "2026-12-22", 6, amount=5000)["id"])
+    assert client.get("/api/spending/periods/current").json()["recurring_charged"] == 5000

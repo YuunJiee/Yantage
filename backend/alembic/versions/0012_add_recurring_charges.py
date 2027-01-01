@@ -26,6 +26,8 @@ def upgrade() -> None:
         sa.Column("subscription_id", sa.Integer(), sa.ForeignKey("subscriptions.id", ondelete="SET NULL"), nullable=True),
         sa.Column("active", sa.Boolean(), default=True),
         sa.Column("note", sa.String(), nullable=True),
+        sa.Column("installments_total", sa.Integer(), nullable=True),
+        sa.Column("first_charge_date", sa.Date(), nullable=True),
         sa.Column("created_at", sa.DateTime()),
     )
     op.create_index("ix_recurring_charges_id", "recurring_charges", ["id"])
