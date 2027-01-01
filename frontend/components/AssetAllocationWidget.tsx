@@ -1,23 +1,25 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { usePrivacy } from "@/components/PrivacyProvider";
-import { cn, formatMoney } from "@/lib/utils";
+import { PieChart, Pie, Cell } from 'recharts';
+import { usePrivateMoney } from '@/lib/usePrivateMoney';
+import { cn } from "@/lib/utils";
 import type { Asset } from '@/lib/types';
 import { CATEGORY_ZH, CATEGORY_CSS_VARS, getSubCategoryLabel } from '@/lib/constants';
 import { getAssetDisplayValue } from './AssetAccordion/helpers';
 
-const CHART_THEMES: Record<string, string[]> = {
-    'Morandi': ['#A4C3B2', '#E0D5C3', '#D4A59A', '#8199A6', '#8ABF9E', '#C5AFA5'],
-};
+const PALETTE = ['#A4C3B2', '#E0D5C3', '#D4A59A', '#8199A6', '#8ABF9E', '#C5AFA5'];
+const SIZE = 132;
 
 interface AssetAllocationWidgetProps {
     assets: Asset[];
+    /** Tapping a category in 類別 view; the 資產 page scrolls to its list. */
+    onSelectCategory?: (category: string) => void;
 }
 
-export function AssetAllocationWidget({ assets }: AssetAllocationWidgetProps) {
-    const { isPrivacyMode } = usePrivacy();
+/** Compact allocation card above the asset list: donut with the total, and each slice's share (navigation.md Revision 2). */
+export function AssetAllocationWidget({ assets, onSelectCategory }: AssetAllocationWidgetProps) {
+    const privateMoney = usePrivateMoney();
     const [viewMode, setViewMode] = useState<'Category' | 'SubCategory'>('Category');
 
     const data = useMemo(() => {
@@ -33,92 +35,72 @@ export function AssetAllocationWidget({ assets }: AssetAllocationWidgetProps) {
             .filter(item => item.value > 0);
     }, [assets, viewMode]);
 
-    const totalValue = data.reduce((acc, curr) => acc + curr.value, 0);
-    const legendHeight = Math.max(50, Math.ceil(data.length / 3) * 30 + 20);
-    const containerHeight = Math.min(Math.max(420, 360 + legendHeight), 700);
-    const colors = CHART_THEMES['Morandi'];
-
-    const getTranslatedName = (name: string) =>
-        viewMode === 'SubCategory' ? getSubCategoryLabel(name) : (CATEGORY_ZH[name] ?? name);
+    const total = data.reduce((acc, curr) => acc + curr.value, 0);
+    const label = (name: string) => viewMode === 'SubCategory' ? getSubCategoryLabel(name) : (CATEGORY_ZH[name] ?? name);
+    const color = (name: string, i: number) => (viewMode === 'Category' && CATEGORY_CSS_VARS[name]) || PALETTE[i % PALETTE.length];
 
     return (
         <div>
             <div className="flex items-center justify-between mb-3">
-                <h2 className="text-xs font-semibold text-muted-foreground">
-                    資產配置
-                </h2>
+                <h2 className="text-xs font-semibold text-muted-foreground">資產配置</h2>
                 <div className="flex gap-3">
                     {(['Category', 'SubCategory'] as const).map(m => (
-                        <button
-                            key={m}
-                            type="button"
-                            onClick={() => setViewMode(m)}
-                            aria-pressed={viewMode === m}
+                        <button key={m} type="button" onClick={() => setViewMode(m)} aria-pressed={viewMode === m}
                             className={cn('-my-1 py-1 text-xs font-medium transition-colors',
-                                viewMode === m ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
-                            )}
-                        >
+                                viewMode === m ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}>
                             {m === 'Category' ? '類別' : '子類別'}
                         </button>
                     ))}
                 </div>
             </div>
 
-            <div style={{ width: '100%', height: containerHeight, minHeight: containerHeight, overflow: 'hidden' }}>
-                {totalValue === 0 ? (
-                    <div className="h-full w-full flex items-center justify-center text-sm text-muted-foreground">
-                        尚無資料
-                    </div>
-                ) : (
-                    <ResponsiveContainer width="100%" height="100%" minWidth={0} debounce={50}>
-                        <PieChart margin={{ top: 0, right: 0, bottom: 20, left: 0 }}>
-                            <Pie
-                                data={data}
-                                cx="50%"
-                                cy="45%"
-                                innerRadius={95}
-                                outerRadius={130}
-                                paddingAngle={2}
-                                dataKey="value"
-                            >
-                                {data.map((entry, index) => {
-                                    let fillColor = colors[index % colors.length];
-                                    if (viewMode === 'Category') {
-                                        const semantic = CATEGORY_CSS_VARS[entry.name];
-                                        if (semantic) fillColor = semantic;
-                                    }
-                                    return (
-                                        <Cell key={`cell-${index}`} fill={fillColor} stroke="var(--background)" strokeWidth={2} />
-                                    );
-                                })}
+            {total === 0 ? (
+                <p className="py-6 text-center text-sm text-muted-foreground">尚無資料</p>
+            ) : (
+                <div className="flex items-center gap-4">
+                    <div className="relative shrink-0" style={{ width: SIZE, height: SIZE }} aria-hidden>
+                        <PieChart width={SIZE} height={SIZE}>
+                            <Pie data={data} dataKey="value" cx="50%" cy="50%" innerRadius={44} outerRadius={64} paddingAngle={2}
+                                startAngle={90} endAngle={-270} isAnimationActive={false}>
+                                {data.map((entry, i) => <Cell key={entry.name} fill={color(entry.name, i)} stroke="var(--card)" strokeWidth={2} />)}
                             </Pie>
-                            <Tooltip
-                                formatter={(value, name) => {
-                                    if (isPrivacyMode) return ['••••', getTranslatedName(String(name ?? ''))];
-                                    const v = Number(value ?? 0);
-                                    const percent = totalValue ? (v / totalValue * 100).toFixed(1) : 0;
-                                    return [
-                                        `${formatMoney(v, { maximumFractionDigits: 0 })} (${percent}%)`,
-                                        getTranslatedName(String(name ?? ''))
-                                    ];
-                                }}
-                                contentStyle={{ borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--background)', color: 'var(--foreground)', fontSize: '12px' }}
-                            />
-                            <Legend
-                                verticalAlign="bottom"
-                                height={legendHeight}
-                                iconType="circle"
-                                layout="horizontal"
-                                align="center"
-                                wrapperStyle={{ paddingTop: '20px' }}
-                                formatter={(value) => (
-                                    <span className="mr-2 text-muted-foreground text-xs font-medium">{getTranslatedName(value)}</span>
-                                )}
-                            />
                         </PieChart>
-                    </ResponsiveContainer>
-                )}
-            </div>
+                        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                            <span className="text-[10px] text-muted-foreground">總資產</span>
+                            <span className="text-xs font-semibold tabular-nums">{privateMoney(total, '••••', { notation: 'compact' })}</span>
+                        </div>
+                    </div>
+                    <ul className="min-w-0 flex-1 space-y-0.5">
+                        {data.map((entry, i) => {
+                            const clickable = viewMode === 'Category' && !!onSelectCategory;
+                            const row = (
+                                <>
+                                    <span className="flex min-w-0 items-center gap-2">
+                                        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color(entry.name, i) }} />
+                                        <span className="truncate">{label(entry.name)}</span>
+                                    </span>
+                                    <span className="shrink-0 tabular-nums">
+                                        <span className="font-medium">{((entry.value / total) * 100).toFixed(0)}%</span>
+                                        <span className="ml-1.5 text-muted-foreground">{privateMoney(entry.value, '••••', { notation: 'compact' })}</span>
+                                    </span>
+                                </>
+                            );
+                            return (
+                                <li key={entry.name}>
+                                    {clickable ? (
+                                        <button type="button" onClick={() => onSelectCategory(entry.name)}
+                                            className="-mx-1.5 flex w-[calc(100%+0.75rem)] items-center justify-between gap-2 rounded-lg px-1.5 py-1 text-xs hover:bg-muted/60 transition-colors">
+                                            {row}
+                                        </button>
+                                    ) : (
+                                        <div className="flex items-center justify-between gap-2 py-1 text-xs">{row}</div>
+                                    )}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </div>
+            )}
         </div>
     );
 }

@@ -7,18 +7,10 @@ import { usePrivateMoney } from '@/lib/usePrivateMoney';
 import { AssetActionDialog } from './AssetActionDialog';
 import { AssetRowIcon } from './AssetAccordion/AssetRowIcon';
 import { getAssetDisplayValue } from './AssetAccordion/helpers';
-import { getSubCategoryLabel } from '@/lib/constants';
+import { getSubCategoryLabel, CATEGORY_COLORS } from '@/lib/constants';
 import { setCategoryCollapsed } from '@/lib/prefs';
 import type { Asset, AssetGroup } from '@/lib/types';
 
-const CATEGORY_DOT: Record<string, string> = {
-    Fluid: 'bg-emerald-400',
-    Crypto: 'bg-orange-400',
-    Stock: 'bg-indigo-500',
-    Fixed: 'bg-blue-400',
-    Receivables: 'bg-amber-400',
-    Liabilities: 'bg-red-400',
-};
 
 interface AssetAccordionProps {
     category: string;
@@ -114,10 +106,11 @@ export function AssetAccordion({ category, title, totalAmount, assets, onActionC
         setExpandedWeb3Groups(prev => ({ ...prev, [key]: !prev[key] }));
     };
 
-    const dot = CATEGORY_DOT[category] ?? 'bg-gray-400';
+    // Same theme colours as the allocation donut above the list.
+    const dot = CATEGORY_COLORS[category] ?? 'bg-gray-400';
 
     return (
-        <div>
+        <div id={`category-${category}`} className="scroll-mt-20">
             {/* ── Category Header Row ─────────────────────────── */}
             <div className="relative flex items-center gap-3 py-3 select-none group">
                 {/* Stretched over the whole row so the row stays clickable while the action button sits on top */}

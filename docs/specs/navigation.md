@@ -107,3 +107,13 @@ The owner felt things were 「藏在裡面」:
   - 資料: links to `/settings`, now titled 資料 and holding export and reset only.
 
 The gears on 預算 and 資產 stay. Both places open the same settings components.
+
+---
+
+# Revision 2: 資產 shows allocation and list together (Approved, 2027-01-02)
+
+The 明細／配置 toggle is gone. A compact allocation card sits above the list:
+- a 132px donut with 總資產 in the centre;
+- each category's share and amount beside it, with the 類別／子類別 switch kept.
+
+In 類別 view, tapping a category scrolls to its list (`#category-{Category}`). The old full-height chart (420–700px) is replaced by the compact card.

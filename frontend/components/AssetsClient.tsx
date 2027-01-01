@@ -6,7 +6,6 @@ import { SWRConfig } from 'swr';
 import { Plus, Link as LinkIcon, ChevronRight, History } from 'lucide-react';
 import { SWR_KEYS, useCategoryVisibility, useDashboard } from '@/lib/hooks';
 import { usePrivateMoney } from '@/lib/usePrivateMoney';
-import { cn } from '@/lib/utils';
 import { CATEGORY_ZH, DASHBOARD_CATEGORY_ORDER, POSITIVE_CATEGORIES } from '@/lib/constants';
 import type { DashboardData } from '@/lib/types';
 import { getAssetDisplayValue } from './AssetAccordion/helpers';
@@ -39,7 +38,6 @@ export function AssetsClient({ visibleCategoriesRaw, ...rest }: AssetsClientProp
 function Assets({ data: initialData, collapsedCategories }: Omit<AssetsClientProps, 'visibleCategoriesRaw'>) {
     const [isAddOpen, setIsAddOpen] = useState(false);
     const [isIntegrationOpen, setIsIntegrationOpen] = useState(false);
-    const [view, setView] = useState<'list' | 'chart'>('list');
     const { visibility } = useCategoryVisibility();
     const { dashboard } = useDashboard(initialData);
     const privateMoney = usePrivateMoney();
@@ -75,30 +73,14 @@ function Assets({ data: initialData, collapsedCategories }: Omit<AssetsClientPro
                     <h1 className="text-xs font-semibold text-muted-foreground">
                         總資產 <span className="tabular-nums">{privateMoney(totalPositive)}</span>
                     </h1>
-                    <div className="flex gap-1 rounded-lg border border-border/60 bg-muted/40 p-0.5">
-                        {(['list', 'chart'] as const).map(v => (
-                            <button
-                                key={v}
-                                type="button"
-                                onClick={() => setView(v)}
-                                aria-pressed={view === v}
-                                className={cn(
-                                    'rounded-md px-3 py-1.5 text-xs font-medium transition-colors duration-200',
-                                    view === v ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
-                                )}
-                            >
-                                {v === 'list' ? '明細' : '配置'}
-                            </button>
-                        ))}
-                    </div>
                 </div>
 
-                {view === 'chart' ? (
-                    <div className="rounded-2xl border border-border bg-card px-4 py-4">
-                        <AssetAllocationWidget assets={assets} />
-                    </div>
-                ) : (
-                    <div className="rounded-2xl border border-border bg-card px-4 divide-y divide-border/50">
+                {/* Allocation and list on one page, no toggle (navigation.md Revision 2). */}
+                <div className="rounded-2xl border border-border bg-card px-4 py-4 mb-4">
+                    <AssetAllocationWidget assets={assets}
+                        onSelectCategory={(cat) => document.getElementById(`category-${cat}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
+                </div>
+                <div className="rounded-2xl border border-border bg-card px-4 divide-y divide-border/50">
                         {visibleOrder.map(category => {
                             const total = categoryTotal(category);
                             return (
@@ -114,9 +96,8 @@ function Assets({ data: initialData, collapsedCategories }: Omit<AssetsClientPro
                                     initialOpen={collapsedCategories === undefined ? undefined : !collapsedCategories.includes(category)}
                                 />
                             );
-                        })}
-                    </div>
-                )}
+                    })}
+                </div>
             </section>
 
             <Link href="/history" className="flex items-center justify-between rounded-2xl border border-border bg-card px-4 py-3 hover:bg-muted/40 transition-colors">
