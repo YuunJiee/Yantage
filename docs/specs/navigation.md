@@ -118,3 +118,8 @@ The 明細／配置 toggle is gone. A compact allocation card sits above the lis
 
 In 類別 view, tapping a category scrolls to its list (`#category-{Category}`). The old full-height chart (420–700px) is replaced by the compact card.
 - 新增帳戶 and 串接 move below the asset list (same day): the page opens on what you own, and adding is the rarer action.
+- Sheets (2027-01-02):
+  - No backdrop blur; a plain 25% dim instead.
+  - Slide only: 260ms to open, 180ms to close, on a fast-out curve.
+  - Each page's gear settings are preloaded with the page, so the sheet opens already filled.
+  - Reason: on phones the blur made sheets stutter, and the late fetch made the sheet's height jump after it opened.

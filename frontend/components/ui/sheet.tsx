@@ -17,15 +17,18 @@ export function Sheet({ isOpen, onClose, title, children, className }: SheetProp
     return (
         <DialogPrimitive.Root open={isOpen} onOpenChange={(open) => !open && onClose()}>
             <DialogPrimitive.Portal>
-                <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-foreground/15 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+                {/* No backdrop blur: re-blurring the page every frame is what made sheets stutter on phones. */}
+                <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-foreground/25 duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
                 <DialogPrimitive.Content
                     className={cn(
                         "fixed bottom-0 left-0 right-0 z-50",
                         "bg-card border-t border-border/60 shadow-2xl shadow-black/12",
                         "rounded-t-3xl max-h-[92vh] flex flex-col",
-                        "duration-300 data-[state=open]:animate-in data-[state=closed]:animate-out",
-                        "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+                        // Slide only, on a fast-out curve; closing is quicker than opening.
+                        "will-change-transform ease-[cubic-bezier(0.32,0.72,0,1)] data-[state=open]:duration-[260ms] data-[state=closed]:duration-[180ms]",
+                        "data-[state=open]:animate-in data-[state=closed]:animate-out",
                         "data-[state=closed]:slide-out-to-bottom-full data-[state=open]:slide-in-from-bottom-full",
+                        "motion-reduce:animate-none",
                         className
                     )}
                 >

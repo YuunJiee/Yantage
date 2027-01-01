@@ -4,10 +4,10 @@ import { PrivacyProvider } from '@/components/PrivacyProvider';
 
 const nav = vi.hoisted(() => ({ pathname: '/' }));
 vi.mock('next/navigation', () => ({ usePathname: () => nav.pathname }));
-vi.mock('@/lib/api', () => ({ refreshPrices: vi.fn() }));
-vi.mock('@/lib/hooks', () => ({ SWR_KEYS: { dashboard: 'dashboard' } }));
+vi.mock('@/lib/api', () => ({ refreshPrices: vi.fn(), fetchSetting: vi.fn() }));
+vi.mock('@/lib/hooks', () => ({ SWR_KEYS: { dashboard: 'dashboard', setting: (k: string) => k } }));
 vi.mock('./pageSettings', () => ({
-    PAGE_SETTINGS: { '/budget': { title: '預算設定', Component: () => null } },
+    PAGE_SETTINGS: { '/budget': { title: '預算設定', Component: () => null, keys: [] } },
 }));
 
 import { AppHeader } from './AppHeader';

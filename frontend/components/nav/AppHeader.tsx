@@ -1,14 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { mutate } from 'swr';
+import { mutate, preload } from 'swr';
 import { Eye, EyeOff, ArrowLeft, RefreshCw, Settings2 } from 'lucide-react';
 import { usePrivacy } from '@/components/PrivacyProvider';
 import { useToast } from '@/components/ui/toast';
 import { Sheet } from '@/components/ui/sheet';
-import { refreshPrices } from '@/lib/api';
+import { fetchSetting, refreshPrices } from '@/lib/api';
 import { SWR_KEYS } from '@/lib/hooks';
 import { cn } from '@/lib/utils';
 import { TABS, activeTab, parentOf } from './navConfig';
@@ -28,6 +28,11 @@ export function AppHeader() {
     const tab = TABS.find(t => t.id === activeTab(pathname));
     const settings = PAGE_SETTINGS[pathname];
     const isHome = pathname === '/';
+
+    useEffect(() => {
+        // Warm the gear's settings so its sheet doesn't open empty and then jump.
+        settings?.keys.forEach(k => preload(SWR_KEYS.setting(k), () => fetchSetting(k)));
+    }, [settings]);
 
     const handleRefresh = async () => {
         if (refreshing) return;
