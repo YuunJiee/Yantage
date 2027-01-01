@@ -6,9 +6,8 @@ import { Download, Trash2 } from 'lucide-react';
 import { SectionLabel } from "@/components/ui/section-label";
 import { fetchDashboardData, apiFetch, API_URL } from '@/lib/api';
 import { toLocalIso } from '@/lib/utils';
-import { NotificationSettings } from '@/components/settings/NotificationSettings';
 
-/** Global settings only; page-specific ones live behind each page's gear (docs/specs/navigation.md). */
+/** 更多 → 資料: export and reset. Every other setting opens from 更多 itself (navigation.md Revision 1). */
 export default function SettingsPage() {
     const [resetStep, setResetStep] = useState(0);
 
@@ -39,12 +38,7 @@ export default function SettingsPage() {
     return (
         <div className="mx-auto max-w-2xl px-4 py-8 space-y-8">
 
-            <h1 className="font-display text-2xl font-medium tracking-tight">設定</h1>
-
-            <section className="space-y-3">
-                <SectionLabel>手機通知</SectionLabel>
-                <NotificationSettings />
-            </section>
+            <h1 className="font-display text-2xl font-medium tracking-tight">資料</h1>
 
             {/* Data management */}
             <section className="space-y-3">

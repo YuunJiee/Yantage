@@ -86,3 +86,24 @@ The page gear opens a `Sheet` holding the real controls, moved out of `/settings
 
 ## Open Questions
 None.
+
+---
+
+# Revision 1: 更多 is the hub for every page and setting (Approved, 2027-01-02)
+
+## Why
+The owner felt things were 「藏在裡面」:
+- 預算設定 and 資產設定 opened only from each page's gear.
+- 歷史紀錄 opened only from 資產.
+- 手機通知 sat inside 設定.
+- 更多 itself held just two links.
+
+## Structure
+- **紀錄**: 歷史紀錄 (`/history`) and 分帳訂閱 (`/subscriptions`).
+- **設定**: every row shows its current state and opens in a sheet right there.
+  - 預算: 「每月 N 號結算 · 信用卡追蹤開/關 · 緊急預備金 N 個月」.
+  - 資產: 「N 個串接 · 價格每 N 分鐘更新 · 類別顯示」.
+  - 手機通知: on or off, read from this browser's push subscription.
+  - 資料: links to `/settings`, now titled 資料 and holding export and reset only.
+
+The gears on 預算 and 資產 stay. Both places open the same settings components.

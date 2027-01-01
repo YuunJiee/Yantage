@@ -212,3 +212,34 @@ The owner: 「分期是分期。固定扣款是固定扣款。固定扣款是不
 - The 預算 section lists three groups in this order: **週期性支出**, **訂閱**, **分期**. Each has its own monthly average and its share of the budget, and each has a 新增 button preset to its kind. Empty groups are hidden, except for one 「新增固定扣款」 entry when nothing is listed at all.
 - 總預算's breakdown still says 「固定扣款」 for the three together.
 - Existing rows default to 週期性支出; the owner re-marks subscriptions once.
+
+---
+
+# Revision 6: each charge belongs to a budget group; 本月計畫 reads as a flow (Approved, 2027-01-02)
+
+## Why
+The owner noticed that the budget groups undercount. 「固定生存 $13,399 (29%)」 left out 電信, 網路 and 健保, because 固定扣款 sat outside every group. 「週期性／訂閱／分期」 (*how* a charge is paid) and the budget group (*what* it is for) are different questions, and every charge needs both. The owner also asked whether 投資 is a budget: it is a use of income, but not spending.
+
+## Model
+- `recurring_charges.group_name` is new (migration `0015`, nullable). Allowed values are `Fixed`, `Living`, `Growth` and `Unassigned`.
+- `Investment` is refused with a 422, because a charge is spending: it counts in 已花 and is auto-posted as an expense.
+- `null` means the default for its kind. 週期性支出 defaults to `Fixed`; 訂閱 and 分期 default to `Living`. The frontend resolves the default (`effectiveGroup`); the API returns the stored value.
+
+## Rules
+- **G1.** Each budget group's total and share include its categories plus the monthly average of the charges in it. The 總預算 total itself is unchanged (Revision 4).
+- **G2.** 緊急預備金's monthly survival cost is the `Fixed` and `Living` categories plus the charges whose group is `Fixed` or `Living`. This replaces "all charges".
+- **G3. 本月計畫** reads top-down:
+  - 收入
+  - − 支出預算 (variable categories + 固定扣款)
+  - − 投資 (the `Investment` categories)
+  - − 存錢計畫 (the sum of 每期需存 over dated plans, savings-plans.md R5; the line is hidden when 0)
+  - = **自由結餘**.
+
+  The 安全／小赤字／大赤字 thresholds (budgets-income.md R2) now apply to 自由結餘. When it goes negative only because of the plans, the card says so.
+
+## UI
+- The 預算 section opens with one 固定扣款 summary line, 「平均每月 $X：週期性 $a · 訂閱 $b · 分期 $c」, with the 新增 button.
+- Each group card lists its categories first and then its charges. A charge row shows its day, its account, a kind tag (「訂閱」, 「分期·剩 N 期」) and the amount. Tapping the row edits it.
+- The charge form gains 「歸在哪一組」. It follows the kind's default until the owner picks a group.
+
+Revision 5's three separate lists are replaced by the tags and the summary line. The kinds still drive reminders, auto-posting and installment counts.

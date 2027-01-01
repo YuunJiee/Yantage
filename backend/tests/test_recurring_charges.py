@@ -236,3 +236,16 @@ def test_kind_defaults_to_bill_and_accepts_subscription(client, db, accounts):
     assert sub["kind"] == "subscription"
     assert client.put(f"/api/recurring-charges/{sub['id']}", json={"kind": "bill"}).json()["kind"] == "bill"
     assert client.post("/api/recurring-charges/", json={"name": "x", "amount": 1, "day_of_month": 1, "pay_from_asset_id": bank.id, "kind": "loan"}).status_code == 422
+
+
+def test_group_is_optional_refuses_investment_and_can_be_reset(client, db, accounts):
+    """Revision 6: a charge belongs to a budget group; null = the kind's default."""
+    _, bank, _ = accounts
+    plain = _charge(client, bank, 1, 100)
+    assert plain["group_name"] is None
+    netflix = _charge(client, bank, 1, 390, name="Netflix", kind="subscription", group_name="Living")
+    assert netflix["group_name"] == "Living"
+    assert client.post("/api/recurring-charges/", json={"name": "美股", "amount": 500, "day_of_month": 1, "pay_from_asset_id": bank.id, "group_name": "Investment"}).status_code == 422
+    assert client.put(f"/api/recurring-charges/{netflix['id']}", json={"group_name": "Growth"}).json()["group_name"] == "Growth"
+    assert client.put(f"/api/recurring-charges/{netflix['id']}", json={"group_name": None}).json()["group_name"] is None
+    assert client.put(f"/api/recurring-charges/{netflix['id']}", json={"name": "Netflix HD"}).json()["group_name"] is None

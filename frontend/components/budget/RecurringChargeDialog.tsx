@@ -17,15 +17,13 @@ import { SWR_KEYS, useDashboard, useSubscriptions } from "@/lib/hooks";
 import { createRecurringCharge, updateRecurringCharge, deleteRecurringCharge } from "@/lib/api";
 import type { RecurringCharge, RecurringChargeInput } from "@/lib/types";
 import { creditCards, paymentSources, localToday } from "./spendingMetrics";
-import { INTERVAL_LABELS } from "./recurringMetrics";
+import { INTERVAL_LABELS, GROUP_LABELS, groupOf, budgetGroupOf, DEFAULT_BUDGET_GROUP, RECURRING_BUDGET_GROUPS, type ChargeGroup, type RecurringBudgetGroup } from "./recurringMetrics";
+import { GROUP_ZH } from "./constants";
 
 /** CustomSelect needs a non-empty value for 自己繳; the API gets null (Revision 3). */
 const SELF_PAID = 'self';
 
-/** The three groups the owner keeps apart (recurring-charges.md Revision 5). */
-export type ChargeGroup = 'bill' | 'subscription' | 'installment';
-export const GROUP_LABELS: Record<ChargeGroup, string> = { bill: '週期性支出', subscription: '訂閱', installment: '分期' };
-export const groupOf = (c: RecurringCharge): ChargeGroup => c.installments_total ? 'installment' : (c.kind ?? 'bill');
+export { GROUP_LABELS, groupOf, type ChargeGroup };
 
 interface RecurringChargeDialogProps {
     open: boolean;
@@ -65,6 +63,9 @@ function RecurringChargeForm({ onOpenChange, charge, defaultGroup }: Omit<Recurr
     const [active, setActive] = useState(charge?.active ?? true);
     const [group, setGroup] = useState<ChargeGroup>(charge ? groupOf(charge) : (defaultGroup ?? 'bill'));
     const isInstallment = group === 'installment';
+    // Follows the kind's default until the owner picks one (Revision 6).
+    const [budgetGroup, setBudgetGroup] = useState<RecurringBudgetGroup | null>(charge ? budgetGroupOf(charge) : null);
+    const effectiveBudgetGroup = budgetGroup ?? DEFAULT_BUDGET_GROUP[group];
     const [total, setTotal] = useState(charge?.installments_total ? String(charge.installments_total) : "");
     const [firstMonth, setFirstMonth] = useState(charge?.first_charge_date?.slice(0, 7) ?? localToday().slice(0, 7));
     const [confirmDelete, setConfirmDelete] = useState(false);
@@ -84,6 +85,7 @@ function RecurringChargeForm({ onOpenChange, charge, defaultGroup }: Omit<Recurr
             pay_from_asset_id: payFrom === SELF_PAID ? null : Number(payFrom), interval_months: Number(interval),
             subscription_id: group === 'subscription' && subscription ? Number(subscription) : null, active, note: charge?.note ?? null,
             kind: group === 'subscription' ? 'subscription' : 'bill',
+            group_name: effectiveBudgetGroup,
             installments_total: isInstallment ? totalValue : null,
             first_charge_date: needsAnchor ? `${firstMonth}-01` : null,
         };
@@ -119,6 +121,12 @@ function RecurringChargeForm({ onOpenChange, charge, defaultGroup }: Omit<Recurr
                 <Label htmlFor="rc-name">名稱</Label>
                 <Input id="rc-name" value={name} onChange={(e) => setName(e.target.value)}
                     placeholder={group === 'subscription' ? 'Netflix' : group === 'installment' ? '筆電分期' : '中華電信'} />
+            </div>
+            <div className="space-y-2">
+                <Label htmlFor="rc-budget-group">歸在哪一組</Label>
+                <CustomSelect id="rc-budget-group" value={effectiveBudgetGroup} onChange={(v) => setBudgetGroup(v as RecurringBudgetGroup)}
+                    options={RECURRING_BUDGET_GROUPS.map(g => ({ value: g, label: GROUP_ZH[g] }))} />
+                <p className="text-xs text-muted-foreground">算進這一組的預算金額和比例；投資不算支出，所以不在這裡。</p>
             </div>
             <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">

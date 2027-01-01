@@ -74,4 +74,18 @@ describe('kind (Revision 5)', () => {
         expect(screen.getByRole('radio', { name: '週期性支出' })).toHaveAttribute('aria-checked', 'true');
         expect(screen.queryByLabelText('總期數')).toBeNull();
     });
+
+    it('follows the kind default for 歸在哪一組 until one is picked (Revision 6)', async () => {
+        render(<RecurringChargeDialog open onOpenChange={() => {}} charge={null} />);
+        expect(screen.getByLabelText('歸在哪一組')).toHaveValue('Fixed');
+        fireEvent.click(screen.getByRole('radio', { name: '訂閱' }));
+        expect(screen.getByLabelText('歸在哪一組')).toHaveValue('Living');
+        fill('歸在哪一組', 'Growth');
+        fireEvent.click(screen.getByRole('radio', { name: '週期性支出' }));
+        expect(screen.getByLabelText('歸在哪一組')).toHaveValue('Growth');
+        expect(screen.queryByRole('option', { name: '投資' })).toBeNull();
+        fill('名稱', '線上課程'); fill('每次金額', '300'); fill('每月幾號扣', '3');
+        fireEvent.click(screen.getByRole('button', { name: '儲存' }));
+        await waitFor(() => expect(api.createRecurringCharge).toHaveBeenCalledWith(expect.objectContaining({ group_name: 'Growth', kind: 'bill' })));
+    });
 });

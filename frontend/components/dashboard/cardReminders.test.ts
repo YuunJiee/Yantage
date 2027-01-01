@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Asset } from '@/lib/types';
-import { cardDueReminders, dueDateIn } from './cardReminders';
+import { cardDueReminders, dueDateIn, unmarkedPayments } from './cardReminders';
 
 let nextId = 1;
 const tx = (amount: number, date: string, is_transfer = false) =>
@@ -62,5 +62,25 @@ describe('cardDueReminders (docs/specs/card-due-reminder.md)', () => {
     it('lists the soonest first', () => {
         const r = cardDueReminders([card(1, 28), card(2, 24)], '2027-01-22');
         expect(r.map(x => x.asset.id)).toEqual([2, 1]);
+    });
+});
+
+
+describe('unmarkedPayments (Revision 1 R7)', () => {
+    it('finds the hand-typed decrease in the cycle: 中信卡 paid 12/22 for the 1/1 bill', () => {
+        const paidByHand = tx(-8674, '2026-12-22');
+        const c = card(17, 1, [tx(9000, '2026-12-04'), paidByHand, tx(26283, '2027-01-01')]);
+        expect(cardDueReminders([c], '2027-01-02')).toEqual([expect.objectContaining({ dueDate: '2027-01-01', daysUntil: -1 })]);
+        expect(unmarkedPayments(c, '2027-01-01')).toEqual([paidByHand]);
+    });
+
+    it('ignores transfers, increases and decreases from the previous cycle', () => {
+        const c = card(1, 25, [tx(9000, '2026-12-01'), tx(-500, '2027-01-03'), tx(-300, '2027-01-10', true), tx(200, '2027-01-12'), tx(-100, '2026-12-20')]);
+        expect(unmarkedPayments(c, '2027-01-25').map(t => t.amount)).toEqual([-500]);
+    });
+
+    it('once marked as a transfer, the reminder clears', () => {
+        const c = card(17, 1, [tx(9000, '2026-12-04'), tx(-8674, '2026-12-22', true), tx(26283, '2027-01-01')]);
+        expect(cardDueReminders([c], '2027-01-02')).toEqual([]);
     });
 });

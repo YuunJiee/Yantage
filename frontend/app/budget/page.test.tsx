@@ -151,7 +151,8 @@ describe('BudgetPage — 固定扣款 (docs/specs/recurring-charges.md)', () => 
         expect(screen.getByText(/固定扣款 \$599/)).toBeInTheDocument();
         expect(screen.getByText(/已預留待扣 \$1,900/)).toBeInTheDocument();
         expect(screen.getByText('筆電分期')).toBeInTheDocument();
-        expect(screen.getByText(/剩 7 期 · 剩餘 \$13,300 · 2027\/08 繳完/)).toBeInTheDocument();
+        expect(screen.getByText('分期·剩 7 期')).toBeInTheDocument();
+        expect(screen.getByText(/剩餘 \$13,300 · 2027\/08 繳完/)).toBeInTheDocument();
         state.charges = [];
     });
 });
@@ -174,14 +175,14 @@ describe('BudgetPage — Revision 4: 固定扣款 are part of the budget', () =>
         });
         state.charges = [bill(1, '電信費', 588), bill(2, '網路費', 1200, 3)];
         renderPage();
-        expect(screen.getByText(/總預算 = 類別 \$5,400 \+ 固定扣款 \$988/)).toBeInTheDocument();
+        expect(screen.getByText(/類別 \$5,400 \+ 固定扣款 \$988/)).toBeInTheDocument();
         expect(screen.getByRole('alert')).toHaveTextContent('可能重複：網路費');
         expect(screen.getAllByText('$6,388').length).toBeGreaterThan(0);   // 支出預算 and 總預算 include 988
         state.charges = [];
     });
 });
 
-describe('BudgetPage — Revision 5 groups and savings plans', () => {
+describe('BudgetPage — Revision 6: charges sit in their budget group; 本月計畫 is a flow', () => {
     const entry = { id: 1, period_start: '2027-01-20', period_end: '2027-02-19', card_spent: 0, card_spent_source: 'cards', other_spent: 0, recurring_charged: 0, plan_funded: 0, reviewed_at: null, updated_at: '' };
     const charge = (id: number, name: string, over: object = {}) => ({
         id, name, amount: 500, day_of_month: 5, pay_from_asset_id: null, subscription_id: null, active: true, note: null,
@@ -189,20 +190,23 @@ describe('BudgetPage — Revision 5 groups and savings plans', () => {
         remaining_installments: null, remaining_amount: null, created_at: '2026-01-01T00:00:00', ...over,
     });
 
-    it('lists 週期性支出, 訂閱 and 分期 apart', () => {
+    it('puts each charge in its budget group, tagged with its kind, and counts it in the group total', () => {
         reset();
         state.current.current = { period_start: '2027-01-20', period_end: '2027-02-19', card_spent: 0, card_spent_source: 'cards', recurring_charged: 0, recurring_pending: 0, updated_at: null, entry };
         state.charges = [
             charge(1, '電信費'),
             charge(2, 'Netflix', { kind: 'subscription' }),
-            charge(3, '筆電', { installments_total: 30, first_charge_date: '2026-12-01', remaining_installments: 29, remaining_amount: 14500 }),
+            charge(3, '筆電', { installments_total: 30, first_charge_date: '2026-12-01', remaining_installments: 29, remaining_amount: 14500, group_name: 'Growth' }),
         ];
+        state.budgets.categories = [{ id: 1, name: '吃飯', budget_amount: 5000, group_name: 'Living' }];
         renderPage();
         const group = (name: string) => screen.getByRole('heading', { name }).parentElement!.parentElement!;
-        expect(within(group('週期性支出')).getByText('電信費')).toBeInTheDocument();
-        expect(within(group('訂閱')).getByText('Netflix')).toBeInTheDocument();
-        expect(within(group('分期')).getByText('筆電')).toBeInTheDocument();
-        expect(within(group('訂閱')).queryByText('電信費')).toBeNull();
+        expect(within(group('固定生存')).getByText('電信費')).toBeInTheDocument();
+        expect(within(group('生活支出')).getByText('Netflix')).toBeInTheDocument();
+        expect(within(group('生活支出')).getByText('訂閱')).toBeInTheDocument();
+        expect(within(group('生活支出')).getByText('$5,500')).toBeInTheDocument();       // 吃飯 5,000 + Netflix 500
+        expect(within(group('成長')).getByText('分期·剩 29 期')).toBeInTheDocument();
+        expect(screen.getByText('週期性支出 $500 · 訂閱 $500 · 分期 $500')).toBeInTheDocument();
     });
 
     it('compares what dated savings plans need with the planned surplus', () => {
@@ -215,8 +219,10 @@ describe('BudgetPage — Revision 5 groups and savings plans', () => {
         state.budgets.categories = [{ id: 1, name: '吃飯', budget_amount: 27000, group_name: 'Living' }];
         state.goals = [{ id: 1, name: '日本畢旅', goal_type: 'SAVINGS', target_amount: 40000, target_date: '2027-06-30', asset_id: null }];
         renderPage();
-        // 6 periods (Jan–Jun 20th starts) → 40000 / 6 ≈ 6,667 needed vs 3,000 surplus
-        expect(screen.getByText(/存錢計畫每期需 \$6,667 · 預期結餘 \$3,000/)).toHaveTextContent('結餘不夠');
+        // 6 periods (Jan–Jun 20th starts) → 40000 / 6 ≈ 6,667; 30,000 − 27,000 − 6,667 = −3,667
+        expect(screen.getByText('− 存錢計畫每期').nextSibling).toHaveTextContent('$6,667');
+        expect(screen.getByText('−$3,667')).toBeInTheDocument();
+        expect(screen.getByText(/是存錢計畫讓結餘不夠/)).toBeInTheDocument();
         vi.useRealTimers();
     });
 });

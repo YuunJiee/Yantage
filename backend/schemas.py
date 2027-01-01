@@ -282,6 +282,8 @@ class SpendingPeriodUpdate(BaseModel):
 # ── Recurring charges (docs/specs/recurring-charges.md) ──────────────────────
 RECURRING_INTERVALS = (1, 2, 3, 6, 12)
 RecurringKind = Literal["bill", "subscription"]
+# Not "Investment": a charge is spending (recurring-charges.md Revision 6).
+RecurringGroup = Literal["Fixed", "Living", "Growth", "Unassigned"]
 
 def _check_interval(v):
     if v is not None and v not in RECURRING_INTERVALS:
@@ -306,6 +308,7 @@ class RecurringChargeCreate(BaseModel):
     first_charge_date: Optional[date] = None
     interval_months: int = 1
     kind: RecurringKind = "bill"
+    group_name: Optional[RecurringGroup] = None
 
     _interval = field_validator('interval_months')(_check_interval)
 
@@ -326,6 +329,8 @@ class RecurringChargeUpdate(BaseModel):
     first_charge_date: Optional[date] = None
     interval_months: Optional[int] = None
     kind: Optional[RecurringKind] = None
+    # null resets to the kind's default.
+    group_name: Optional[RecurringGroup] = None
 
     _not_null = field_validator('name', 'amount', 'day_of_month', 'active', 'interval_months', 'kind')(_reject_null)
     _interval = field_validator('interval_months')(_check_interval)
@@ -343,6 +348,7 @@ class RecurringCharge(BaseModel):
     first_charge_date: Optional[date] = None
     interval_months: int = 1
     kind: str = "bill"
+    group_name: Optional[str] = None
     # As of today; None for an ongoing bill.
     remaining_installments: Optional[int] = None
     remaining_amount: Optional[float] = None

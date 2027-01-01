@@ -151,7 +151,7 @@ Exchange/wallet connections used to auto-sync crypto asset balances.
 
 `/api/spending/periods/current` also returns `recurring_charged` (bank-paid bills and, with card tracking, card installments already charged) and `recurring_pending` (still to come, set aside from 今天還能花); `/periods` rows carry `recurring_charged`.
 
-Each charge has `kind`: `bill` (週期性支出, the default) or `subscription` (訂閱). Installments are the charges with `installments_total`. `kind` only decides how charges are grouped on the page (Revision 5).
+Each charge has `kind`: `bill` (週期性支出, the default) or `subscription` (訂閱). Installments are the charges with `installments_total`. `kind` only labels the charge on the page (Revision 5). `group_name` is the budget group it counts in: `Fixed`, `Living`, `Growth` or `Unassigned`. `Investment` is a 422, and `null` means the kind's default, resolved by the frontend (Revision 6).
 
 Due charges are auto-posted onto their paying account by an hourly scheduler job (`recurring_postings_job`, also at startup) — see Revision 3 R8.
 

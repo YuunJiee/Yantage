@@ -3,6 +3,10 @@ import { render, screen, fireEvent } from '@testing-library/react';
 
 const dash = vi.hoisted(() => ({ assets: [] as unknown[], charges: [] as unknown[] }));
 vi.mock('@/lib/hooks', () => ({ useDashboard: () => dash, useRecurringCharges: () => ({ charges: dash.charges }) }));
+vi.mock('./MarkPaidSheet', () => ({
+    MarkPaidSheet: ({ card, payments }: { card: { name: string } | null; payments: { amount: number }[] }) =>
+        card ? <div>marking {card.name} {payments.map(p => p.amount).join(',')}</div> : null,
+}));
 vi.mock('@/components/budget/CardPaymentDialog', () => ({
     CardPaymentDialog: ({ open, cardId }: { open: boolean; cardId?: number }) => open ? <div>paying {cardId}</div> : null,
 }));
@@ -46,5 +50,17 @@ describe('CardDueReminders (docs/specs/card-due-reminder.md)', () => {
         render(<PrivacyProvider><CardDueReminders /></PrivacyProvider>);
         expect(screen.getByText('2 天後：中華電信 $599')).toBeInTheDocument();
         dash.charges = [];
+    });
+
+    it('offers 已經繳過了 when the cycle has a hand-typed decrease (Revision 1 R7)', () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date(2027, 0, 2, 12));
+        dash.assets = [{ ...card(17, '中信卡', 1), transactions: [
+            { id: 1, asset_id: 17, amount: 9000, buy_price: 1, date: '2026-12-04T10:00:00' },
+            { id: 2, asset_id: 17, amount: -8674, buy_price: 1, date: '2026-12-22T10:00:00' },
+        ] }];
+        render(<PrivacyProvider><CardDueReminders /></PrivacyProvider>);
+        fireEvent.click(screen.getByRole('button', { name: '已經繳過了？' }));
+        expect(screen.getByText('marking 中信卡 -8674')).toBeInTheDocument();
     });
 });

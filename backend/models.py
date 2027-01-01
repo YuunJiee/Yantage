@@ -152,6 +152,8 @@ class RecurringCharge(Base):
     interval_months = Column(Integer, default=1)
     # "bill" 週期性支出 | "subscription" 訂閱 — presentation only (Revision 5).
     kind = Column(String, default="bill")
+    # Budget group; null = the kind's default, resolved by the frontend (Revision 6).
+    group_name = Column(String, nullable=True)
     # Newest charge date already written onto the paying account by auto-posting (R8).
     last_posted_date = Column(Date, nullable=True)
     # A charge only counts from the day it was listed, so adding one never rewrites past periods.

@@ -28,6 +28,22 @@ export function chargeDateIn(c: RecurringCharge, start: string, end: string): st
 
 export const isFinished = (c: RecurringCharge) => c.remaining_installments === 0;
 
+/** How a charge is paid — the three kinds the owner keeps apart (Revision 5). */
+export type ChargeGroup = 'bill' | 'subscription' | 'installment';
+export const GROUP_LABELS: Record<ChargeGroup, string> = { bill: '週期性支出', subscription: '訂閱', installment: '分期' };
+export const groupOf = (c: RecurringCharge): ChargeGroup => c.installments_total ? 'installment' : (c.kind ?? 'bill');
+
+/** What a charge is for — a budget group, never Investment (Revision 6). */
+export type RecurringBudgetGroup = NonNullable<RecurringCharge['group_name']>;
+export const RECURRING_BUDGET_GROUPS: RecurringBudgetGroup[] = ['Fixed', 'Living', 'Growth', 'Unassigned'];
+export const DEFAULT_BUDGET_GROUP: Record<ChargeGroup, RecurringBudgetGroup> = { bill: 'Fixed', subscription: 'Living', installment: 'Living' };
+export const budgetGroupOf = (c: RecurringCharge): RecurringBudgetGroup => c.group_name ?? DEFAULT_BUDGET_GROUP[groupOf(c)];
+
+/** Monthly average of the charges in the given budget groups (G1, G2). */
+export function monthlyInGroups(charges: RecurringCharge[], groups: readonly string[]): number {
+    return monthlyRecurringTotal(charges.filter(c => groups.includes(budgetGroupOf(c))));
+}
+
 export interface UpcomingCharge { charge: RecurringCharge; date: string; daysUntil: number }
 
 /** Bills due today … in RECURRING_REMIND_DAYS days, of at least the reminder amount (R6). */

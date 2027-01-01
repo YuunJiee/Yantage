@@ -22,3 +22,18 @@ Approved 2027-01-01. The owner picked it as the next improvement. Frontend only:
 
 ## Test plan
 Pure function `cardDueReminders(assets, today)`: the window edges (7 days before, the day itself, 5 days after, 6 days after), month clamping, a payment clearing the reminder (inside and outside the cycle), a zero balance, no due day, non-card liabilities, sort order. Component: the line renders and tapping opens 繳卡費 with the card preselected.
+
+---
+
+# Revision 1: 「已經繳過了」 marks an earlier balance change as the payment (Approved, 2027-01-02)
+
+## Why
+The owner paid 中信卡's bill (due 1/1) on 12/22, before 繳卡費 existed, by lowering the card balance by hand. That change is an ordinary adjustment (`is_transfer = false`), so R3 didn't count it and the home page showed 「已逾期」.
+
+## Rule
+- **R7.** A reminder offers 「已經繳過了？」 when the card has ordinary decreases (`is_transfer = false`, `amount < 0`) inside the R3 window. It lists them (date, amount), and 「是這筆」 sets that row's `is_transfer = true`. The row then counts as the payment under R3, and with card tracking it no longer reads as a refund.
+- Nothing else changes: the amount and the date stay as they are, and the cash account is not touched. It was already lowered by hand back then.
+- When the window holds no such row, the option is hidden. 繳卡費 itself is the way to record a payment.
+
+## API
+None new: `PUT /api/assets/transactions/{id}` `{is_transfer: true}`.

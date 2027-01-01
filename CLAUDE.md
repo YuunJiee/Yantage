@@ -97,10 +97,10 @@ frontend/
 │   ├── page.tsx                   # 總覽（分頁）
 │   ├── assets/page.tsx            # 資產（分頁）：資產清單、新增、串接
 │   ├── budget/page.tsx            # 預算（分頁）
-│   ├── more/page.tsx              # 更多（分頁）：分帳訂閱、設定的入口
+│   ├── more/page.tsx              # 更多（分頁）：所有頁面與設定的總入口，每列顯示目前狀態（docs/specs/navigation.md Revision 1）
 │   ├── history/page.tsx           # 歷史紀錄（從資產進入）
 │   ├── subscriptions/page.tsx     # 訂閱分帳（從更多進入）
-│   └── settings/page.tsx          # 全域設定（從更多進入）：匯出、重置
+│   └── settings/page.tsx          # 更多 → 資料：匯出、重置
 ├── components/
 │   ├── nav/                       # 導覽（docs/specs/navigation.md）
 │   │   ├── navConfig.ts           # TABS / activeTab() / parentOf()
@@ -132,7 +132,8 @@ frontend/
 │   │   ├── NetWorthHero.tsx
 │   │   ├── SpendingLine.tsx       # 「今天還能花 · 本期預算剩 · 還剩 N 天」
 │   │   ├── CardDueReminders.tsx   # 「中信卡 1/25 繳款 · 還有 3 天」→ 點了開繳卡費（docs/specs/card-due-reminder.md）
-│   │   ├── cardReminders.ts       # 純函式：哪張卡該提醒
+│   │   ├── cardReminders.ts       # 純函式：哪張卡該提醒、這期有哪些手動調低的餘額（可能是繳款）
+│   │   ├── MarkPaidSheet.tsx      # 「已經繳過了？」把那筆標成繳卡費
 │   │   ├── PeriodReviewCard.tsx   # 上一期結算：已花 vs 預算、存下、淨值變化、各存錢計畫存入 → 確認（docs/specs/period-review.md）
 │   │   └── SortableSections.tsx   # 拖拉排序 + localStorage 持久化，跟顯示內容脫鉤
 │   ├── budget/                    # app/budget/page.tsx 的子元件（含 Income）
@@ -142,7 +143,7 @@ frontend/
 │   │   ├── savingsMetrics.ts      # 純函式：存錢計畫進度/每期要存多少、扣掉計畫支付的支出、結算卡片何時顯示
 │   │   ├── SpendingDialog.tsx     # 更新本期或修改過去一期的支出（追蹤信用卡時改填各卡總欠款）
 │   │   ├── CardPaymentDialog.tsx  # ＋ → 繳卡費：卡片與現金帳戶各一筆轉帳，不算支出
-│   │   ├── RecurringSection.tsx   # 預算頁 週期性支出 / 訂閱 / 分期 三組清單（含分期剩幾期）
+│   │   ├── RecurringSection.tsx   # 固定扣款總覽一行 + 放在各預算組卡片裡的扣款列（種類標籤、分期剩幾期）
 │   │   ├── RecurringChargeDialog.tsx
 │   │   ├── recurringMetrics.ts    # 純函式：本期扣款日、3 天內提醒、每月總額
 │   │   ├── BudgetCategoryFormSheet.tsx
@@ -190,10 +191,11 @@ frontend/
 ## Design Principles
 
 - **手機優先**：底部分頁（總覽／資產／＋／預算／更多），桌機改成左側欄；＋ 放最常做的事（更新本期支出）
-- **設定跟著功能走**：各頁右上角齒輪只放該頁的設定；全域設定（匯出、重置）在 更多 → 設定
-- **不常用的頁面收進更多**：分帳訂閱、設定；歷史紀錄從資產進入
+- **設定跟著功能走**：各頁右上角齒輪只放該頁的設定；更多 是所有頁面與設定的總入口（同一批設定元件）
+- **不常用的頁面收進更多**：歷史紀錄、分帳訂閱、各頁設定、手機通知、資料
 - **內容放進卡片**：每個區塊（淨值、本期支出、可拖拉的區塊、預算各組）都是 `rounded-2xl border border-border bg-card` 的卡片，背景留白分隔，不讓內容直接貼在底色上
-- **預算 = 類別 + 固定扣款**：固定會扣的只列在固定扣款（平均每月算進預算），類別只放會變動的支出（docs/specs/recurring-charges.md Revision 4）；固定扣款分成 週期性支出 / 訂閱 / 分期 三組（Revision 5）
+- **預算 = 類別 + 固定扣款**：固定會扣的只列在固定扣款（平均每月算進預算），類別只放會變動的支出（docs/specs/recurring-charges.md Revision 4）；每筆固定扣款有種類（週期性支出／訂閱／分期）也歸在某個預算組，算進該組金額（Revision 5、6）
+- **投資算預算、不算支出**：本月計畫是 收入 − 支出預算 − 投資 − 存錢計畫 = 自由結餘
 - **zh-TW only**：無多語言切換
 
 ### 主頁面結構

@@ -41,6 +41,18 @@ function isPaid(asset: Asset, prevDue: string, due: string): boolean {
     });
 }
 
+/** R7: ordinary decreases in the R3 window — likely a payment typed in by hand. */
+export function unmarkedPayments(asset: Asset, dueDate: string): NonNullable<Asset['transactions']> {
+    const y = +dueDate.slice(0, 4), m = +dueDate.slice(5, 7);
+    const prev = new Date(y, m - 2, 1);
+    const prevDue = dueDateIn(prev.getFullYear(), prev.getMonth() + 1, asset.payment_due_day ?? +dueDate.slice(8, 10));
+    const from = addDays(prevDue, OVERDUE_GRACE_DAYS), to = addDays(dueDate, OVERDUE_GRACE_DAYS);
+    return (asset.transactions ?? []).filter(t => {
+        const day = t.date.slice(0, 10);
+        return !t.is_transfer && t.amount < 0 && day > from && day <= to;
+    });
+}
+
 export function cardDueReminders(assets: Asset[], today: string): CardReminder[] {
     const reminders: CardReminder[] = [];
     for (const asset of creditCards(assets)) {
