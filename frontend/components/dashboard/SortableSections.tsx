@@ -85,7 +85,9 @@ export function SortableSections({ sections, initialOrder }: SortableSectionsPro
     const byId = new Map(sections.map(s => [s.id, s]));
 
     return (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+        // A fixed id: without one dnd-kit numbers aria-describedby from a module-level counter,
+        // which the server and each client mount advance differently (hydration mismatch).
+        <DndContext id="dashboard-sections" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
             <SortableContext items={sectionOrder} strategy={verticalListSortingStrategy}>
                 <div className="flex flex-col gap-8">
                     {sectionOrder.map(id => {
