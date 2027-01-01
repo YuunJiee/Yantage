@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from cryptography.hazmat.primitives import serialization
-from py_vapid import Vapid01
+from py_vapid import Vapid01, Vapid02
 from pywebpush import WebPushException, webpush
 from sqlalchemy.orm import Session
 
@@ -121,13 +121,15 @@ def _push(db: Session, payload: dict) -> int:
     """Send to every subscription; drop the ones the push service says are gone (N3)."""
     repo = NotificationRepository(db)
     private_pem, _ = vapid_keys(db)
+    # pywebpush reads a str as a file path or base64 DER, never PEM: hand it a parsed key.
+    vapid = Vapid02.from_pem(private_pem.encode())
     delivered = 0
     for sub in repo.subscriptions():
         try:
             webpush(
                 subscription_info={"endpoint": sub.endpoint, "keys": {"p256dh": sub.p256dh, "auth": sub.auth}},
                 data=json.dumps(payload, ensure_ascii=False),
-                vapid_private_key=private_pem,
+                vapid_private_key=vapid,
                 vapid_claims={"sub": VAPID_CONTACT},
                 ttl=12 * 3600,
             )

@@ -1,4 +1,4 @@
-"""手機通知 — docs/specs/notifications.md. pywebpush is always mocked."""
+"""手機通知 — docs/specs/notifications.md. pywebpush is mocked, except one test that runs it for real up to the HTTP post."""
 
 from datetime import date, datetime
 
@@ -131,3 +131,30 @@ def test_send_due_without_subscribers_logs_nothing(db, today, sent):
     _card(db, 25)
     assert notification_service.send_due(db, date(2027, 1, 22)) == 0
     assert db.query(models.NotificationLog).count() == 0
+
+
+def test_real_pywebpush_accepts_our_stored_key(client, db, monkeypatch):
+    """Regression (prod 500, 2027-01-02): the stored PEM must be usable by the real pywebpush.
+    Only the HTTP post is replaced; key parsing, VAPID signing and payload encryption are real."""
+    import base64
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    import pywebpush
+
+    browser_key = ec.generate_private_key(ec.SECP256R1())
+    p256dh = base64.urlsafe_b64encode(browser_key.public_key().public_bytes(
+        serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)).decode().rstrip("=")
+    auth = base64.urlsafe_b64encode(b"0123456789abcdef").decode().rstrip("=")
+    client.post("/api/notifications/subscriptions", json={"endpoint": "https://fcm.googleapis.com/fcm/send/x", "keys": {"p256dh": p256dh, "auth": auth}})
+
+    posted = []
+
+    class Ok:
+        status_code = 201
+        text = ""
+        headers: dict = {}
+
+    monkeypatch.setattr(pywebpush.requests, "post", lambda url, **kw: posted.append((url, kw["headers"])) or Ok())
+    r = client.post("/api/notifications/test")
+    assert r.status_code == 200 and r.json() == {"sent": 1}
+    assert posted[0][1]["Authorization"].startswith("vapid t=")
