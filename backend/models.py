@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Boolean
+from sqlalchemy import Column, Integer, String, Float, Date, DateTime, ForeignKey, Boolean
 from sqlalchemy.orm import relationship
 from datetime import datetime
 from .database import Base
@@ -86,6 +86,19 @@ class IncomeItem(Base):
     name = Column(String, index=True)          # e.g. "Salary", "Dividend"
     amount = Column(Float)                     # Expected monthly income
     created_at = Column(DateTime, default=datetime.now)
+
+class SpendingPeriod(Base):
+    """What was actually spent in one budget period, as two hand-entered
+    totals (docs/specs/monthly-review.md). Bounds are stored, not derived,
+    so changing budget_start_day never moves a past period."""
+    __tablename__ = "spending_periods"
+
+    id = Column(Integer, primary_key=True, index=True)
+    period_start = Column(Date, unique=True, nullable=False)
+    period_end = Column(Date, nullable=False)
+    card_spent = Column(Float, nullable=False, default=0)
+    other_spent = Column(Float, nullable=False, default=0)
+    updated_at = Column(DateTime, default=datetime.now, onupdate=datetime.now)
 
 class SystemSetting(Base):
     __tablename__ = "system_settings"

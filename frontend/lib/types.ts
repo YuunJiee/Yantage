@@ -72,6 +72,22 @@ export interface IncomeItem {
     created_at: string;
 }
 
+/** One budget period's actual spending (docs/specs/monthly-review.md). Dates are 'YYYY-MM-DD'. */
+export interface SpendingPeriod {
+    id: number;
+    period_start: string;
+    period_end: string;
+    card_spent: number;
+    other_spent: number;
+    updated_at: string;
+}
+
+export interface SpendingCurrent {
+    period_start: string;
+    period_end: string;
+    entry: SpendingPeriod | null;
+}
+
 export interface DashboardData {
     net_worth: number;
     total_pl: number;

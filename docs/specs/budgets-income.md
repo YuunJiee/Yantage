@@ -118,7 +118,7 @@ Full request/response schemas in `../API.md`; this spec calls out behavior not o
 
 ## Non-Goals
 - No month-cycle/period scoping (`budget_start_day` stays unconsumed — Decision 3).
-- No actual-spending tracking or budget-vs-actual comparison — R1 is this domain's deliberate shape, not a gap; connecting budgets to real `Transaction` data would be a materially larger feature (essentially a category-tagged expense ledger), not in scope here.
+- *(Lifted at the period-total level by `monthly-review.md`, 2027-01-01 — budgets are now compared with two hand-entered spending totals per period; per-category actuals remain out of scope.)* No actual-spending tracking or budget-vs-actual comparison — R1 is this domain's deliberate shape, not a gap; connecting budgets to real `Transaction` data would be a materially larger feature (essentially a category-tagged expense ledger), not in scope here.
 - No change to the Settings-owned `emergency_fund_*` keys' unused status — already decided in `settings-system.md` Decision 3 (confirmed planned-but-unbuilt), not revisited.
 - No single-item `GET /api/budgets/categories/{id}` or `GET /api/income/items/{id}` endpoint — nothing needs it; not added speculatively.
 - `color`'s lack of validation (see Decision 5's contrast) is deliberate, not an oversight left unaddressed.

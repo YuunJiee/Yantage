@@ -31,6 +31,7 @@ backend/
 │   ├── goal_repo.py          # thin CrudRepository subclass
 │   ├── budget_repo.py        # thin CrudRepository subclass
 │   ├── income_repo.py        # thin CrudRepository subclass
+│   ├── spending_repo.py      # SpendingPeriod: get_containing / latest_ended_before / list_recent
 │   └── subscription_repo.py
 ├── services/
 │   ├── price_service.py
@@ -41,6 +42,7 @@ backend/
 │   ├── asset_service.py      # value_twd/unrealized_pl/roi enrichment (sits above asset_repo)
 │   ├── subscription_service.py  # cycle creation (auto one payment per member) — moved out of subscription_repo
 │   ├── settings_service.py
+│   ├── spending_service.py   # current spending period from budget_start_day (docs/specs/monthly-review.md)
 │   ├── system_service.py     # backup/export-csv/reset/refresh
 │   ├── ticker_lookup_service.py
 │   └── providers/
@@ -58,6 +60,7 @@ backend/
 │   ├── goals.py
 │   ├── budgets.py
 │   ├── income.py
+│   ├── spending.py
 │   ├── settings.py
 │   ├── integrations.py
 │   ├── subscriptions.py
@@ -69,10 +72,11 @@ backend/
     ├── category_rules.py      # is_negative_category() — replaces 3 duplicated Liabilities checks
     ├── provider_rules.py      # is_provider_managed() — single guard for "is this asset provider-synced"
     ├── secrets.py             # API-key / settings-value masking
+    ├── budget_period.py       # period_bounds() — spending-period start/end from budget_start_day
     └── hmac_signing.py        # MAX / Pionex request signing
 ```
 
-See `docs/API.md` for the full endpoint reference grouped by domain, and `docs/specs/` for the per-domain business-rule specs written during the spec-first + TDD rewrite (`settings-system.md`, `assets-transactions.md`, `goals.md`, `budgets-income.md`, `subscriptions.md`) — each documents that domain's data model, business rules, and the explicit decisions behind anything non-obvious; check there before re-deriving behavior from code alone.
+See `docs/API.md` for the full endpoint reference grouped by domain, and `docs/specs/` for the per-domain business-rule specs written during the spec-first + TDD rewrite (`settings-system.md`, `assets-transactions.md`, `goals.md`, `budgets-income.md`, `subscriptions.md`), plus `monthly-review.md` for the first new feature written the same way (本期支出) — each documents that domain's data model, business rules, and the explicit decisions behind anything non-obvious; check there before re-deriving behavior from code alone.
 
 Tests live in `backend/tests/` (`python -m pytest backend/tests -q`). `backend/requirements-dev.txt`
 adds pytest/pytest-mock/httpx on top of `requirements.txt` — the `client` fixture in `conftest.py`
@@ -108,10 +112,13 @@ frontend/
 │   ├── PrivacyProvider.tsx
 │   ├── dashboard/                 # DashboardClient 的子元件
 │   │   ├── NetWorthHero.tsx
+│   │   ├── SpendingLine.tsx       # 「今天還能花 · 本期預算剩 · 還剩 N 天」
 │   │   └── SortableSections.tsx   # 拖拉排序 + localStorage 持久化，跟顯示內容脫鉤
 │   ├── budget/                    # app/budget/page.tsx 的子元件（含 Income）
 │   │   ├── constants.ts           # COLOR_OPTIONS / MACRO_GROUPS / GROUP_ZH / 差額與緊急預備金門檻常數
 │   │   ├── budgetMetrics.ts       # 純函式：差額/緊急預備金/投資佔比計算
+│   │   ├── spendingMetrics.ts     # 純函式：支出預算/每日可花/儲蓄率（本期支出）
+│   │   ├── SpendingDialog.tsx     # 更新本期或修改過去一期的支出
 │   │   ├── BudgetCategoryFormSheet.tsx
 │   │   └── IncomeItemDialog.tsx
 │   ├── subscriptions/             # app/subscriptions/page.tsx 的子元件
@@ -166,6 +173,7 @@ frontend/
 │  Yantage           👁  ⚙   │  ← TopBar
 ├─────────────────────────────┤
 │  淨值大數字 + 月變動          │
+│  今天還能花 · 本期預算剩       │
 │  資產分佈（圓餅圖）            │
 │  淨值趨勢折線圖 [區間選擇]     │
 │  風險指標：年化報酬率/最大回撤  │

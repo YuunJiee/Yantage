@@ -6,17 +6,17 @@ import { usePrivacy } from "@/components/PrivacyProvider";
 import { usePrivateMoney } from '@/lib/usePrivateMoney';
 import { cn, formatMoney } from '@/lib/utils';
 import { createBudgetCategory, updateBudgetCategory, deleteBudgetCategory } from '@/lib/api';
-import { useBudgetCategories, useIncomeItems, useDashboard } from '@/lib/hooks';
+import { useBudgetCategories, useIncomeItems, useDashboard, useSpendingCurrent, useSpendingPeriods, useSetting } from '@/lib/hooks';
 import { useFormSubmit } from '@/lib/useFormSubmit';
 import { useToast } from '@/components/ui/toast';
 import { AssetIcon } from '@/components/IconPicker';
 import { IncomeItemDialog } from '@/components/budget/IncomeItemDialog';
 import { PageError } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import type { BudgetCategory, IncomeItem } from '@/lib/types';
+import type { BudgetCategory, IncomeItem, SpendingPeriod } from '@/lib/types';
 import {
     getColors, MACRO_GROUPS, GROUP_ZH,
-    DEFICIT_WARNING_THRESHOLD, INVESTMENT_RATIO_HEALTHY_THRESHOLD, EMERGENCY_FUND_TARGET_MONTHS,
+    DEFICIT_WARNING_THRESHOLD, INVESTMENT_RATIO_HEALTHY_THRESHOLD, DEFAULT_EMERGENCY_FUND_TARGET_MONTHS,
 } from '@/components/budget/constants';
 import {
     computeTotalIncome,
@@ -26,6 +26,10 @@ import {
     groupBudgetsByMacroGroup,
 } from '@/components/budget/budgetMetrics';
 import { BudgetCategoryFormSheet, type BudgetFormState } from '@/components/budget/BudgetCategoryFormSheet';
+import { SpendingDialog } from '@/components/budget/SpendingDialog';
+import {
+    computeSpendingBudget, computeFixedBudget, computePeriodStatus, computeSavingsRate, formatPeriodRange, localToday,
+} from '@/components/budget/spendingMetrics';
 
 export default function BudgetPage() {
     const { toast } = useToast();
@@ -44,9 +48,23 @@ export default function BudgetPage() {
         refresh: refreshDashboard,
     } = useDashboard();
 
-    const isLoading = budgetsLoading || incomeLoading || dashboardLoading;
-    const isError = budgetsError || incomeError || dashboardError;
-    const refreshAll = () => { refreshBudgets(); refreshIncome(); refreshDashboard(); };
+    const {
+        current: spendingCurrent, isLoading: currentLoading, isError: currentError, refresh: refreshCurrent,
+    } = useSpendingCurrent();
+    const {
+        periods: spendingPeriods, isLoading: periodsLoading, isError: periodsError, refresh: refreshPeriods,
+    } = useSpendingPeriods();
+    // An unreadable setting falls back to the default rather than failing the whole page.
+    const { value: emergencyMonthsRaw, isLoading: emergencyMonthsLoading } = useSetting('emergency_fund_target_months');
+    const emergencyMonths = Number(emergencyMonthsRaw) > 0 ? Number(emergencyMonthsRaw) : DEFAULT_EMERGENCY_FUND_TARGET_MONTHS;
+
+    const isLoading = budgetsLoading || incomeLoading || dashboardLoading || currentLoading || periodsLoading || emergencyMonthsLoading;
+    const isError = budgetsError || incomeError || dashboardError || currentError || periodsError;
+    const refreshAll = () => { refreshBudgets(); refreshIncome(); refreshDashboard(); refreshCurrent(); refreshPeriods(); };
+
+    const [spendingDialog, setSpendingDialog] = useState<{ open: boolean; period: SpendingPeriod | null; isCurrent: boolean }>(
+        { open: false, period: null, isCurrent: true },
+    );
 
     const [isBudgetDialogOpen, setIsBudgetDialogOpen] = useState(false);
     const [confirmBudgetDelete, setConfirmBudgetDelete] = useState(false);
@@ -101,7 +119,18 @@ export default function BudgetPage() {
     const deficit = totalIncome - totalBudget;
     const investmentRatio = computeInvestmentRatio(categories, totalIncome);
     const { fluidAssetsTotal, target: emergencyFundTarget, progress: emergencyFundProgress } =
-        computeEmergencyFund(categories, dashboard?.assets ?? []);
+        computeEmergencyFund(categories, dashboard?.assets ?? [], emergencyMonths);
+
+    const spendingBudget = computeSpendingBudget(categories);
+    const afterFixed = totalIncome - computeFixedBudget(categories);
+    const currentEntry = spendingCurrent?.entry ?? null;
+    const currentSpent = currentEntry ? currentEntry.card_spent + currentEntry.other_spent : 0;
+    const periodStatus = spendingCurrent ? computePeriodStatus({
+        periodStart: spendingCurrent.period_start, periodEnd: spendingCurrent.period_end,
+        spendingBudget, spent: currentSpent, today: localToday(),
+    }) : null;
+    const closedPeriods = spendingPeriods.filter(p => p.id !== currentEntry?.id).slice(0, 6);
+    const openCurrentSpending = () => setSpendingDialog({ open: true, period: currentEntry, isCurrent: true });
 
     const deficitStatus = deficit > 0
         ? { icon: ShieldCheck, color: 'text-trend-up', label: '安全 · 可儲蓄' }
@@ -134,6 +163,95 @@ export default function BudgetPage() {
 
             {header}
 
+            {/* ── 本期支出 ─────────────────────────────── */}
+            {spendingCurrent && periodStatus && (
+                <section className="mb-8" aria-labelledby="spending-heading">
+                    <div className="flex items-center justify-between mb-4">
+                        <h2 id="spending-heading" className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
+                            本期支出
+                            <span className="ml-2 normal-case tracking-normal font-normal">
+                                {formatPeriodRange(spendingCurrent.period_start, spendingCurrent.period_end)} · 還剩 {periodStatus.daysLeft} 天
+                            </span>
+                        </h2>
+                        {currentEntry && (
+                            <button type="button" onClick={openCurrentSpending} className="-my-1 flex items-center gap-1 py-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
+                                <Pencil className="w-3.5 h-3.5" /> 更新
+                            </button>
+                        )}
+                    </div>
+
+                    {!currentEntry ? (
+                        <div className="rounded-2xl border border-dashed border-border px-4 py-8 text-center">
+                            <p className="text-sm text-muted-foreground mb-3">本期還沒記錄支出</p>
+                            <Button variant="outline" onClick={openCurrentSpending}>記錄本期支出</Button>
+                        </div>
+                    ) : (
+                        <>
+                            <div className="grid grid-cols-3 divide-x divide-border/50 mb-4">
+                                <div className="pr-3 sm:pr-6">
+                                    <div className="text-[11px] text-muted-foreground mb-1.5">已花</div>
+                                    <div className="font-display text-xl sm:text-2xl font-medium tabular-nums leading-none">{privateMoney(currentSpent)}</div>
+                                </div>
+                                <div className="px-3 sm:px-6">
+                                    <div className="text-[11px] text-muted-foreground mb-1.5">支出預算</div>
+                                    <div className="font-display text-xl sm:text-2xl font-medium tabular-nums leading-none">{privateMoney(spendingBudget)}</div>
+                                </div>
+                                <div className="pl-3 sm:pl-6">
+                                    <div className={cn('text-[11px] mb-1.5', periodStatus.overspent ? 'font-medium text-trend-down' : 'text-muted-foreground')}>
+                                        {periodStatus.overspent ? '已超支' : '今天還能花'}
+                                    </div>
+                                    <div className={cn('font-display text-xl sm:text-2xl font-medium tabular-nums leading-none', periodStatus.overspent && 'text-trend-down')}>
+                                        {periodStatus.overspent
+                                            ? privateMoney(-periodStatus.remaining)
+                                            : privateMoney(periodStatus.dailyAllowance, '••••', { maximumFractionDigits: 0 })}
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
+                                <div
+                                    className={cn('h-full rounded-full', periodStatus.overspent ? 'bg-trend-down' : 'bg-foreground/70')}
+                                    style={{ width: `${(periodStatus.usedRatio ?? 0) * 100}%` }}
+                                />
+                            </div>
+                            <p className="text-[11px] text-muted-foreground mt-1.5 tabular-nums">
+                                信用卡 {privateMoney(currentEntry.card_spent)} · 其他 {privateMoney(currentEntry.other_spent)}
+                                {spendingBudget > 0 && !periodStatus.overspent && <> · 本期預算剩 {privateMoney(periodStatus.remaining)}</>}
+                            </p>
+                        </>
+                    )}
+
+                    {closedPeriods.length > 0 && (
+                        <div className="mt-6">
+                            <h3 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3">過去幾期</h3>
+                            <div className="rounded-2xl border border-border bg-card divide-y divide-border/50">
+                                {closedPeriods.map(p => {
+                                    const spent = p.card_spent + p.other_spent;
+                                    const rate = computeSavingsRate(totalIncome, spent);
+                                    return (
+                                        <button
+                                            type="button"
+                                            key={p.id}
+                                            onClick={() => setSpendingDialog({ open: true, period: p, isCurrent: false })}
+                                            className="grid w-full grid-cols-3 items-center gap-2 px-4 py-3 text-left hover:bg-muted/40 transition-colors"
+                                        >
+                                            <span className="text-sm font-medium tabular-nums">{formatPeriodRange(p.period_start, p.period_end)}</span>
+                                            <span className={cn('text-sm tabular-nums', spendingBudget > 0 && spent > spendingBudget && 'text-trend-down')}>
+                                                {privateMoney(spent)}
+                                                <span className="text-muted-foreground text-xs"> / {privateMoney(spendingBudget)}</span>
+                                            </span>
+                                            <span className="text-right text-xs text-muted-foreground tabular-nums">
+                                                {rate === null ? '—' : `儲蓄率 ${(rate * 100).toFixed(0)}%`}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            <p className="text-[11px] text-muted-foreground mt-1.5">以目前的預算與預期收入計算</p>
+                        </div>
+                    )}
+                </section>
+            )}
+
             {/* ── 差額概覽 ─────────────────────────────── */}
             <section className="mb-8">
                 <h2 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-4">本月差額</h2>
@@ -163,11 +281,15 @@ export default function BudgetPage() {
                     </div>
                 </div>
 
+                <p className="-mt-3 mb-6 text-[11px] text-muted-foreground tabular-nums">
+                    固定收支之後剩 {privateMoney(afterFixed)}（總收入 − 固定生存預算）
+                </p>
+
                 {/* Secondary metrics */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="rounded-2xl border border-border bg-card px-4 py-3">
                         <div className="flex justify-between items-center mb-2">
-                            <span className="text-xs text-muted-foreground">緊急預備金（{EMERGENCY_FUND_TARGET_MONTHS} 個月）</span>
+                            <span className="text-xs text-muted-foreground">緊急預備金（{emergencyMonths} 個月）</span>
                             <span className="text-sm font-semibold tabular-nums">{emergencyFundProgress.toFixed(0)}%</span>
                         </div>
                         <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
@@ -293,6 +415,13 @@ export default function BudgetPage() {
                     )}
                 </div>
             </div>
+
+            <SpendingDialog
+                open={spendingDialog.open}
+                onOpenChange={(open) => setSpendingDialog(d => ({ ...d, open }))}
+                period={spendingDialog.period}
+                isCurrent={spendingDialog.isCurrent}
+            />
 
             {/* Income Dialog */}
             <IncomeItemDialog open={isIncomeDialogOpen} onOpenChange={setIsIncomeDialogOpen} onSave={refreshIncome} editingItem={editingIncomeItem} />

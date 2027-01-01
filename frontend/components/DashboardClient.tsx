@@ -10,6 +10,7 @@ import { getAssetDisplayValue } from './AssetAccordion/helpers';
 import type { Goal, DashboardData, ForecastResponse } from '@/lib/types';
 
 import { NetWorthHero } from './dashboard/NetWorthHero';
+import { SpendingLine } from './dashboard/SpendingLine';
 import { SortableSections } from './dashboard/SortableSections';
 import { AssetAccordion } from './AssetAccordion';
 import { AssetAllocationWidget } from './AssetAllocationWidget';
@@ -73,6 +74,8 @@ function Dashboard({ data: initialData, sectionOrder, collapsedCategories }: Pic
         <div className="mx-auto max-w-2xl px-4 py-8 space-y-8">
 
             <NetWorthHero data={data} />
+
+            <SpendingLine />
 
             {/* ── Sortable Sections ──────────────────────────── */}
             <SortableSections initialOrder={sectionOrder} sections={[

@@ -75,21 +75,26 @@ describe('computeEmergencyFund', () => {
             makeAsset({ category: 'Crypto', value_twd: 10000 }),
             makeAsset({ category: 'Stock', value_twd: 999999 }),
         ];
-        const result = computeEmergencyFund(categories, assets);
+        const result = computeEmergencyFund(categories, assets, 3);
         expect(result.fluidAssetsTotal).toBe(20000);
         expect(result.survivalMonthlyCost).toBe(15000);
         expect(result.target).toBe(45000);
         expect(result.progress).toBeCloseTo((20000 / 45000) * 100);
     });
 
+    it('uses the target months it is given (docs/specs/monthly-review.md R8)', () => {
+        const categories = [makeCategory({ group_name: 'Fixed', budget_amount: 10000 })];
+        expect(computeEmergencyFund(categories, [], 6).target).toBe(60000);
+    });
+
     it('caps progress at 100 and avoids division by zero when target is 0', () => {
-        const noTarget = computeEmergencyFund([], []);
+        const noTarget = computeEmergencyFund([], [], 3);
         expect(noTarget.target).toBe(0);
         expect(noTarget.progress).toBe(0);
 
         const categories = [makeCategory({ group_name: 'Living', budget_amount: 100 })];
         const assets = [makeAsset({ category: 'Fluid', value_twd: 1_000_000 })];
-        expect(computeEmergencyFund(categories, assets).progress).toBe(100);
+        expect(computeEmergencyFund(categories, assets, 3).progress).toBe(100);
     });
 
     it('excludes assets with include_in_net_worth === false (docs/specs/budgets-income.md R3)', () => {
@@ -98,7 +103,7 @@ describe('computeEmergencyFund', () => {
             makeAsset({ category: 'Fluid', value_twd: 10000, include_in_net_worth: true }),
             makeAsset({ category: 'Fluid', value_twd: 5000, include_in_net_worth: false }),
         ];
-        expect(computeEmergencyFund(categories, assets).fluidAssetsTotal).toBe(10000);
+        expect(computeEmergencyFund(categories, assets, 3).fluidAssetsTotal).toBe(10000);
     });
 
     it('falls back to current_price * transactions when value_twd is 0, via getAssetDisplayValue (R3)', () => {
@@ -109,7 +114,7 @@ describe('computeEmergencyFund', () => {
                 transactions: [{ id: 1, asset_id: 1, amount: 5, buy_price: 10, date: '2026-01-01' }],
             }),
         ];
-        expect(computeEmergencyFund(categories, assets).fluidAssetsTotal).toBe(50);
+        expect(computeEmergencyFund(categories, assets, 3).fluidAssetsTotal).toBe(50);
     });
 });
 

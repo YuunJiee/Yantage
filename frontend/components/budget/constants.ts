@@ -29,5 +29,5 @@ export const DEFICIT_WARNING_THRESHOLD = -5000;
 /** 投資佔比 considered "healthy" at or above this percentage. */
 export const INVESTMENT_RATIO_HEALTHY_THRESHOLD = 20;
 
-/** 緊急預備金 target = this many months of Fixed+Living budget. */
-export const EMERGENCY_FUND_TARGET_MONTHS = 3;
+/** 緊急預備金 target months when the `emergency_fund_target_months` setting can't be read (docs/specs/monthly-review.md R8). */
+export const DEFAULT_EMERGENCY_FUND_TARGET_MONTHS = 6;

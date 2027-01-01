@@ -63,6 +63,18 @@ The core resource: things with a value that roll up into net worth.
 | PUT | `/items/{item_id}` | Update an income item | `IncomeItemUpdate` → `IncomeItem` |
 | DELETE | `/items/{item_id}` | Delete an income item | — → 204 |
 
+## Spending — `/api/spending`
+
+Actual spending per budget period: two hand-entered totals per period, with bounds from `budget_start_day` (see `docs/specs/monthly-review.md`).
+
+| Method | Path | Purpose | Body → Response |
+|---|---|---|---|
+| GET | `/periods/current` | Today's period bounds plus its entry (`null` if nothing reported). Creates nothing | — → `SpendingCurrent` |
+| PUT | `/periods/current` | Create or overwrite the current period's totals. `other_spent` omitted = unchanged | `SpendingCurrentUpdate` → `SpendingCurrent` |
+| GET | `/periods?limit=6` | Stored periods, newest first | — → `SpendingPeriod[]` |
+| PUT | `/periods/{period_id}` | Correct a stored period (e.g. with the final statement amount) | `SpendingPeriodUpdate` → `SpendingPeriod` |
+| DELETE | `/periods/{period_id}` | Delete a stored period | — → 204 |
+
 ## Subscriptions (split-bill tracking) — `/api/subscriptions`
 
 Tracks shared subscriptions (e.g. a streaming plan) where the user fronts the cost and collects shares back from other members each billing cycle.

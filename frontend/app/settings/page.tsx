@@ -17,6 +17,9 @@ import { useSetting } from '@/lib/hooks';
 export default function SettingsPage() {
     const { value: budgetStartDaySetting, isError: budgetStartDayError, refresh: refreshBudgetStartDay } = useSetting('budget_start_day');
     const { value: updateIntervalSetting, isError: updateIntervalError, refresh: refreshUpdateInterval } = useSetting('price_update_interval_minutes');
+    const { value: emergencyMonthsSetting, refresh: refreshEmergencyMonths } = useSetting('emergency_fund_target_months');
+    const [emergencyMonthsDraft, setEmergencyMonths] = useState<string | null>(null);
+    const emergencyMonths = emergencyMonthsDraft ?? emergencyMonthsSetting ?? '6';
     // Local edits win over the fetched value until the next save.
     const [budgetDayDraft, setBudgetStartDay] = useState<string | null>(null);
     const [intervalDraft, setUpdateInterval] = useState<string | null>(null);
@@ -35,6 +38,12 @@ export default function SettingsPage() {
         setBudgetStartDay(val);
         await updateSetting('budget_start_day', val);
         refreshBudgetStartDay();
+    };
+
+    const handleSaveEmergencyMonths = async (val: string) => {
+        setEmergencyMonths(val);
+        await updateSetting('emergency_fund_target_months', val);
+        refreshEmergencyMonths();
     };
 
     const handleExport = async () => {
@@ -144,7 +153,7 @@ export default function SettingsPage() {
                     <div className="flex items-center justify-between px-4 py-3">
                         <div>
                             <p className="text-sm font-medium">每月結算日</p>
-                            <p className="text-xs text-muted-foreground mt-0.5">{`每月 ${budgetStartDay} 號重置預算`}</p>
+                            <p className="text-xs text-muted-foreground mt-0.5">{`每月 ${budgetStartDay} 號開始新一期（信用卡帳單日的隔天）`}</p>
                         </div>
                         <Input
                             type="number"
@@ -160,6 +169,29 @@ export default function SettingsPage() {
                             onBlur={(e) => {
                                 if (!e.target.value || parseInt(e.target.value) < 1) handleSaveBudgetDay('1');
                                 if (parseInt(e.target.value) > 31) handleSaveBudgetDay('31');
+                            }}
+                        />
+                    </div>
+                    <div className="flex items-center justify-between px-4 py-3">
+                        <div>
+                            <label htmlFor="emergency-months" className="text-sm font-medium">緊急預備金目標</label>
+                            <p className="text-xs text-muted-foreground mt-0.5">{`存到 ${emergencyMonths} 個月的固定與生活支出`}</p>
+                        </div>
+                        <Input
+                            id="emergency-months"
+                            type="number"
+                            min="1"
+                            max="24"
+                            className="w-20 bg-muted/50 border border-border text-center shrink-0"
+                            value={emergencyMonths}
+                            onChange={(e) => {
+                                const val = parseInt(e.target.value);
+                                if (val >= 1 && val <= 24) handleSaveEmergencyMonths(e.target.value);
+                                else if (e.target.value === '') setEmergencyMonths('');
+                            }}
+                            onBlur={(e) => {
+                                if (!e.target.value || parseInt(e.target.value) < 1) handleSaveEmergencyMonths('6');
+                                if (parseInt(e.target.value) > 24) handleSaveEmergencyMonths('24');
                             }}
                         />
                     </div>

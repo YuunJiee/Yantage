@@ -1,5 +1,5 @@
 import type { BudgetCategory, Asset } from '@/lib/types';
-import { MACRO_GROUPS, EMERGENCY_FUND_TARGET_MONTHS } from './constants';
+import { MACRO_GROUPS } from './constants';
 import { getAssetDisplayValue } from '../AssetAccordion/helpers';
 
 export function computeTotalIncome(incomeItems: { amount: number }[]): number {
@@ -17,7 +17,7 @@ export function computeInvestmentRatio(categories: BudgetCategory[], totalIncome
     return totalIncome > 0 ? (investmentBudgets / totalIncome) * 100 : 0;
 }
 
-export function computeEmergencyFund(categories: BudgetCategory[], assets: Asset[]) {
+export function computeEmergencyFund(categories: BudgetCategory[], assets: Asset[], targetMonths: number) {
     const fluidAssetsTotal = assets
         // Crypto is excluded: too volatile to count as an emergency cash buffer (budgets-income.md Decision 14).
         .filter(a => a.category === 'Fluid' && a.include_in_net_worth !== false)
@@ -25,7 +25,7 @@ export function computeEmergencyFund(categories: BudgetCategory[], assets: Asset
     const survivalMonthlyCost = categories
         .filter(c => c.group_name === 'Fixed' || c.group_name === 'Living')
         .reduce((s, c) => s + c.budget_amount, 0);
-    const target = survivalMonthlyCost * EMERGENCY_FUND_TARGET_MONTHS;
+    const target = survivalMonthlyCost * targetMonths;
     const progress = target > 0 ? Math.min((fluidAssetsTotal / target) * 100, 100) : 0;
     return { fluidAssetsTotal, survivalMonthlyCost, target, progress };
 }

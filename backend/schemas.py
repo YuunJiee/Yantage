@@ -2,7 +2,7 @@ import json
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from typing import List, Optional
-from datetime import datetime
+from datetime import date, datetime
 
 from .constants import AssetCategory, Provider, GoalType, BudgetGroup
 
@@ -252,6 +252,35 @@ class BudgetCategory(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+# Spending periods (docs/specs/monthly-review.md). Same split as above: the
+# >= 0 rule lives only on the write schemas, never on SpendingPeriod.
+class SpendingCurrentUpdate(BaseModel):
+    card_spent: float = Field(ge=0)
+    other_spent: Optional[float] = Field(default=None, ge=0)
+
+    _not_null = field_validator('other_spent')(_reject_null)
+
+class SpendingPeriodUpdate(BaseModel):
+    card_spent: Optional[float] = Field(default=None, ge=0)
+    other_spent: Optional[float] = Field(default=None, ge=0)
+
+    _not_null = field_validator('card_spent', 'other_spent')(_reject_null)
+
+class SpendingPeriod(BaseModel):
+    id: int
+    period_start: date
+    period_end: date
+    card_spent: float
+    other_spent: float
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+class SpendingCurrent(BaseModel):
+    period_start: date
+    period_end: date
+    entry: Optional[SpendingPeriod] = None
 
 class SystemSettingBase(BaseModel):
     key: str

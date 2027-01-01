@@ -1,0 +1,31 @@
+import calendar
+from datetime import date, timedelta
+
+
+def _start_day_in(year: int, month: int, start_day: int) -> date:
+    return date(year, month, min(start_day, calendar.monthrange(year, month)[1]))
+
+
+def _shift_month(year: int, month: int, delta: int) -> tuple[int, int]:
+    index = year * 12 + (month - 1) + delta
+    return index // 12, index % 12 + 1
+
+
+def period_bounds(today: date, start_day: int, latest_end: date | None = None) -> tuple[date, date]:
+    """Inclusive (start, end) of the spending period containing `today`.
+
+    `start_day` is the first day of each period, clamped to short months.
+    `latest_end` is the end of the newest stored period: it keeps its own
+    bounds even after the setting changes, so a new period must begin after
+    it (docs/specs/monthly-review.md R2).
+    """
+    start = _start_day_in(today.year, today.month, start_day)
+    if start > today:
+        start = _start_day_in(*_shift_month(today.year, today.month, -1), start_day)
+    if latest_end is not None and latest_end >= start:
+        start = latest_end + timedelta(days=1)
+
+    next_start = _start_day_in(start.year, start.month, start_day)
+    if next_start <= start:
+        next_start = _start_day_in(*_shift_month(start.year, start.month, 1), start_day)
+    return start, next_start - timedelta(days=1)

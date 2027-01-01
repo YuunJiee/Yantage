@@ -19,6 +19,8 @@ import {
     fetchHistory,
     fetchBudgetCategories,
     fetchIncomeItems,
+    fetchSpendingCurrent,
+    fetchSpendingPeriods,
     fetchSetting,
     updateSetting,
     fetchSubscriptions,
@@ -28,7 +30,7 @@ import {
     type IntegrationConnectionResponse,
     API_URL,
 } from './api';
-import type { DashboardData, BudgetCategory, IncomeItem, HistoryPoint, Subscription, Goal, GoalForecast } from './types';
+import type { DashboardData, BudgetCategory, IncomeItem, SpendingCurrent, SpendingPeriod, HistoryPoint, Subscription, Goal, GoalForecast } from './types';
 import { DASHBOARD_CATEGORY_ORDER } from './constants';
 
 export type { HistoryPoint };
@@ -39,6 +41,8 @@ export const SWR_KEYS = {
     history:      (range: string) => `${API_URL}/stats/history?range=${range}`,
     budgets:      `${API_URL}/budgets/categories`,
     income:       `${API_URL}/income/items`,
+    spendingCurrent: `${API_URL}/spending/periods/current`,
+    spendingPeriods: `${API_URL}/spending/periods?limit=7`,
     setting:      (key: string) => `${API_URL}/settings/${key}`,
     subscriptions: `${API_URL}/subscriptions/`,
     goals:        `${API_URL}/goals/`,
@@ -125,6 +129,24 @@ export function useIncomeItems() {
 /**
  * Subscription split-tracking list.
  */
+/** Current budget period's bounds and its hand-entered spending (docs/specs/monthly-review.md). */
+export function useSpendingCurrent() {
+    const { data, error, isLoading, mutate } = useSWR<SpendingCurrent>(
+        SWR_KEYS.spendingCurrent,
+        fetchSpendingCurrent,
+    );
+    return { current: data, isLoading, isError: !!error, refresh: mutate };
+}
+
+/** Stored periods, newest first — the current one plus up to 6 closed ones. */
+export function useSpendingPeriods() {
+    const { data, error, isLoading, mutate } = useSWR<SpendingPeriod[]>(
+        SWR_KEYS.spendingPeriods,
+        () => fetchSpendingPeriods(7),
+    );
+    return { periods: data ?? [], isLoading, isError: !!error, refresh: mutate };
+}
+
 export function useSubscriptions() {
     const { data, error, isLoading, mutate } = useSWR<Subscription[]>(
         SWR_KEYS.subscriptions,

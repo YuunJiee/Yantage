@@ -1,6 +1,6 @@
 // Use relative path '/api' which works with Next.js Rewrites (proxy)
 // This avoids CORS and Mixed Content issues when deployed
-import type { DashboardData, Asset, Transaction, BudgetCategory, IncomeItem, Goal, ForecastResponse, HistoryPoint, TickerLookupResult, Subscription, CollectionCycle, CyclePayment } from './types';
+import type { DashboardData, Asset, Transaction, BudgetCategory, IncomeItem, SpendingCurrent, SpendingPeriod, Goal, ForecastResponse, HistoryPoint, TickerLookupResult, Subscription, CollectionCycle, CyclePayment } from './types';
 
 const isServer = typeof window === 'undefined';
 export const API_URL = isServer
@@ -100,6 +100,21 @@ export const updateIncomeItem = (id: number, data: { name?: string; amount?: num
 
 export const deleteIncomeItem = (id: number) =>
     apiFetch(`/income/items/${id}`, { method: 'DELETE' });
+
+// ── Spending periods ──────────────────────────────────────────────────────────
+export const fetchSpendingCurrent = () => apiFetch<SpendingCurrent>('/spending/periods/current');
+
+export const updateSpendingCurrent = (data: { card_spent: number; other_spent?: number }) =>
+    apiFetch<SpendingCurrent>('/spending/periods/current', { method: 'PUT', ...json(data) });
+
+export const fetchSpendingPeriods = (limit = 7) =>
+    apiFetch<SpendingPeriod[]>(`/spending/periods?limit=${limit}`);
+
+export const updateSpendingPeriod = (id: number, data: { card_spent?: number; other_spent?: number }) =>
+    apiFetch<SpendingPeriod>(`/spending/periods/${id}`, { method: 'PUT', ...json(data) });
+
+export const deleteSpendingPeriod = (id: number) =>
+    apiFetch(`/spending/periods/${id}`, { method: 'DELETE' });
 
 // ── Assets ────────────────────────────────────────────────────────────────────
 export function createAsset(assetData: {
