@@ -30,6 +30,7 @@ interface SpendingDialogProps {
 
 const refreshSpending = () => Promise.all([
     mutate(SWR_KEYS.spendingCurrent), mutate(SWR_KEYS.spendingPeriods), mutate(SWR_KEYS.dashboard),
+    mutate(SWR_KEYS.lastEndedPeriod),
 ]);
 
 export function SpendingDialog({ open, onOpenChange, period, isCurrent, cardSource }: SpendingDialogProps) {
@@ -53,6 +54,7 @@ function SpendingForm({ onOpenChange, period, isCurrent, cardSource }: Omit<Spen
 
     const [card, setCard] = useState(period && !fromCards ? String(period.card_spent) : "");
     const [other, setOther] = useState(period && period.other_spent ? String(period.other_spent) : "");
+    const [planFunded, setPlanFunded] = useState(period && period.plan_funded ? String(period.plan_funded) : "");
     const [owed, setOwed] = useState<Record<number, string>>(
         () => Object.fromEntries(cards.map(c => [c.id, String(assetBalance(c))])),
     );
@@ -60,8 +62,9 @@ function SpendingForm({ onOpenChange, period, isCurrent, cardSource }: Omit<Spen
 
     const cardValue = parseFloat(card);
     const otherValue = other === "" ? 0 : parseFloat(other);
+    const planFundedValue = planFunded === "" ? 0 : parseFloat(planFunded);
     const owedValid = cards.every(c => owed[c.id] === undefined || owed[c.id] === "" || parseFloat(owed[c.id]) >= 0);
-    const isValid = otherValue >= 0 && (fromCards ? owedValid : card !== "" && cardValue >= 0);
+    const isValid = otherValue >= 0 && planFundedValue >= 0 && (fromCards ? owedValid : card !== "" && cardValue >= 0);
 
     const { submit: handleSave, loading: saving, error: saveError } = useFormSubmit(async () => {
         if (!isValid) return;
@@ -74,9 +77,11 @@ function SpendingForm({ onOpenChange, period, isCurrent, cardSource }: Omit<Spen
                 const diff = parseFloat(raw) - assetBalance(c);
                 if (diff !== 0) await createTransaction(c.id, { amount: diff, buy_price: c.current_price || 1, date });
             }
-            await updateSpendingCurrent({ other_spent: otherValue });
+            await updateSpendingCurrent({ other_spent: otherValue, plan_funded: planFundedValue });
         } else {
-            const data = fromCards ? { other_spent: otherValue } : { card_spent: cardValue, other_spent: otherValue };
+            const data = fromCards
+                ? { other_spent: otherValue, plan_funded: planFundedValue }
+                : { card_spent: cardValue, other_spent: otherValue, plan_funded: planFundedValue };
             if (isCurrent) await updateSpendingCurrent(data);
             else if (period) await updateSpendingPeriod(period.id, data);
         }
@@ -135,6 +140,11 @@ function SpendingForm({ onOpenChange, period, isCurrent, cardSource }: Omit<Spen
                 <Label htmlFor="spending-other">其他支出</Label>
                 <MoneyInput id="spending-other" value={other} onChange={(e) => setOther(e.target.value)} placeholder="0" />
                 <p className="text-xs text-muted-foreground">轉帳房租、現金等；不含存錢與投資，也不含已列在固定扣款裡的帳戶扣款</p>
+            </div>
+            <div className="space-y-2">
+                <Label htmlFor="spending-plan-funded">其中由存錢計畫支付（選填）</Label>
+                <MoneyInput id="spending-plan-funded" value={planFunded} onChange={(e) => setPlanFunded(e.target.value)} placeholder="0" />
+                <p className="text-xs text-muted-foreground">例如出國時刷的錢是從存錢計畫出的；判斷超支時會扣掉這部分</p>
             </div>
             <div className="flex justify-between mt-2">
                 {!isCurrent && period ? (

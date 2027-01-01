@@ -67,3 +67,9 @@ Saving toward specific things: a graduation trip to Osaka and Kyoto at the end o
 All open questions were accepted as proposed:
 1. 「由存錢計畫支付」 (R6) is built.
 2. The period review card shows each plan's contribution for that period: the linked account's balance change over it.
+
+## Implementation notes (2027-01-01)
+- **R7** uses its own endpoint, `PUT /api/goals/{id}/completed` `{completed}`, instead of a field on `GoalUpdate`. This keeps `GoalUpdate` a subset of `GoalBase`, which `test_schemas.py` enforces for every update schema. A completed plan is hidden on the home page; reopen it from its dialog.
+- **R1/R2** are computed on the frontend (`components/budget/savingsMetrics.ts`) from the dashboard's assets, the current period and `budget_start_day`. The dashboard API is unchanged.
+- **R6** also applies to the 儲蓄率 in 過去幾期 and on the review card. Both use spent − `plan_funded`, so a trip paid from savings doesn't look like a month of not saving.
+- The review card's contributions use the balance change in units × the current price, for non-USD accounts only (`spending_service._plan_contributions`).

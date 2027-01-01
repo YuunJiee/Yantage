@@ -49,9 +49,14 @@ export interface Asset {
 export interface Goal {
     id: number;
     name: string;
-    goal_type: 'NET_WORTH' | 'ASSET_ALLOCATION';
+    goal_type: 'NET_WORTH' | 'ASSET_ALLOCATION' | 'SAVINGS';
     target_amount: number;
     allocation_data?: string;    // JSON: {"Stock": 60, "Fluid": 40} for ASSET_ALLOCATION
+    /** SAVINGS (docs/specs/savings-plans.md): null = someday. */
+    target_date?: string | null;
+    /** SAVINGS: the account that holds the money. */
+    asset_id?: number | null;
+    completed_at?: string | null;
 }
 
 export interface BudgetCategory {
@@ -85,7 +90,26 @@ export interface SpendingPeriod {
     other_spent: number;
     /** Bank-paid 固定扣款 already charged in the period (recurring-charges.md R3). */
     recurring_charged: number;
+    /** Paid out of a savings plan: left out when judging the budget (savings-plans.md R6). */
+    plan_funded: number;
+    reviewed_at: string | null;
     updated_at: string;
+}
+
+/** The period that just ended, for the home review card (docs/specs/period-review.md). */
+export interface PeriodReview {
+    id: number | null;
+    period_start: string;
+    period_end: string;
+    card_spent: number;
+    card_spent_source: CardSpentSource;
+    other_spent: number;
+    recurring_charged: number;
+    plan_funded: number;
+    reviewed_at: string | null;
+    net_worth_start: number | null;
+    net_worth_end: number | null;
+    plan_contributions: { goal_id: number; name: string; amount: number }[];
 }
 
 export interface SpendingCurrent {
@@ -116,6 +140,8 @@ export interface RecurringCharge {
     /** Installment start, or the anchor month of a bill that isn't monthly. */
     first_charge_date: string | null;
     interval_months: number;
+    /** 週期性支出 or 訂閱; an installment is any charge with installments_total (Revision 5). */
+    kind: 'bill' | 'subscription';
     remaining_installments: number | null;
     remaining_amount: number | null;
     created_at: string;

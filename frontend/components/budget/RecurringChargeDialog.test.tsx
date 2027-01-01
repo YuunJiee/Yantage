@@ -49,7 +49,29 @@ describe('RecurringChargeDialog (docs/specs/recurring-charges.md Revision 3)', (
     it('a card installment does not auto-post', () => {
         render(<RecurringChargeDialog open onOpenChange={() => {}} charge={null} />);
         fill('從哪裡扣', '1');
-        fireEvent.click(screen.getByRole('switch', { name: '這是分期' }));
+        fireEvent.click(screen.getByRole('radio', { name: '分期' }));
         expect(screen.getByText(/到期不會自動記帳/)).toBeInTheDocument();
+    });
+});
+
+describe('kind (Revision 5)', () => {
+    it('a subscription is saved as kind subscription', async () => {
+        render(<RecurringChargeDialog open onOpenChange={() => {}} charge={null} />);
+        fireEvent.click(screen.getByRole('radio', { name: '訂閱' }));
+        fill('名稱', 'Netflix'); fill('每次金額', '390'); fill('每月幾號扣', '5');
+        fireEvent.click(screen.getByRole('button', { name: '儲存' }));
+        await waitFor(() => expect(api.createRecurringCharge).toHaveBeenCalledWith(expect.objectContaining({
+            name: 'Netflix', kind: 'subscription', installments_total: null,
+        })));
+    });
+
+    it('starts on the preset group and defaults to 週期性支出', () => {
+        const { unmount } = render(<RecurringChargeDialog open onOpenChange={() => {}} charge={null} defaultGroup="installment" />);
+        expect(screen.getByRole('radio', { name: '分期' })).toHaveAttribute('aria-checked', 'true');
+        expect(screen.getByLabelText('總期數')).toBeInTheDocument();
+        unmount();
+        render(<RecurringChargeDialog open onOpenChange={() => {}} charge={null} />);
+        expect(screen.getByRole('radio', { name: '週期性支出' })).toHaveAttribute('aria-checked', 'true');
+        expect(screen.queryByLabelText('總期數')).toBeNull();
     });
 });

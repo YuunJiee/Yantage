@@ -6,7 +6,7 @@ import { usePrivacy } from "@/components/PrivacyProvider";
 import { usePrivateMoney } from '@/lib/usePrivateMoney';
 import { cn, formatMoney } from '@/lib/utils';
 import { createBudgetCategory, updateBudgetCategory, deleteBudgetCategory } from '@/lib/api';
-import { useBudgetCategories, useIncomeItems, useDashboard, useSpendingCurrent, useSpendingPeriods, useSetting, useRecurringCharges } from '@/lib/hooks';
+import { useBudgetCategories, useIncomeItems, useDashboard, useSpendingCurrent, useSpendingPeriods, useSetting, useRecurringCharges, useGoals } from '@/lib/hooks';
 import { monthlyRecurringTotal } from '@/components/budget/recurringMetrics';
 import { useFormSubmit } from '@/lib/useFormSubmit';
 import { useToast } from '@/components/ui/toast';
@@ -33,6 +33,7 @@ import {
     computeSpendingBudget, computeFixedBudget, computePeriodStatus, computeSavingsRate, formatPeriodRange, localToday,
     currentSpent as computeCurrentSpent, needsFirstEntry, periodSpent,
 } from '@/components/budget/spendingMetrics';
+import { judgedSpent, savingsPlanStatus, isSavingsPlan, totalPerPeriod } from '@/components/budget/savingsMetrics';
 import { RecurringSection } from '@/components/budget/RecurringSection';
 
 export default function BudgetPage() {
@@ -60,6 +61,8 @@ export default function BudgetPage() {
     } = useSpendingPeriods();
     // An unreadable setting falls back to the default rather than failing the whole page.
     const { charges: recurringCharges } = useRecurringCharges();
+    const { goals } = useGoals();
+    const { value: startDayRaw } = useSetting('budget_start_day');
     const { value: emergencyMonthsRaw, isLoading: emergencyMonthsLoading } = useSetting('emergency_fund_target_months');
     const emergencyMonths = Number(emergencyMonthsRaw) > 0 ? Number(emergencyMonthsRaw) : DEFAULT_EMERGENCY_FUND_TARGET_MONTHS;
 
@@ -137,7 +140,8 @@ export default function BudgetPage() {
     const cardSource = spendingCurrent?.card_spent_source ?? 'manual';
     const periodStatus = spendingCurrent ? computePeriodStatus({
         periodStart: spendingCurrent.period_start, periodEnd: spendingCurrent.period_end,
-        spendingBudget, spent: currentSpent, today: localToday(), reserved: spendingCurrent.recurring_pending,
+        spendingBudget, spent: judgedSpent(currentSpent, currentEntry?.plan_funded ?? 0), today: localToday(),
+        reserved: spendingCurrent.recurring_pending,
     }) : null;
     const closedPeriods = spendingPeriods.filter(p => p.id !== currentEntry?.id).slice(0, 6);
     const openCurrentSpending = () => setSpendingDialog({ open: true, period: currentEntry, isCurrent: true });
@@ -150,6 +154,14 @@ export default function BudgetPage() {
     const DeficitIcon = deficitStatus.icon;
 
     const groupedBudgets = groupBudgetsByMacroGroup(categories);
+
+    // savings-plans.md R5: what dated plans need this period vs. the planned surplus.
+    const startDay = Math.min(Math.max(parseInt(startDayRaw ?? '1', 10) || 1, 1), 31);
+    const planStatuses = spendingCurrent
+        ? goals.filter(g => isSavingsPlan(g) && !g.completed_at)
+            .map(g => savingsPlanStatus(g, dashboard?.assets ?? [], spendingCurrent.period_start, startDay, localToday()))
+        : [];
+    const plansNeed = totalPerPeriod(planStatuses);
 
     // Rendered in both the loading and loaded states, so the top of the page never moves.
     const header = (
@@ -237,7 +249,7 @@ export default function BudgetPage() {
                             <h3 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3">過去幾期</h3>
                             <div className="rounded-2xl border border-border bg-card divide-y divide-border/50">
                                 {closedPeriods.map(p => {
-                                    const spent = periodSpent(p);
+                                    const spent = judgedSpent(periodSpent(p), p.plan_funded);
                                     const rate = computeSavingsRate(totalIncome, spent);
                                     return (
                                         <button
@@ -248,7 +260,9 @@ export default function BudgetPage() {
                                         >
                                             <span className="text-sm font-medium tabular-nums">
                                                 {formatPeriodRange(p.period_start, p.period_end)}
+                                                {p.reviewed_at && <span className="ml-1 text-trend-up" aria-label="已確認">✓</span>}
                                                 {p.card_spent_source === 'cards' && <span className="block text-[10px] font-normal text-muted-foreground">依信用卡計算</span>}
+                                                {p.plan_funded > 0 && <span className="block text-[10px] font-normal text-muted-foreground">含存錢計畫支付 {privateMoney(p.plan_funded)}</span>}
                                             </span>
                                             <span className={cn('text-sm tabular-nums', spendingBudget > 0 && spent > spendingBudget && 'text-trend-down')}>
                                                 {privateMoney(spent)}
@@ -300,6 +314,12 @@ export default function BudgetPage() {
                     總預算 = 類別 {privateMoney(categoryBudget)} + 固定扣款 {privateMoney(recurringMonthly, '••••', { maximumFractionDigits: 0 })}
                     {' · '}固定收支之後剩 {privateMoney(afterFixed, '••••', { maximumFractionDigits: 0 })}
                 </p>
+                {plansNeed > 0 && (
+                    <p className={cn('mt-1.5 text-[11px] tabular-nums', plansNeed > deficit ? 'font-medium text-amber-700' : 'text-muted-foreground')}>
+                        存錢計畫每期需 {privateMoney(plansNeed, '••••', { maximumFractionDigits: 0 })} · 預期結餘 {privateMoney(deficit, '••••', { maximumFractionDigits: 0 })}
+                        {plansNeed > deficit && '：結餘不夠，考慮調整預算或計畫日期'}
+                    </p>
+                )}
                 </div>
 
                 {/* Secondary metrics */}
@@ -373,7 +393,7 @@ export default function BudgetPage() {
                             <Plus className="w-3.5 h-3.5" /> 新增類別
                         </button>
                     </div>
-                    <p className="text-[11px] text-muted-foreground mb-3">固定會扣的放固定扣款；類別只放會變動的支出，例如吃飯、交通。</p>
+                    <p className="text-[11px] text-muted-foreground mb-3">每期固定會扣的放在週期性支出、訂閱、分期；下面的類別只放會變動的支出，例如吃飯、交通。</p>
                     {duplicates.length > 0 && (
                         <p role="alert" className="mb-3 rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                             可能重複：{duplicates.join('、')} 同時是類別和固定扣款，會算兩次。刪掉其中一個。

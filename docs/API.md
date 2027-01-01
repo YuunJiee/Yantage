@@ -41,9 +41,12 @@ The core resource: things with a value that roll up into net worth.
 | Method | Path | Purpose | Body → Response |
 |---|---|---|---|
 | GET | `/` | List goals | — → `Goal[]` |
-| POST | `/` | Create a goal (`NET_WORTH` target or `ASSET_ALLOCATION` percentages) | `GoalCreate` → `Goal` |
+| POST | `/` | Create a goal (`NET_WORTH` target, `ASSET_ALLOCATION` percentages, or a `SAVINGS` plan with optional `target_date` and `asset_id`; an unknown `asset_id` is a 422) | `GoalCreate` → `Goal` |
 | PUT | `/{goal_id}` | Update a goal — `goal_type` is locked after creation (422 if changed; delete + recreate to switch between `NET_WORTH`/`ASSET_ALLOCATION`) | `GoalUpdate` → `Goal` |
+| PUT | `/{goal_id}/completed` | 完成 / reopen a savings plan: stamps or clears `completed_at` | `GoalCompletion` → `Goal` |
 | DELETE | `/{goal_id}` | Delete a goal | — → 204 |
+
+`SAVINGS` plans (`docs/specs/savings-plans.md`) measure progress by their linked account's value; the frontend computes the per-period amount.
 
 ## Budgets — `/api/budgets`
 
@@ -71,10 +74,14 @@ Actual spending per budget period: two hand-entered totals per period, with boun
 |---|---|---|---|
 | GET | `/periods/current` | Today's period bounds plus its entry (`null` if nothing reported). Creates nothing | — → `SpendingCurrent` |
 | PUT | `/periods/current` | Create or overwrite the current period's totals. `other_spent` omitted = unchanged | `SpendingCurrentUpdate` → `SpendingCurrent` |
+| GET | `/periods/last-ended` | The period that just ended, for the home review card: totals, `plan_funded`, `reviewed_at`, net worth at both ends (from snapshots, `null` if missing) and each savings plan's contribution. Creates nothing | — → `PeriodReview` |
+| POST | `/periods/last-ended/review` | 確認: stamps `reviewed_at` on that period, creating its row if needed | — → 204 |
 | GET | `/periods?limit=6` | Stored periods, newest first | — → `SpendingPeriod[]` |
 | PUT | `/periods/{period_id}` | Correct a stored period (e.g. with the final statement amount) | `SpendingPeriodUpdate` → `SpendingPeriod` |
 | DELETE | `/periods/{period_id}` | Delete a stored period | — → 204 |
 | POST | `/card-payments` | Pay a credit card from a TWD cash account: two `is_transfer` transactions, not spending | `CardPaymentCreate` → 204 |
+
+Both update bodies accept `plan_funded`, the part of the period's spending paid out of a savings plan; the budget judgement uses spent − `plan_funded` (`savings-plans.md` R6). `docs/specs/period-review.md` has the review card's rules.
 
 With `card_tracking_since` set, `card_spent` in every response is derived from non-transfer changes on `Credit Card` liabilities (`card_spent_source: "cards"`), and typing `card_spent` for a fully derived period is a 422 — see `monthly-review.md` Revision 2.
 
@@ -144,4 +151,25 @@ Exchange/wallet connections used to auto-sync crypto asset balances.
 
 `/api/spending/periods/current` also returns `recurring_charged` (bank-paid bills and, with card tracking, card installments already charged) and `recurring_pending` (still to come, set aside from 今天還能花); `/periods` rows carry `recurring_charged`.
 
+Each charge has `kind`: `bill` (週期性支出, the default) or `subscription` (訂閱). Installments are the charges with `installments_total`. `kind` only decides how charges are grouped on the page (Revision 5).
+
 Due charges are auto-posted onto their paying account by an hourly scheduler job (`recurring_postings_job`, also at startup) — see Revision 3 R8.
+
+## Notifications (`/api/notifications`) — `docs/specs/notifications.md`
+
+Web Push to the owner's phone. It needs the HTTPS (Tailscale Serve) URL.
+
+| Method | Path | Purpose | Body → Response |
+|---|---|---|---|
+| GET | `/vapid-public-key` | The VAPID public key for `pushManager.subscribe` (the key pair is generated on first use and stored in settings) | — → `{key}` |
+| POST | `/subscriptions` | Save or refresh a device's push subscription | `PushSubscriptionCreate` → 204 |
+| DELETE | `/subscriptions` | Forget a device | `PushSubscriptionDelete` → 204 |
+| POST | `/test` | Send a test notification to every device | — → `{sent}` |
+
+A daily 09:00 scheduler job (`notifications_job`) sends the due reminders:
+- card due dates;
+- tomorrow's recurring charges;
+- a new period to review;
+- 本期支出 not updated for more than 3 days.
+
+Each reminder is sent once; this is tracked in `notification_log`. Subscriptions the push service reports as gone (404/410) are deleted.

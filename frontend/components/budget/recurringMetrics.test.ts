@@ -5,7 +5,7 @@ import { chargeDateIn, upcomingCharges, monthlyRecurringTotal } from './recurrin
 const charge = (over: Partial<RecurringCharge>): RecurringCharge => ({
     id: 1, name: '中華電信', amount: 599, day_of_month: 10, pay_from_asset_id: 1, subscription_id: null,
     active: true, note: null, installments_total: null, first_charge_date: null,
-    interval_months: 1, remaining_installments: null, remaining_amount: null, created_at: '2026-01-01T00:00:00', ...over,
+    interval_months: 1, kind: 'bill', remaining_installments: null, remaining_amount: null, created_at: '2026-01-01T00:00:00', ...over,
 });
 
 describe('recurringMetrics (docs/specs/recurring-charges.md)', () => {

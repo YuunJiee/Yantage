@@ -1,6 +1,6 @@
 // Use relative path '/api' which works with Next.js Rewrites (proxy)
 // This avoids CORS and Mixed Content issues when deployed
-import type { DashboardData, Asset, Transaction, BudgetCategory, IncomeItem, SpendingCurrent, SpendingPeriod, RecurringCharge, RecurringChargeInput, Goal, ForecastResponse, HistoryPoint, TickerLookupResult, Subscription, CollectionCycle, CyclePayment } from './types';
+import type { DashboardData, Asset, Transaction, BudgetCategory, IncomeItem, SpendingCurrent, SpendingPeriod, PeriodReview, RecurringCharge, RecurringChargeInput, Goal, ForecastResponse, HistoryPoint, TickerLookupResult, Subscription, CollectionCycle, CyclePayment } from './types';
 
 const isServer = typeof window === 'undefined';
 export const API_URL = isServer
@@ -48,19 +48,24 @@ export const fetchHistory = (range = '1y') =>
 export const fetchGoals = () => apiFetch<Goal[]>('/goals/');
 export const fetchForecast = () => apiFetch<ForecastResponse>('/stats/forecast');
 
-export const createGoal = (data: {
+type GoalInput = {
     name: string;
     target_amount: number;
     goal_type: string;
     allocation_data?: string | null;
-}) => apiFetch<Goal>('/goals/', { method: 'POST', ...json(data) });
+    target_date?: string | null;
+    asset_id?: number | null;
+};
 
-export const updateGoal = (id: number, data: Partial<{
-    name: string;
-    target_amount: number;
-    goal_type: string;
-    allocation_data: string | null;
-}>) => apiFetch<Goal>(`/goals/${id}`, { method: 'PUT', ...json(data) });
+export const createGoal = (data: GoalInput) =>
+    apiFetch<Goal>('/goals/', { method: 'POST', ...json(data) });
+
+export const updateGoal = (id: number, data: Partial<GoalInput>) =>
+    apiFetch<Goal>(`/goals/${id}`, { method: 'PUT', ...json(data) });
+
+/** 完成 / reopen a savings plan (savings-plans.md R7). */
+export const setGoalCompleted = (id: number, completed: boolean) =>
+    apiFetch<Goal>(`/goals/${id}/completed`, { method: 'PUT', ...json({ completed }) });
 
 export const deleteGoal = (id: number) => apiFetch(`/goals/${id}`, { method: 'DELETE' });
 
@@ -104,17 +109,33 @@ export const deleteIncomeItem = (id: number) =>
 // ── Spending periods ──────────────────────────────────────────────────────────
 export const fetchSpendingCurrent = () => apiFetch<SpendingCurrent>('/spending/periods/current');
 
-export const updateSpendingCurrent = (data: { card_spent?: number; other_spent?: number }) =>
+export const updateSpendingCurrent = (data: { card_spent?: number; other_spent?: number; plan_funded?: number }) =>
     apiFetch<SpendingCurrent>('/spending/periods/current', { method: 'PUT', ...json(data) });
 
 export const fetchSpendingPeriods = (limit = 7) =>
     apiFetch<SpendingPeriod[]>(`/spending/periods?limit=${limit}`);
 
-export const updateSpendingPeriod = (id: number, data: { card_spent?: number; other_spent?: number }) =>
+export const updateSpendingPeriod = (id: number, data: { card_spent?: number; other_spent?: number; plan_funded?: number }) =>
     apiFetch<SpendingPeriod>(`/spending/periods/${id}`, { method: 'PUT', ...json(data) });
 
 export const deleteSpendingPeriod = (id: number) =>
     apiFetch(`/spending/periods/${id}`, { method: 'DELETE' });
+
+export const fetchLastEndedPeriod = () => apiFetch<PeriodReview>('/spending/periods/last-ended');
+
+export const reviewLastEndedPeriod = () =>
+    apiFetch('/spending/periods/last-ended/review', { method: 'POST' });
+
+// ── Notifications (docs/specs/notifications.md) ───────────────────────────────
+export const fetchVapidPublicKey = () => apiFetch<{ key: string }>('/notifications/vapid-public-key');
+
+export const savePushSubscription = (sub: { endpoint: string; keys: { p256dh: string; auth: string } }) =>
+    apiFetch('/notifications/subscriptions', { method: 'POST', ...json(sub) });
+
+export const deletePushSubscription = (endpoint: string) =>
+    apiFetch('/notifications/subscriptions', { method: 'DELETE', ...json({ endpoint }) });
+
+export const sendTestNotification = () => apiFetch<{ sent: number }>('/notifications/test', { method: 'POST' });
 
 /** Pays a card from a cash account as two transfers — not spending (Revision 2). */
 export const createCardPayment = (data: { card_asset_id: number; from_asset_id: number; amount: number; date?: string }) =>

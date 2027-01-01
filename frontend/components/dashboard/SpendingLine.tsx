@@ -12,6 +12,7 @@ import {
     computeSpendingBudget, computePeriodStatus, daysSinceUpdate, localToday, SPENDING_STALE_DAYS,
     currentSpent, needsFirstEntry,
 } from '@/components/budget/spendingMetrics';
+import { judgedSpent } from '@/components/budget/savingsMetrics';
 
 /** 「今天還能花 · 本期預算剩 · 還剩 N 天」 under the net-worth hero (docs/specs/monthly-review.md). */
 export function SpendingLine() {
@@ -48,7 +49,8 @@ export function SpendingLine() {
         );
     }
 
-    const spent = currentSpent(current);
+    // Judged net of what a savings plan paid (savings-plans.md R6), as on the 預算 page.
+    const spent = judgedSpent(currentSpent(current), current.entry?.plan_funded ?? 0);
     const status = computePeriodStatus({
         periodStart: current.period_start, periodEnd: current.period_end, spendingBudget, spent, today,
         reserved: current.recurring_pending,

@@ -28,7 +28,8 @@ backend/
 │   ├── setting_repo.py
 │   ├── system_repo.py
 │   ├── net_worth_history_repo.py
-│   ├── goal_repo.py          # thin CrudRepository subclass
+│   ├── goal_repo.py          # CrudRepository + set_completed (存錢計畫完成)
+│   ├── notification_repo.py  # push subscriptions + sent-reminder log
 │   ├── budget_repo.py        # thin CrudRepository subclass
 │   ├── income_repo.py        # thin CrudRepository subclass
 │   ├── recurring_charge_repo.py  # 固定扣款 / 分期
@@ -45,6 +46,8 @@ backend/
 │   ├── settings_service.py
 │   ├── spending_service.py   # current spending period from budget_start_day (docs/specs/monthly-review.md)
 │   ├── recurring_service.py  # 固定扣款 / 分期: charged vs pending per period, installment principal (docs/specs/recurring-charges.md)
+│   ├── goal_service.py       # goals incl. 存錢計畫 (asset link check, 完成) (docs/specs/savings-plans.md)
+│   ├── notification_service.py  # VAPID keys, due reminders, Web Push send (docs/specs/notifications.md)
 │   ├── system_service.py     # backup/export-csv/reset/refresh
 │   ├── ticker_lookup_service.py
 │   └── providers/
@@ -64,6 +67,7 @@ backend/
 │   ├── income.py
 │   ├── spending.py
 │   ├── recurring_charges.py
+│   ├── notifications.py
 │   ├── settings.py
 │   ├── integrations.py
 │   ├── subscriptions.py
@@ -79,7 +83,7 @@ backend/
     └── hmac_signing.py        # MAX / Pionex request signing
 ```
 
-See `docs/API.md` for the full endpoint reference grouped by domain, and `docs/specs/` for the per-domain business-rule specs written during the spec-first + TDD rewrite (`settings-system.md`, `assets-transactions.md`, `goals.md`, `budgets-income.md`, `subscriptions.md`), plus `monthly-review.md` for the first new feature written the same way (本期支出) — each documents that domain's data model, business rules, and the explicit decisions behind anything non-obvious; check there before re-deriving behavior from code alone.
+See `docs/API.md` for the full endpoint reference grouped by domain, and `docs/specs/` for the per-domain business-rule specs written during the spec-first + TDD rewrite (`settings-system.md`, `assets-transactions.md`, `goals.md`, `budgets-income.md`, `subscriptions.md`), plus `monthly-review.md` for the first new feature written the same way (本期支出) and the later feature specs (`card-due-reminder.md`, `recurring-charges.md`, `period-review.md`, `savings-plans.md`, `notifications.md`) — each documents that domain's data model, business rules, and the explicit decisions behind anything non-obvious; check there before re-deriving behavior from code alone.
 
 Tests live in `backend/tests/` (`python -m pytest backend/tests -q`). `backend/requirements-dev.txt`
 adds pytest/pytest-mock/httpx on top of `requirements.txt` — the `client` fixture in `conftest.py`
@@ -105,7 +109,8 @@ frontend/
 │   │   └── pageSettings.tsx       # 路由 → 該頁齒輪裡的設定元件
 │   ├── settings/                  # 各頁齒輪裡的設定
 │   │   ├── BudgetSettings.tsx     # 以信用卡欠款計算本期支出、每月結算日、緊急預備金目標
-│   │   └── AssetSettings.tsx      # 串接整合、價格更新頻率、資產類別顯示
+│   │   ├── AssetSettings.tsx      # 串接整合、價格更新頻率、資產類別顯示
+│   │   └── NotificationSettings.tsx  # 更多 → 設定 → 手機通知（Web Push 開關 + 測試）
 │   ├── ClientLayout.tsx
 │   ├── DashboardClient.tsx        # 總覽：NetWorthHero + SpendingLine + SortableSections
 │   ├── AssetsClient.tsx           # 資產分頁：清單/配置切換、新增帳戶、串接
@@ -128,14 +133,16 @@ frontend/
 │   │   ├── SpendingLine.tsx       # 「今天還能花 · 本期預算剩 · 還剩 N 天」
 │   │   ├── CardDueReminders.tsx   # 「中信卡 1/25 繳款 · 還有 3 天」→ 點了開繳卡費（docs/specs/card-due-reminder.md）
 │   │   ├── cardReminders.ts       # 純函式：哪張卡該提醒
+│   │   ├── PeriodReviewCard.tsx   # 上一期結算：已花 vs 預算、存下、淨值變化、各存錢計畫存入 → 確認（docs/specs/period-review.md）
 │   │   └── SortableSections.tsx   # 拖拉排序 + localStorage 持久化，跟顯示內容脫鉤
 │   ├── budget/                    # app/budget/page.tsx 的子元件（含 Income）
 │   │   ├── constants.ts           # COLOR_OPTIONS / MACRO_GROUPS / GROUP_ZH / 差額與緊急預備金門檻常數
 │   │   ├── budgetMetrics.ts       # 純函式：差額/緊急預備金/投資佔比計算
 │   │   ├── spendingMetrics.ts     # 純函式：支出預算/每日可花/儲蓄率（本期支出）
+│   │   ├── savingsMetrics.ts      # 純函式：存錢計畫進度/每期要存多少、扣掉計畫支付的支出、結算卡片何時顯示
 │   │   ├── SpendingDialog.tsx     # 更新本期或修改過去一期的支出（追蹤信用卡時改填各卡總欠款）
 │   │   ├── CardPaymentDialog.tsx  # ＋ → 繳卡費：卡片與現金帳戶各一筆轉帳，不算支出
-│   │   ├── RecurringSection.tsx   # 預算頁「固定扣款」清單（含分期剩幾期）
+│   │   ├── RecurringSection.tsx   # 預算頁 週期性支出 / 訂閱 / 分期 三組清單（含分期剩幾期）
 │   │   ├── RecurringChargeDialog.tsx
 │   │   ├── recurringMetrics.ts    # 純函式：本期扣款日、3 天內提醒、每月總額
 │   │   ├── BudgetCategoryFormSheet.tsx
@@ -167,6 +174,7 @@ frontend/
     ├── providers.ts               # PROVIDERS 清單 — IntegrationManager 的 icon/預設名稱/select 選項來源
     ├── useFormSubmit.ts           # 共用 loading/error/try-catch，套在語意相同的 dialog submit（非全套）
     ├── usePrivateMoney.ts         # formatMoney() 的隱私模式包裝
+    ├── push.ts                    # Web Push：service worker 註冊、訂閱/取消（public/sw.js 收通知）
     ├── useTickerLookup.ts
     ├── iconHelper.ts
     └── utils.ts                   # 含 formatMoney()
@@ -185,7 +193,7 @@ frontend/
 - **設定跟著功能走**：各頁右上角齒輪只放該頁的設定；全域設定（匯出、重置）在 更多 → 設定
 - **不常用的頁面收進更多**：分帳訂閱、設定；歷史紀錄從資產進入
 - **內容放進卡片**：每個區塊（淨值、本期支出、可拖拉的區塊、預算各組）都是 `rounded-2xl border border-border bg-card` 的卡片，背景留白分隔，不讓內容直接貼在底色上
-- **預算 = 類別 + 固定扣款**：固定會扣的只列在固定扣款（平均每月算進預算），類別只放會變動的支出（docs/specs/recurring-charges.md Revision 4）
+- **預算 = 類別 + 固定扣款**：固定會扣的只列在固定扣款（平均每月算進預算），類別只放會變動的支出（docs/specs/recurring-charges.md Revision 4）；固定扣款分成 週期性支出 / 訂閱 / 分期 三組（Revision 5）
 - **zh-TW only**：無多語言切換
 
 ### 主頁面結構

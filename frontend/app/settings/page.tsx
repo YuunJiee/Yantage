@@ -6,6 +6,7 @@ import { Download, Trash2 } from 'lucide-react';
 import { SectionLabel } from "@/components/ui/section-label";
 import { fetchDashboardData, apiFetch, API_URL } from '@/lib/api';
 import { toLocalIso } from '@/lib/utils';
+import { NotificationSettings } from '@/components/settings/NotificationSettings';
 
 /** Global settings only; page-specific ones live behind each page's gear (docs/specs/navigation.md). */
 export default function SettingsPage() {
@@ -39,6 +40,11 @@ export default function SettingsPage() {
         <div className="mx-auto max-w-2xl px-4 py-8 space-y-8">
 
             <h1 className="font-display text-2xl font-medium tracking-tight">設定</h1>
+
+            <section className="space-y-3">
+                <SectionLabel>手機通知</SectionLabel>
+                <NotificationSettings />
+            </section>
 
             {/* Data management */}
             <section className="space-y-3">
