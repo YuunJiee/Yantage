@@ -1,0 +1,68 @@
+# Spec: 存錢計畫 (savings plans)
+
+## Status
+Draft, 2027-01-01. Awaiting the owner's answers to the Open Questions.
+
+## Purpose
+Saving toward specific things: a graduation trip to Osaka and Kyoto at the end of June, braces, maybe a PhD abroad. Each plan shows how far along it is and how much still needs to go in each month. Plans with no date yet are kept as a list of things the owner wants to do someday, with a rough cost, so they can be planned later.
+
+**Worked example:** 日本畢旅 (大阪・京都), NT$40,000, by 2027-06-30. It is linked to a cash account 「日本畢旅」. Starting from 0 in January, it needs about NT$6,700 per period.
+
+## Relationship to existing specs
+- **`goals.md`**: savings plans are a new `goal_type` of the existing `Goal`, so they sit in the same 目標 section of the home page. The existing types, `NET_WORTH` and `ASSET_ALLOCATION`, are unchanged. This spec amends `goals.md`.
+- **`monthly-review.md`**: periods, and the 預算 page.
+
+## Domain Model
+- `constants.GoalType` gains `SAVINGS`.
+- `goals` gains two nullable columns, added by a new migration:
+
+| field | type | notes |
+|---|---|---|
+| target_date | Date, nullable | empty = someday |
+| asset_id | int FK assets, nullable | the sub-account that holds the money (the owner chose one account per plan) |
+
+- A plan with no linked account has progress 0 and keeps asking to link one.
+
+## Business Rules
+- **R1 Progress.** 已存 = the linked asset's `value_twd`; progress = 已存 / `target_amount`, capped at 100% for display.
+- **R2 Per-period amount.** For a dated plan: 每期需存 = max(0, target − 已存) / N, where N is the number of budget periods from the current one up to the period that contains `target_date`, inclusive, and at least 1. A plan already past its date shows 「已到期」 with what is still missing.
+- **R3 Someday plans** (no `target_date`) have no per-period amount. They appear in a separate list, 「想做的事」, with their target and progress.
+- **R4 Not spending.** Moving money into a plan's account is saving, not spending. It never counts in 已花.
+- **R5 Budget check.** The 預算 page compares the sum of 每期需存 over dated plans with the expected surplus (預期收入 − 總預算):
+  - 「存錢計畫每期需 $X · 預期結餘 $Y」,
+  - with a warning when X > Y.
+- **R6 Spending the plan (Open Question 1).** When the trip happens, the card spending in Japan would otherwise push June far over budget. A past or current period therefore gets an optional field, **由存錢計畫支付** (`plan_funded`, ≥ 0), typed by the owner. It is subtracted from 已花 when judging the budget, but the period's total spending stays as recorded.
+- **R7 Done.** A plan can be marked 完成. It leaves the list and keeps its record.
+
+## API Contract
+- The existing `/api/goals` CRUD accepts `goal_type: "SAVINGS"`, `target_date`, and `asset_id`.
+  - 422 if `asset_id` doesn't exist.
+  - For `SAVINGS`, `allocation_data` is ignored.
+- Dashboard goal progress includes the R1 and R2 figures for savings plans.
+- R6 adds `plan_funded` to the spending period schemas and to `PUT` (both current and past).
+
+## UI/UX Contract
+- **Home 目標 section**, per dated plan: 「日本畢旅 · 6/30 · 已存 $8,000 / $40,000 · 每期還要存 $6,400」, with a progress bar. Someday plans are collapsed under 「想做的事（N）」.
+- **＋ → 新增目標** gains the type 存錢計畫: name, 目標金額, 日期 (optional: 「還沒決定」), and 存在哪個帳戶 (cash accounts, or 「新建一個帳戶」 that creates a `Fluid` account with the plan's name).
+- **預算 page**: the R5 line.
+- **SpendingDialog**: an optional 「其中由存錢計畫支付」 field (R6).
+
+## Test Plan
+- Progress with and without a linked account.
+- N across period boundaries, at the target period itself, and after the date.
+- Someday plans have no per-period amount.
+- The R5 sum and its warning.
+- `plan_funded` subtracts from the budget judgement only.
+- Validation 422s, and the migration round-trip.
+
+## Known Limitations (accepted)
+- **The linked account can hold other money too.** Progress is simply its balance.
+- **Currency:** plans are in TWD. A yen account works through `value_twd`, but the target stays in TWD.
+
+## Non-Goals
+- Cost research or price tracking for the plans themselves.
+- Automatic transfers.
+
+## Open Questions
+1. **R6: is 「由存錢計畫支付」 worth building?** Without it, the trip month shows as heavily overspent. The alternative is simply accepting that June looks bad. It is needed before June, not now.
+2. **Plan contributions on the period review card** (`period-review.md`): show 「本期存入 日本畢旅 $6,700」 from the linked account's balance change over the period?
