@@ -89,7 +89,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
     return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
 
-from .routers import notifications, recurring_charges, dashboard, assets, stats, goals, budgets, settings, system, integrations, income, subscriptions, spending
+from .routers import market, notifications, recurring_charges, dashboard, assets, stats, goals, budgets, settings, system, integrations, income, subscriptions, spending
 
 app.include_router(dashboard.router)
 app.include_router(assets.router)
@@ -104,6 +104,7 @@ app.include_router(subscriptions.router)
 app.include_router(spending.router)
 app.include_router(recurring_charges.router)
 app.include_router(notifications.router)
+app.include_router(market.router)
 
 
 @app.get("/")

@@ -22,6 +22,10 @@ DEFAULT_SETTINGS: dict[str, str] = {
     "emergency_fund_cash": "0",
     # ISO date; empty = card spend typed by hand (docs/specs/monthly-review.md Revision 2).
     "card_tracking_since": "",
+    # home-glance.md R3 / goals.md Revision 1
+    "market_indices": '["^TWII","^GSPC","BTC"]',
+    "net_worth_target": "0",
+    "allocation_targets": "{}",
 }
 
 

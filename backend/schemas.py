@@ -7,28 +7,6 @@ from datetime import date, datetime
 from .constants import AssetCategory, Provider, GoalType, BudgetGroup
 
 
-def _validate_allocation_data(value: Optional[str]) -> Optional[str]:
-    """Shared by GoalBase/GoalUpdate: allocation_data, when present, must be
-    a JSON object of category -> percent whose values sum to ~100 (see
-    docs/specs/goals.md Decision 5)."""
-    if value is None:
-        return value
-    try:
-        parsed = json.loads(value)
-    except (json.JSONDecodeError, TypeError):
-        raise ValueError("allocation_data must be valid JSON")
-    if not isinstance(parsed, dict) or not parsed:
-        raise ValueError("allocation_data must be a non-empty JSON object")
-    total = 0.0
-    for v in parsed.values():
-        if not isinstance(v, (int, float)) or isinstance(v, bool):
-            raise ValueError("allocation_data values must be numbers")
-        total += v
-    if abs(total - 100) > 0.01:
-        raise ValueError("allocation_data percentages must sum to 100")
-    return value
-
-
 def _reject_null(value):
     """Update fields may be omitted, but null in a required column breaks every later read."""
     if value is None:
@@ -114,6 +92,7 @@ class CryptoConnection(BaseModel):
 class Asset(AssetBase):
     id: int
     current_price: float
+    previous_close: Optional[float] = None
     last_updated_at: datetime
     transactions: List[Transaction] = []
     connection: Optional[CryptoConnection] = None
@@ -132,13 +111,10 @@ class DashboardData(BaseModel):
 class GoalBase(BaseModel):
     name: str
     target_amount: float = Field(gt=0)
-    goal_type: GoalType
-    allocation_data: Optional[str] = None   # JSON: {"Stock": 60, "Fluid": 40} for ASSET_ALLOCATION
-    # SAVINGS only (docs/specs/savings-plans.md).
+    goal_type: GoalType = GoalType.SAVINGS
+    # docs/specs/savings-plans.md
     target_date: Optional[date] = None
     asset_id: Optional[int] = None
-
-    _check_allocation_data = field_validator('allocation_data')(_validate_allocation_data)
 
 class GoalCreate(GoalBase):
     pass
@@ -147,13 +123,10 @@ class GoalUpdate(BaseModel):
     name: Optional[str] = None
     target_amount: Optional[float] = Field(default=None, gt=0)
     goal_type: Optional[GoalType] = None
-    allocation_data: Optional[str] = None
     target_date: Optional[date] = None
     asset_id: Optional[int] = None
 
     _not_null = field_validator('name', 'target_amount', 'goal_type')(_reject_null)
-
-    _check_allocation_data = field_validator('allocation_data')(_validate_allocation_data)
 
 class Goal(BaseModel):
     """Deliberately does NOT inherit GoalBase — GoalBase's Field/validator
@@ -184,17 +157,28 @@ class Goal(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-class GoalForecast(BaseModel):
-    goal_id: int
+class NetWorthForecast(BaseModel):
+    """The `net_worth_target` setting and when the 6-month trend reaches it (home-glance.md R6)."""
+    target: float
     current_amount: float
-    target_amount: float
+    remaining: float
     avg_monthly_growth: float
     months_to_reach: float
     predicted_date: str
 
-class ForecastResponse(BaseModel):
-    growth_rate_6mo: float
-    forecasts: List[GoalForecast]
+class PeriodChange(BaseModel):
+    """Net worth since the current spending period began (home-glance.md R5)."""
+    period_start: date
+    start_value: float
+    current_value: float
+    change: float
+    market_change: Optional[float] = None
+
+class MarketIndex(BaseModel):
+    symbol: str
+    label: str
+    price: float
+    change_pct: float
 
 
 

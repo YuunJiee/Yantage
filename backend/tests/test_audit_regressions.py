@@ -8,6 +8,7 @@ import pytest
 
 from backend import models, schemas
 from backend.repositories.asset_repo import AssetRepository
+from backend.repositories.setting_repo import SettingRepository
 from backend.services import analytics_service, exchange_rate_service, price_service
 from backend.services.dashboard_service import calculate_dashboard_metrics
 from backend.services.providers.max import MaxProvider
@@ -36,7 +37,7 @@ def _quantity(db, ticker):
 
 def test_price_update_leaves_max_twd_price_alone(db):
     asset = _asset(db, ticker="BTC", category="Crypto", source="max", current_price=3_000_000)
-    with patch.object(price_service, "fetch_crypto_price", return_value=95_000.0):
+    with patch.object(price_service, "fetch_crypto_quote", return_value=(95_000.0, 94_000.0)):
         price_service.update_prices(db)
     assert AssetRepository(db).get(asset.id).current_price == 3_000_000
 
@@ -113,16 +114,16 @@ def test_yahoo_history_carries_friday_over_weekend_and_to_today():
 
 def test_first_deposit_is_not_growth(db):
     _asset(db, amount=3_000_000, on=datetime.now() - timedelta(days=30))
+    SettingRepository(db).upsert("net_worth_target", "10000000")
     with patch.object(analytics_service, "fetch_yahoo_history", return_value={}):
-        assert analytics_service.compute_goal_forecast(db)["growth_rate_6mo"] == 0
+        assert analytics_service.compute_goal_forecast(db)["avg_monthly_growth"] == 0
 
 
 def test_very_slow_growth_does_not_overflow(db):
-    db.add(models.Goal(name="g", target_amount=10_000_000, goal_type="NET_WORTH"))
-    db.commit()
+    SettingRepository(db).upsert("net_worth_target", "10000000")
     history = [{"date": str(date.today() - timedelta(days=180 - i)), "value": i} for i in range(181)]
     with patch.object(analytics_service, "get_net_worth_history", return_value=history):
-        assert analytics_service.compute_goal_forecast(db)["forecasts"][0]["predicted_date"] == "成長趨勢不明"
+        assert analytics_service.compute_goal_forecast(db)["predicted_date"] == "成長趨勢不明"
 
 
 def test_failed_rate_lookup_is_cached(db):

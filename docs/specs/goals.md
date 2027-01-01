@@ -94,3 +94,26 @@ Full request/response schemas in `../API.md`; this spec calls out behavior not o
 
 ## Open Questions
 None — decisions 1, 2, 3, 4 above were confirmed with the owner directly; the rest are low-risk engineering calls with stated rationale, consistent with how the prior two domains' decisions were recorded.
+
+---
+
+# Revision 1: goals are savings plans only (Approved, 2027-01-02)
+
+## Why
+The three goal types were three different things:
+- A savings plan is a goal to act on.
+- A net-worth target is a milestone that markets mostly move.
+- An allocation target is a preference, not a goal.
+
+Picking a type first made 新增目標 harder than it needed to be.
+
+## Decisions
+- **Goals only.** `GoalCreate` / `GoalUpdate` accept only `goal_type: "SAVINGS"`, which is also the default. `allocation_data` is no longer written. The read schema stays `str`, so old rows never 500.
+- **Net-worth target** becomes the setting `net_worth_target`, shown on the 總覽 hero (home-glance.md R6) and set from the 總覽 gear.
+- **Allocation target** becomes the setting `allocation_targets`, a JSON object of category → %.
+  - The 資產 allocation card shows 目標 N% next to each category's actual share.
+  - It is set in 資產設定.
+- **Migration `0017` converts existing rows, then deletes them:**
+  - the largest NET_WORTH target goes to `net_worth_target`, if that setting is unset;
+  - the first ASSET_ALLOCATION's `allocation_data` goes to `allocation_targets`, if that setting is unset.
+  - The downgrade drops only the new columns; converted goals are not recreated.

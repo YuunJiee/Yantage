@@ -51,6 +51,10 @@ def _current_bounds(db: Session) -> tuple[date, date, models.SpendingPeriod | No
     return start, end, None
 
 
+def current_period_start(db: Session) -> date:
+    return _current_bounds(db)[0]
+
+
 def _fully_derived(start: date, since: date | None) -> bool:
     return since is not None and since <= start
 

@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import type { Goal } from '@/lib/types';
 
 vi.mock('@/lib/hooks', () => ({
     SWR_KEYS: { goals: 'goals', forecast: 'forecast', dashboard: 'dashboard' },
@@ -15,42 +14,31 @@ vi.mock('@/lib/api', () => ({
 
 import { GoalDialog } from './GoalDialog';
 
-const existingGoal: Goal = {
-    id: 1,
-    name: 'Retire',
-    goal_type: 'NET_WORTH',
-    target_amount: 1_000_000,
-};
-
-describe('GoalDialog — goal_type is create-time-only (docs/specs/goals.md R6)', () => {
-    it('disables the type selector when editing an existing goal', () => {
-        render(<GoalDialog isOpen onClose={() => {}} initialGoal={existingGoal} />);
-        expect(screen.getByLabelText('目標類型')).toBeDisabled();
-    });
-
-    it('leaves the type selector enabled when creating a new goal', () => {
+describe('GoalDialog — savings plans only (goals.md Revision 1)', () => {
+    it('has no goal-type picker', () => {
         render(<GoalDialog isOpen onClose={() => {}} initialGoal={null} />);
-        expect(screen.getByLabelText('目標類型')).not.toBeDisabled();
+        expect(screen.queryByLabelText('目標類型')).toBeNull();
+        expect(screen.getByLabelText('存在哪個帳戶')).toBeInTheDocument();
     });
 });
 
 describe('GoalDialog — target_amount must be positive (docs/specs/goals.md Decision 5)', () => {
     it('disables submit when the target amount field is empty', () => {
         render(<GoalDialog isOpen onClose={() => {}} initialGoal={null} />);
-        expect(screen.getByRole('button', { name: '設定目標' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: '新增' })).toBeDisabled();
     });
 
     it('disables submit when the target amount is 0', () => {
         render(<GoalDialog isOpen onClose={() => {}} initialGoal={null} />);
-        const input = screen.getByPlaceholderText('例如：30,000,000');
+        const input = screen.getByPlaceholderText('例如：40,000');
         fireEvent.change(input, { target: { value: '0' } });
-        expect(screen.getByRole('button', { name: '設定目標' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: '新增' })).toBeDisabled();
     });
 
     it('enables submit once a positive target amount is entered', () => {
         render(<GoalDialog isOpen onClose={() => {}} initialGoal={null} />);
-        const input = screen.getByPlaceholderText('例如：30,000,000');
+        const input = screen.getByPlaceholderText('例如：40,000');
         fireEvent.change(input, { target: { value: '1000000' } });
-        expect(screen.getByRole('button', { name: '設定目標' })).not.toBeDisabled();
+        expect(screen.getByRole('button', { name: '新增' })).not.toBeDisabled();
     });
 });

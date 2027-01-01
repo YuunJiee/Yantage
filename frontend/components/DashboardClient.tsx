@@ -3,11 +3,12 @@
 import { useState } from 'react';
 import { SWRConfig } from 'swr';
 import { SWR_KEYS, useDashboard } from '@/lib/hooks';
-import type { Goal, DashboardData, ForecastResponse } from '@/lib/types';
+import type { Goal, DashboardData, NetWorthForecast } from '@/lib/types';
 
 import { NetWorthHero } from './dashboard/NetWorthHero';
 import { SpendingLine } from './dashboard/SpendingLine';
 import { CardDueReminders } from './dashboard/CardDueReminders';
+import { CashRunway } from './dashboard/CashRunway';
 import { PeriodReviewCard } from './dashboard/PeriodReviewCard';
 import { SortableSections } from './dashboard/SortableSections';
 import { NetWorthTrendChart } from './NetWorthTrendChart';
@@ -20,7 +21,7 @@ interface DashboardClientProps {
     data: DashboardData;
     /** Also server-fetched, so goals are in the first paint; undefined if that fetch failed. */
     goals?: Goal[];
-    forecast?: ForecastResponse;
+    forecast?: NetWorthForecast | null;
     /** Layout prefs from cookies; undefined when never set. */
     sectionOrder?: string[];
 }
@@ -29,7 +30,7 @@ export function DashboardClient({ goals, forecast, ...rest }: DashboardClientPro
     // Built here rather than on the server: SWR_KEYS resolve to a different base URL in each environment.
     const fallback: Record<string, unknown> = {};
     if (goals) fallback[SWR_KEYS.goals] = goals;
-    if (forecast) fallback[SWR_KEYS.forecast] = forecast;
+    if (forecast !== undefined) fallback[SWR_KEYS.forecast] = forecast;
     return (
         <SWRConfig value={{ fallback }}>
             <Dashboard {...rest} />
@@ -51,6 +52,7 @@ function Dashboard({ data: initialData, sectionOrder }: Pick<DashboardClientProp
                 <NetWorthHero data={data} />
                 <div className="mt-4 border-t border-border/60 pt-4 space-y-2 empty:hidden">
                     <SpendingLine />
+                    <CashRunway assets={data.assets} />
                     <CardDueReminders />
                 </div>
             </div>

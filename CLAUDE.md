@@ -48,6 +48,7 @@ backend/
 │   ├── recurring_service.py  # 固定扣款 / 分期: charged vs pending per period, installment principal (docs/specs/recurring-charges.md)
 │   ├── goal_service.py       # goals incl. 存錢計畫 (asset link check, 完成) (docs/specs/savings-plans.md)
 │   ├── notification_service.py  # VAPID keys, due reminders, Web Push send (docs/specs/notifications.md)
+│   ├── market_service.py     # 大盤: market_indices setting → Yahoo/Binance quotes, 10-min in-memory cache
 │   ├── system_service.py     # backup/export-csv/reset/refresh
 │   ├── ticker_lookup_service.py
 │   └── providers/
@@ -68,6 +69,7 @@ backend/
 │   ├── spending.py
 │   ├── recurring_charges.py
 │   ├── notifications.py
+│   ├── market.py              # 大盤指數（docs/specs/home-glance.md R3）
 │   ├── settings.py
 │   ├── integrations.py
 │   ├── subscriptions.py
@@ -83,7 +85,7 @@ backend/
     └── hmac_signing.py        # MAX / Pionex request signing
 ```
 
-See `docs/API.md` for the full endpoint reference grouped by domain, and `docs/specs/` for the per-domain business-rule specs written during the spec-first + TDD rewrite (`settings-system.md`, `assets-transactions.md`, `goals.md`, `budgets-income.md`, `subscriptions.md`), plus `monthly-review.md` for the first new feature written the same way (本期支出) and the later feature specs (`card-due-reminder.md`, `recurring-charges.md`, `period-review.md`, `savings-plans.md`, `notifications.md`) — each documents that domain's data model, business rules, and the explicit decisions behind anything non-obvious; check there before re-deriving behavior from code alone.
+See `docs/API.md` for the full endpoint reference grouped by domain, and `docs/specs/` for the per-domain business-rule specs written during the spec-first + TDD rewrite (`settings-system.md`, `assets-transactions.md`, `goals.md`, `budgets-income.md`, `subscriptions.md`), plus `monthly-review.md` for the first new feature written the same way (本期支出) and the later feature specs (`card-due-reminder.md`, `recurring-charges.md`, `period-review.md`, `savings-plans.md`, `notifications.md`, `home-glance.md`) — each documents that domain's data model, business rules, and the explicit decisions behind anything non-obvious; check there before re-deriving behavior from code alone.
 
 Tests live in `backend/tests/` (`python -m pytest backend/tests -q`). `backend/requirements-dev.txt`
 adds pytest/pytest-mock/httpx on top of `requirements.txt` — the `client` fixture in `conftest.py`
@@ -109,7 +111,8 @@ frontend/
 │   │   └── pageSettings.tsx       # 路由 → 該頁齒輪裡的設定元件
 │   ├── settings/                  # 各頁齒輪裡的設定
 │   │   ├── BudgetSettings.tsx     # 以信用卡欠款計算本期支出、每月結算日、緊急預備金目標
-│   │   ├── AssetSettings.tsx      # 串接整合、價格更新頻率、資產類別顯示
+│   │   ├── HomeSettings.tsx       # 總覽齒輪：淨值目標、大盤
+│   │   ├── AssetSettings.tsx      # 串接整合、價格更新頻率、目標配置、資產類別顯示
 │   │   └── NotificationSettings.tsx  # 更多 → 設定 → 手機通知（Web Push 開關 + 測試）
 │   ├── ClientLayout.tsx
 │   ├── DashboardClient.tsx        # 總覽：NetWorthHero + SpendingLine + SortableSections
@@ -131,6 +134,8 @@ frontend/
 │   ├── dashboard/                 # DashboardClient 的子元件
 │   │   ├── NetWorthHero.tsx
 │   │   ├── SpendingLine.tsx       # 「今天還能花 · 本期預算剩 · 還剩 N 天」
+│   │   ├── CashRunway.tsx         # 「現金夠撐 N 個月的必要支出」
+│   │   ├── glance.ts              # 純函式：今天漲跌、現金夠撐幾個月、目標配置/大盤設定解析（docs/specs/home-glance.md）
 │   │   ├── CardDueReminders.tsx   # 「中信卡 1/25 繳款 · 還有 3 天」→ 點了開繳卡費（docs/specs/card-due-reminder.md）
 │   │   ├── cardReminders.ts       # 純函式：哪張卡該提醒、這期有哪些手動調低的餘額（可能是繳款）
 │   │   ├── MarkPaidSheet.tsx      # 「已經繳過了？」把那筆標成繳卡費
@@ -196,6 +201,7 @@ frontend/
 - **不常用的頁面收進更多**：歷史紀錄、分帳訂閱、各頁設定、手機通知、資料
 - **內容放進卡片**：每個區塊（淨值、本期支出、可拖拉的區塊、預算各組）都是 `rounded-2xl border border-border bg-card` 的卡片，背景留白分隔，不讓內容直接貼在底色上
 - **預算 = 類別 + 固定扣款**：固定會扣的只列在固定扣款（平均每月算進預算），類別只放會變動的支出（docs/specs/recurring-charges.md Revision 4）；每筆固定扣款有種類（週期性支出／訂閱／分期）也歸在某個預算組，算進該組金額（Revision 5、6）
+- **目標只有存錢計畫**：淨值目標在總覽齒輪、目標配置在資產齒輪，都是設定不是目標（docs/specs/goals.md Revision 1）
 - **預算分組看必不必要**：必要／想要／成長／儲蓄（docs/specs/budgets-income.md Revision 2）；固定或變動由「固定扣款 vs 類別」表達，不再用分組重複分一次。類別顏色跟著分組，不讓使用者選
 - **儲蓄算預算、不算支出**：本月計畫是一張卡，頂端一條收入分配長條，下面是 收入 − 支出預算 − 儲蓄 − 存錢計畫 = 自由結餘；緊急預備金只看必要支出
 - **畫面能表達的就不加說明文字**：長條／圖例已顯示的比例、頁首已有的頁名，不再重複寫
@@ -206,11 +212,12 @@ frontend/
 ┌─────────────────────────────┐
 │  總覽                ↻  👁  │  ← AppHeader
 ├─────────────────────────────┤
-│  淨值大數字 + 未實現損益       │
-│  今天還能花 · 本期預算剩       │
-│  目標進度 ┐                  │
+│  淨值 · 今天 · 本期 · 未實現   │
+│  淨值目標進度條               │
+│  今天還能花 · 現金夠撐 N 個月  │
+│  存錢計畫 ┐                  │
 │  淨值趨勢 ├ 可拖拉排序         │
-│  表現最佳/最差 ┘              │
+│  大盤 + 表現排行(今日/累計) ┘  │
 ├─────────────────────────────┤
 │ 總覽  資產  (＋)  預算  更多  │  ← AppNav（桌機為左側欄）
 └─────────────────────────────┘

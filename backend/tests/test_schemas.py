@@ -74,17 +74,18 @@ def test_goal_create_rejects_invalid_goal_type():
 
 def test_goal_create_rejects_zero_target_amount():
     with pytest.raises(ValidationError):
-        schemas.GoalCreate(name="X", target_amount=0, goal_type="NET_WORTH")
+        schemas.GoalCreate(name="X", target_amount=0)
 
 
 def test_goal_create_rejects_negative_target_amount():
     with pytest.raises(ValidationError):
-        schemas.GoalCreate(name="X", target_amount=-100, goal_type="NET_WORTH")
+        schemas.GoalCreate(name="X", target_amount=-100)
 
 
 def test_goal_create_accepts_positive_target_amount():
-    goal = schemas.GoalCreate(name="X", target_amount=1, goal_type="NET_WORTH")
+    goal = schemas.GoalCreate(name="X", target_amount=1)
     assert goal.target_amount == 1
+    assert goal.goal_type == "SAVINGS"
 
 
 def test_goal_update_rejects_non_positive_target_amount():
@@ -95,42 +96,6 @@ def test_goal_update_rejects_non_positive_target_amount():
 def test_goal_update_allows_omitting_target_amount():
     update = schemas.GoalUpdate(name="Renamed")
     assert update.target_amount is None
-
-
-def test_goal_create_rejects_malformed_allocation_json():
-    with pytest.raises(ValidationError):
-        schemas.GoalCreate(
-            name="X", target_amount=100, goal_type="ASSET_ALLOCATION", allocation_data="not json",
-        )
-
-
-def test_goal_create_rejects_allocation_not_summing_to_100():
-    with pytest.raises(ValidationError):
-        schemas.GoalCreate(
-            name="X", target_amount=100, goal_type="ASSET_ALLOCATION",
-            allocation_data='{"Stock": 60, "Fluid": 30}',
-        )
-
-
-def test_goal_create_accepts_allocation_summing_to_100():
-    goal = schemas.GoalCreate(
-        name="X", target_amount=100, goal_type="ASSET_ALLOCATION",
-        allocation_data='{"Stock": 60, "Fluid": 40}',
-    )
-    assert goal.allocation_data == '{"Stock": 60, "Fluid": 40}'
-
-
-def test_goal_create_accepts_allocation_within_rounding_tolerance():
-    goal = schemas.GoalCreate(
-        name="X", target_amount=100, goal_type="ASSET_ALLOCATION",
-        allocation_data='{"Stock": 60, "Fluid": 40.005}',
-    )
-    assert goal.allocation_data is not None
-
-
-def test_goal_update_rejects_allocation_not_summing_to_100():
-    with pytest.raises(ValidationError):
-        schemas.GoalUpdate(allocation_data='{"Stock": 200}')
 
 
 # ── docs/specs/budgets-income.md Decision 4/5: budget/income validation ──────

@@ -135,10 +135,11 @@ class AssetRepository:
             return True
         return False
 
-    def update_price(self, asset_id: int, price: float) -> models.Asset | None:
+    def update_price(self, asset_id: int, price: float, previous_close: float | None = None) -> models.Asset | None:
         db_asset = self.db.query(models.Asset).filter(models.Asset.id == asset_id).first()
         if db_asset:
             db_asset.current_price = price
+            db_asset.previous_close = previous_close
             db_asset.last_updated_at = datetime.now()
             self.db.commit()
             self.db.refresh(db_asset)

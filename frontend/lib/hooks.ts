@@ -28,11 +28,13 @@ import {
     fetchSubscriptions,
     fetchGoals,
     fetchForecast,
+    fetchPeriodChange,
+    fetchMarketIndices,
     fetchIntegrations,
     type IntegrationConnectionResponse,
     API_URL,
 } from './api';
-import type { DashboardData, BudgetCategory, IncomeItem, SpendingCurrent, SpendingPeriod, PeriodReview, RecurringCharge, HistoryPoint, Subscription, Goal, GoalForecast } from './types';
+import type { DashboardData, BudgetCategory, IncomeItem, SpendingCurrent, SpendingPeriod, PeriodReview, RecurringCharge, HistoryPoint, Subscription, Goal } from './types';
 import { DASHBOARD_CATEGORY_ORDER } from './constants';
 
 export type { HistoryPoint };
@@ -51,6 +53,8 @@ export const SWR_KEYS = {
     subscriptions: `${API_URL}/subscriptions/`,
     goals:        `${API_URL}/goals/`,
     forecast:     `${API_URL}/stats/forecast`,
+    periodChange: `${API_URL}/stats/period-change`,
+    marketIndices: `${API_URL}/market/indices`,
     integrations: `${API_URL}/integrations/`,
 } as const;
 
@@ -188,20 +192,22 @@ export function useGoals() {
     };
 }
 
-/**
- * Goal-forecast predictions, keyed by goal id for easy lookup.
- */
-export function useForecast() {
-    const { data, error, isLoading } = useSWR(SWR_KEYS.forecast, fetchForecast);
-    const forecastsByGoalId = (data?.forecasts ?? []).reduce((acc, f: GoalForecast) => {
-        acc[f.goal_id] = f;
-        return acc;
-    }, {} as Record<number, GoalForecast>);
-    return {
-        forecastsByGoalId,
-        isLoading,
-        isError: !!error,
-    };
+/** The 淨值目標 forecast; null when no target is set (home-glance.md R6). */
+export function useNetWorthForecast() {
+    const { data } = useSWR(SWR_KEYS.forecast, fetchForecast);
+    return data ?? null;
+}
+
+/** Net worth since this spending period began (home-glance.md R5). */
+export function usePeriodChange() {
+    const { data } = useSWR(SWR_KEYS.periodChange, fetchPeriodChange);
+    return data ?? null;
+}
+
+/** 大盤 (home-glance.md R3); the backend caches for 10 minutes. */
+export function useMarketIndices() {
+    const { data } = useSWR(SWR_KEYS.marketIndices, fetchMarketIndices, { refreshInterval: 10 * 60 * 1000 });
+    return data ?? [];
 }
 
 /**

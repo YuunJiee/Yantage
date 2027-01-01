@@ -28,8 +28,7 @@ class Provider(str, Enum):
 
 
 class GoalType(str, Enum):
-    NET_WORTH = "NET_WORTH"
-    ASSET_ALLOCATION = "ASSET_ALLOCATION"
+    # Savings plans only (goals.md Revision 1): net-worth and allocation targets are settings.
     SAVINGS = "SAVINGS"
 
 

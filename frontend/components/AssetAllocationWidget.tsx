@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 import type { Asset } from '@/lib/types';
 import { CATEGORY_ZH, CATEGORY_CSS_VARS, getSubCategoryLabel } from '@/lib/constants';
 import { getAssetDisplayValue } from './AssetAccordion/helpers';
+import { useSetting } from '@/lib/hooks';
+import { parseAllocationTargets } from '@/components/dashboard/glance';
 
 const PALETTE = ['#A4C3B2', '#E0D5C3', '#D4A59A', '#8199A6', '#8ABF9E', '#C5AFA5'];
 const SIZE = 132;
@@ -21,6 +23,8 @@ interface AssetAllocationWidgetProps {
 export function AssetAllocationWidget({ assets, onSelectCategory }: AssetAllocationWidgetProps) {
     const privateMoney = usePrivateMoney();
     const [viewMode, setViewMode] = useState<'Category' | 'SubCategory'>('Category');
+    const { value: targetsRaw } = useSetting('allocation_targets');
+    const targets = viewMode === 'Category' ? parseAllocationTargets(targetsRaw) : {};
 
     const data = useMemo(() => {
         const map = new Map<string, number>();
@@ -77,10 +81,19 @@ export function AssetAllocationWidget({ assets, onSelectCategory }: AssetAllocat
                                 <>
                                     <span className="flex min-w-0 items-center gap-2">
                                         <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color(entry.name, i) }} />
-                                        <span className="truncate">{label(entry.name)}</span>
+                                        <span className="min-w-0 text-left">
+                                            <span className="block truncate">{label(entry.name)}</span>
+                                            {targets[entry.name] !== undefined && (
+                                                // Off by more than 5 points is worth a look (same threshold the old allocation goal used).
+                                                <span className={cn('block text-[10px]', Math.abs((entry.value / total) * 100 - targets[entry.name]) > 5 ? 'text-amber-700' : 'text-muted-foreground')}>
+                                                    目標 {targets[entry.name]}%
+                                                </span>
+                                            )}
+                                        </span>
                                     </span>
                                     <span className="shrink-0 tabular-nums">
                                         <span className="font-medium">{((entry.value / total) * 100).toFixed(0)}%</span>
+
                                         <span className="ml-1.5 text-muted-foreground">{privateMoney(entry.value, '••••', { notation: 'compact' })}</span>
                                     </span>
                                 </>

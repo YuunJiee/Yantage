@@ -20,12 +20,14 @@ def snapshot_net_worth(db: Session) -> None:
     assets = AssetService(db).list_all()
 
     net_worth = 0.0
+    unrealized = 0.0
     breakdown: dict[str, float] = {}
 
     for asset in assets:
         if not asset.include_in_net_worth:
             continue
         val = asset.value_twd or 0.0
+        unrealized += (-1 if is_negative_category(asset.category) else 1) * (asset.unrealized_pl or 0.0)
         if is_negative_category(asset.category):
             net_worth -= val
             breakdown[asset.category] = breakdown.get(asset.category, 0.0) - val
@@ -43,7 +45,7 @@ def snapshot_net_worth(db: Session) -> None:
     breakdown_json = json.dumps({k: round(v, 0) for k, v in breakdown.items()})
 
     try:
-        NetWorthHistoryRepository(db).upsert(today, rounded, breakdown_json)
+        NetWorthHistoryRepository(db).upsert(today, rounded, breakdown_json, round(unrealized, 0))
         logger.info(f"Net worth snapshot saved: {today} = {rounded:,.0f}")
     except Exception as e:
         logger.error(f"Failed to save net worth snapshot: {e}")

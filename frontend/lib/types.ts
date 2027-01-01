@@ -22,6 +22,8 @@ export interface Asset {
     source?: string;
     icon?: string | null;
     current_price?: number;
+    /** Previous close (stocks) or 24h open (coins), for 今天 (home-glance.md R1). */
+    previous_close?: number | null;
     include_in_net_worth?: boolean;
     payment_due_day?: number | null;
     // Computed fields returned by /api/dashboard/
@@ -49,9 +51,9 @@ export interface Asset {
 export interface Goal {
     id: number;
     name: string;
-    goal_type: 'NET_WORTH' | 'ASSET_ALLOCATION' | 'SAVINGS';
+    /** Only SAVINGS is written now (goals.md Revision 1); old rows may hold other values. */
+    goal_type: string;
     target_amount: number;
-    allocation_data?: string;    // JSON: {"Stock": 60, "Fluid": 40} for ASSET_ALLOCATION
     /** SAVINGS (docs/specs/savings-plans.md): null = someday. */
     target_date?: string | null;
     /** SAVINGS: the account that holds the money. */
@@ -174,14 +176,31 @@ export interface AssetGroup {
     last_updated_at: string | null;
 }
 
-/** A single forecast entry returned by /api/stats/forecast */
-export interface GoalForecast {
-    goal_id: number;
+/** /api/stats/forecast: the net_worth_target setting and when the trend reaches it (home-glance.md R6). */
+export interface NetWorthForecast {
+    target: number;
     current_amount: number;
-    target_amount: number;
+    remaining: number;
     avg_monthly_growth: number;
     months_to_reach: number;
     predicted_date: string;
+}
+
+/** /api/stats/period-change (home-glance.md R5). */
+export interface PeriodChange {
+    period_start: string;
+    start_value: number;
+    current_value: number;
+    change: number;
+    market_change: number | null;
+}
+
+/** /api/market/indices (home-glance.md R3). */
+export interface MarketIndex {
+    symbol: string;
+    label: string;
+    price: number;
+    change_pct: number;
 }
 
 /** Net-worth history data point returned by /api/stats/history */
@@ -199,11 +218,6 @@ export interface TickerLookupResult {
     error?: string;
 }
 
-/** Forecast envelope returned by /api/stats/forecast */
-export interface ForecastResponse {
-    growth_rate_6mo: number;
-    forecasts: GoalForecast[];
-}
 
 // --- Subscription split types ---
 

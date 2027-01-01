@@ -2,17 +2,21 @@
 
 import { useEffect, useState, type ComponentType } from 'react';
 import Link from 'next/link';
-import { ChevronRight, History, SquareSplitHorizontal, PiggyBank, Wallet, Bell, Database, type LucideIcon } from 'lucide-react';
+import { ChevronRight, History, SquareSplitHorizontal, PiggyBank, Wallet, Bell, Database, LayoutDashboard, type LucideIcon } from 'lucide-react';
 import { Sheet } from '@/components/ui/sheet';
 import { SectionLabel } from '@/components/ui/section-label';
 import { BudgetSettings } from '@/components/settings/BudgetSettings';
 import { AssetSettings } from '@/components/settings/AssetSettings';
 import { NotificationSettings } from '@/components/settings/NotificationSettings';
+import { HomeSettings } from '@/components/settings/HomeSettings';
+import { parseIndexSymbols, parseAllocationTargets } from '@/components/dashboard/glance';
+import { formatMoney } from '@/lib/utils';
 import { useIntegrations, useSetting } from '@/lib/hooks';
 import { currentSubscription, pushSupport } from '@/lib/push';
 
-type SheetId = 'budget' | 'assets' | 'notifications';
+type SheetId = 'home' | 'budget' | 'assets' | 'notifications';
 const SHEETS: Record<SheetId, { title: string; Component: ComponentType }> = {
+    home: { title: '總覽設定', Component: HomeSettings },
     budget: { title: '預算設定', Component: BudgetSettings },
     assets: { title: '資產設定', Component: AssetSettings },
     notifications: { title: '手機通知', Component: NotificationSettings },
@@ -44,6 +48,9 @@ export default function MorePage() {
     const { value: trackingSince } = useSetting('card_tracking_since');
     const { value: months } = useSetting('emergency_fund_target_months');
     const { value: interval } = useSetting('price_update_interval_minutes');
+    const { value: nwTarget } = useSetting('net_worth_target');
+    const { value: indices } = useSetting('market_indices');
+    const { value: allocation } = useSetting('allocation_targets');
     const { connections } = useIntegrations();
     const [push, setPush] = useState<'on' | 'off' | 'unsupported' | null>(null);
 
@@ -72,10 +79,12 @@ export default function MorePage() {
             <section className="space-y-3">
                 <SectionLabel>設定</SectionLabel>
                 <div className="rounded-2xl border border-border bg-card divide-y divide-border/50 overflow-hidden">
+                    <Row icon={LayoutDashboard} label="總覽" onClick={() => setOpen('home')}
+                        hint={`淨值目標 ${Number(nwTarget) > 0 ? formatMoney(Number(nwTarget), { notation: 'compact' }) : '未設定'} · 大盤 ${parseIndexSymbols(indices ?? '["^TWII","^GSPC","BTC"]').length} 個`} />
                     <Row icon={PiggyBank} label="預算" onClick={() => setOpen('budget')}
                         hint={`每月 ${startDay ?? '1'} 號結算 · 信用卡追蹤${trackingSince ? '開' : '關'} · 緊急預備金 ${months ?? '6'} 個月`} />
                     <Row icon={Wallet} label="資產" onClick={() => setOpen('assets')}
-                        hint={`${connections.length} 個串接 · 價格每 ${interval ?? '60'} 分鐘更新 · 類別顯示`} />
+                        hint={`${connections.length} 個串接 · 價格每 ${interval ?? '60'} 分鐘更新 · 目標配置${Object.keys(parseAllocationTargets(allocation)).length ? '已設定' : '未設定'}`} />
                     <Row icon={Bell} label="手機通知" onClick={() => setOpen('notifications')} hint={pushHint} />
                     <Row icon={Database} label="資料" hint="匯出 JSON / CSV、系統重置" href="/settings" />
                 </div>

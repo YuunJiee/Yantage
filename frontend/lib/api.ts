@@ -1,6 +1,6 @@
 // Use relative path '/api' which works with Next.js Rewrites (proxy)
 // This avoids CORS and Mixed Content issues when deployed
-import type { DashboardData, Asset, Transaction, BudgetCategory, IncomeItem, SpendingCurrent, SpendingPeriod, PeriodReview, RecurringCharge, RecurringChargeInput, Goal, ForecastResponse, HistoryPoint, TickerLookupResult, Subscription, CollectionCycle, CyclePayment } from './types';
+import type { DashboardData, Asset, Transaction, BudgetCategory, IncomeItem, SpendingCurrent, SpendingPeriod, PeriodReview, RecurringCharge, RecurringChargeInput, Goal, NetWorthForecast, PeriodChange, MarketIndex, HistoryPoint, TickerLookupResult, Subscription, CollectionCycle, CyclePayment } from './types';
 
 const isServer = typeof window === 'undefined';
 export const API_URL = isServer
@@ -46,13 +46,14 @@ export const fetchHistory = (range = '1y') =>
     apiFetch<HistoryPoint[]>(`/stats/history?range=${range}`);
 
 export const fetchGoals = () => apiFetch<Goal[]>('/goals/');
-export const fetchForecast = () => apiFetch<ForecastResponse>('/stats/forecast');
+export const fetchForecast = () => apiFetch<NetWorthForecast | null>('/stats/forecast');
+export const fetchPeriodChange = () => apiFetch<PeriodChange | null>('/stats/period-change');
+export const fetchMarketIndices = () => apiFetch<MarketIndex[]>('/market/indices');
 
 type GoalInput = {
     name: string;
     target_amount: number;
-    goal_type: string;
-    allocation_data?: string | null;
+    goal_type?: 'SAVINGS';
     target_date?: string | null;
     asset_id?: number | null;
 };

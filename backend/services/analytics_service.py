@@ -8,13 +8,14 @@ from datetime import datetime, timedelta, date
 from sqlalchemy.orm import Session
 
 from ..repositories.asset_repo import AssetRepository
-from ..repositories.goal_repo import GoalRepository
 from ..repositories.net_worth_history_repo import NetWorthHistoryRepository
 from ..utils.math import safe_float
 from ..utils.currency import is_usd_denominated
 from ..utils.tickers import is_taiwan_ticker, to_yahoo_ticker
 from ..utils.category_rules import is_negative_category
-from ..constants import AssetCategory, GoalType
+from ..constants import AssetCategory
+from ..services import spending_service
+from ..services.settings_service import get_setting_or_default
 from ..services.exchange_rate_service import get_usdt_twd_rate
 from ..services.dashboard_service import calculate_dashboard_metrics
 
@@ -182,7 +183,19 @@ def get_net_worth_history(db: Session, range_str: str = "30d") -> list[dict]:
 
 # ── Goal forecast ─────────────────────────────────────────────────────────────
 
-def compute_goal_forecast(db: Session) -> dict:
+def _setting_float(db: Session, key: str) -> float:
+    setting = get_setting_or_default(db, key)
+    try:
+        return float(setting.value) if setting and setting.value else 0.0
+    except ValueError:
+        return 0.0
+
+
+def compute_goal_forecast(db: Session) -> dict | None:
+    """The net-worth target (a setting since goals.md Revision 1) and when the 6-month trend reaches it."""
+    target = _setting_float(db, "net_worth_target")
+    if target <= 0:
+        return None
     today = datetime.now().date()
     history_data = get_net_worth_history(db, range_str="6mo")
 
@@ -192,34 +205,40 @@ def compute_goal_forecast(db: Session) -> dict:
         if days > 0:
             avg_growth = (history_data[-1]['value'] - history_data[0]['value']) / (days / 30.4375)
 
-    goals = GoalRepository(db).list_all()
-    nw_goals = [g for g in goals if g.goal_type == GoalType.NET_WORTH]
-    # Live figure, not the (possibly stale-by-a-day) history snapshot — see
-    # docs/specs/goals.md R3. The growth *trend* above still legitimately
-    # needs the 6-month history window; only the current position doesn't.
+    # Live figure, not the (possibly stale-by-a-day) history snapshot — docs/specs/goals.md R3.
     current_nw = calculate_dashboard_metrics(db).net_worth
+    remaining = target - current_nw
+    if remaining <= 0:
+        prediction, months_to_go = "已達成", 0
+    elif avg_growth <= 0 or remaining / avg_growth > 1200:  # over 100 years
+        prediction, months_to_go = "成長趨勢不明", 999
+    else:
+        months_to_go = remaining / avg_growth
+        future_date = today + timedelta(days=int(months_to_go * 30))
+        prediction = f"{future_date.year}年{future_date.month}月"
 
-    forecasts = []
-    for goal in nw_goals:
-        remaining = goal.target_amount - current_nw
-        if remaining <= 0:
-            prediction, months_to_go = "已達成", 0
-        elif avg_growth <= 0 or remaining / avg_growth > 1200:  # over 100 years
-            prediction, months_to_go = "成長趨勢不明", 999
-        else:
-            months_to_go = remaining / avg_growth
-            future_date = today + timedelta(days=int(months_to_go * 30))
-            prediction = f"{future_date.year}年{future_date.month}月"
-
-        forecasts.append({
-            "goal_id":            goal.id,
-            "current_amount":     current_nw,
-            "target_amount":      goal.target_amount,
-            "avg_monthly_growth": round(avg_growth, 0),
-            "months_to_reach":    round(months_to_go, 1),
-            "predicted_date":     prediction,
-        })
-
-    return {"growth_rate_6mo": round(avg_growth, 0), "forecasts": forecasts}
+    return {
+        "target":             target,
+        "current_amount":     current_nw,
+        "remaining":          max(remaining, 0.0),
+        "avg_monthly_growth": round(avg_growth, 0),
+        "months_to_reach":    round(months_to_go, 1),
+        "predicted_date":     prediction,
+    }
 
 
+def compute_period_change(db: Session) -> dict | None:
+    """Net worth since the current spending period began (home-glance.md R5)."""
+    period_start = spending_service.current_period_start(db)
+    snapshot = NetWorthHistoryRepository(db).on_or_before((period_start - timedelta(days=1)).isoformat())
+    if snapshot is None:
+        return None
+    metrics = calculate_dashboard_metrics(db)
+    market = None if snapshot.unrealized_pl is None else round(metrics.total_pl - snapshot.unrealized_pl, 0)
+    return {
+        "period_start":  period_start,
+        "start_value":   snapshot.value,
+        "current_value": metrics.net_worth,
+        "change":        round(metrics.net_worth - snapshot.value, 0),
+        "market_change": market,
+    }

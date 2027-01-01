@@ -11,7 +11,7 @@ from backend.repositories.income_repo import IncomeRepository
 
 def test_goal_create_stamps_created_at(db):
     goal = GoalRepository(db).create(
-        schemas.GoalCreate(name="Retire", target_amount=1_000_000, goal_type="NET_WORTH")
+        schemas.GoalCreate(name="Retire", target_amount=1_000_000, goal_type="SAVINGS")
     )
     assert goal.id is not None
     assert goal.created_at is not None
@@ -19,14 +19,14 @@ def test_goal_create_stamps_created_at(db):
 
 def test_goal_list_all_includes_inactive_equivalents(db):
     repo = GoalRepository(db)
-    repo.create(schemas.GoalCreate(name="A", target_amount=100, goal_type="NET_WORTH"))
-    repo.create(schemas.GoalCreate(name="B", target_amount=200, goal_type="NET_WORTH"))
+    repo.create(schemas.GoalCreate(name="A", target_amount=100, goal_type="SAVINGS"))
+    repo.create(schemas.GoalCreate(name="B", target_amount=200, goal_type="SAVINGS"))
     assert len(repo.list_all()) == 2
 
 
 def test_goal_update_and_delete(db):
     repo = GoalRepository(db)
-    goal = repo.create(schemas.GoalCreate(name="A", target_amount=100, goal_type="NET_WORTH"))
+    goal = repo.create(schemas.GoalCreate(name="A", target_amount=100, goal_type="SAVINGS"))
 
     updated = repo.update(goal.id, schemas.GoalUpdate(name="A2"))
     assert updated.name == "A2"

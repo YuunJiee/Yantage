@@ -26,6 +26,8 @@ class Asset(Base):
     category = Column(String, index=True) # e.g., Fluid, Stock, Crypto, Fixed, Receivables, Liabilities
     sub_category = Column(String, nullable=True) # e.g., Cash, Stock, Real Estate
     current_price = Column(Float, default=0.0)
+    # Yahoo previous close / Binance 24h open, for 今天 on the home screen (home-glance.md R1).
+    previous_close = Column(Float, nullable=True)
     last_updated_at = Column(DateTime, default=datetime.now)
     include_in_net_worth = Column(Boolean, default=True)
     icon = Column(String, nullable=True)
@@ -62,7 +64,7 @@ class Goal(Base):
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, index=True)
     target_amount = Column(Float)
-    goal_type = Column(String)  # "NET_WORTH" | "ASSET_ALLOCATION" | "SAVINGS"
+    goal_type = Column(String)  # "SAVINGS" (goals.md Revision 1; older rows may hold other values)
     allocation_data = Column(String, nullable=True)  # JSON: {"Stock": 60, "Fluid": 40} for ASSET_ALLOCATION
     # SAVINGS (docs/specs/savings-plans.md): empty date = someday; the account holds the money.
     target_date = Column(Date, nullable=True)
@@ -168,6 +170,7 @@ class NetWorthHistory(Base):
     date = Column(String, unique=True, index=True)  # YYYY-MM-DD
     value = Column(Float)
     breakdown = Column(String, nullable=True)   # JSON: {"Fluid": 100, "Stock": 200, ...}
+    unrealized_pl = Column(Float, nullable=True)  # for 本期淨值變化's market share (home-glance.md R5)
     created_at = Column(DateTime, default=datetime.now)
 
 

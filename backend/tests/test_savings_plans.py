@@ -41,7 +41,7 @@ def test_mark_done_and_reopen(client, db):
     assert client.put(f"/api/goals/{goal['id']}/completed", json={"completed": False}).json()["completed_at"] is None
 
 
-def test_existing_goal_types_are_unchanged(client, db):
+def test_other_goal_types_are_refused(client, db):
+    """goals.md Revision 1: a net-worth target is the `net_worth_target` setting now."""
     r = client.post("/api/goals/", json={"name": "FIRE", "target_amount": 30000000, "goal_type": "NET_WORTH"})
-    assert r.status_code == 200
-    assert r.json()["target_date"] is None
+    assert r.status_code == 422
