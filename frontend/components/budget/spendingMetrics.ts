@@ -1,4 +1,4 @@
-import type { BudgetCategory } from '@/lib/types';
+import type { Asset, BudgetCategory, SpendingCurrent } from '@/lib/types';
 
 // docs/specs/monthly-review.md R3/R4/R6. Dates are 'YYYY-MM-DD' strings in local
 // (Taipei) time, as the backend returns them; compared as UTC midnights so DST
@@ -64,4 +64,28 @@ export const SPENDING_STALE_DAYS = 3;
 export function formatPeriodRange(start: string, end: string): string {
     const md = (iso: string) => { const [, m, d] = iso.split('-'); return `${Number(m)}/${Number(d)}`; };
     return `${md(start)} – ${md(end)}`;
+}
+
+/** What the current period has spent so far: card part (typed or derived) plus other spending. */
+export function currentSpent(current: SpendingCurrent): number {
+    return current.card_spent + (current.entry?.other_spent ?? 0);
+}
+
+/** Nothing to show yet: card spend is typed by hand and nobody has typed it this period. */
+export function needsFirstEntry(current: SpendingCurrent): boolean {
+    return current.card_spent_source === 'manual' && current.entry === null;
+}
+
+export function creditCards(assets: Asset[]): Asset[] {
+    return assets.filter(a => a.category === 'Liabilities' && a.sub_category === 'Credit Card');
+}
+
+/** TWD cash accounts a card can be paid from. */
+export function paymentSources(assets: Asset[]): Asset[] {
+    return assets.filter(a => a.category === 'Fluid');
+}
+
+/** Balance as the sum of its transactions — the same figure QuickAdjust sets against. */
+export function assetBalance(asset: Asset): number {
+    return (asset.transactions ?? []).reduce((s, t) => s + t.amount, 0);
 }

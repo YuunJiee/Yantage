@@ -145,3 +145,61 @@ New SWR keys `SWR_KEYS.spendingCurrent` and `SWR_KEYS.spendingPeriods` in `lib/h
 
 ## Open Questions
 None.
+
+---
+
+# Revision 2: card spend from credit-card liabilities (Approved, 2027-01-01)
+
+## Why
+The owner already tracks two credit cards as `Liabilities` assets (`sub_category = "Credit Card"`) and updates their balances about monthly. Until now the balance entered was the **statement amount**, so a card's balance and 本期支出 recorded different money (billed vs. not yet billed) and nothing could be shared.
+
+The owner agreed to enter the card's **total amount owed** (the bank app's 已用額度) from now on. With that, a card's balance changes for only two reasons: spending (and refunds, fees), which raises it, and payments, which lower it. Once payments are recorded separately, every other balance change is spending, and the card part of 本期支出 can be **computed instead of typed**. Net worth also becomes correct mid-month, because unbilled spending is now a liability.
+
+## Changes to the domain
+
+**Card payments are transfers.** A new 繳卡費 action records a payment as two `Transaction`s with `is_transfer = true`, written atomically: `−X` on the card and `−X` on the paying account. Neither side is spending, and net worth doesn't change.
+
+**Card spend is derived (replaces R5's cash-flow view).** For a period `[start, end]`:
+
+> `card_spent` = sum of `amount` over non-transfer transactions whose `date` falls in the period, on every asset with `category = "Liabilities"` and `sub_category = "Credit Card"`.
+
+Refunds (negative non-transfer changes) reduce it. This is an **accrual** view: a purchase counts in the period you entered it. An installment purchase counts in full when made, because the bank's 已用額度 includes the remaining principal. Converting a bill into installments doesn't change the amount owed, so it counts nothing again. Installment fees and interest count as spending.
+
+**Cut-over, not retroactive.** The old balance history holds statement amounts, so deriving it would misreport past periods. A new setting `card_tracking_since` (a date, unset by default) switches derivation on from that date:
+- Periods that **end before** it keep their stored, hand-entered `card_spent`.
+- The period that **contains** it counts card changes from that date on, plus its stored `card_spent` from before. In practice that stored value is what was typed before switching.
+- Later periods are fully derived. Their stored `card_spent` is ignored.
+- It is set when the owner turns on 「以信用卡欠款計算本期支出」 in the 預算 gear. That moment is also when they re-enter each card as total owed; that first diff (the not-yet-billed spend) correctly lands in the current period.
+
+`other_spent` stays hand-entered. It still covers non-card spending: rent by transfer, cash.
+
+## API changes
+- `POST /api/spending/card-payments`: body `{card_asset_id, from_asset_id, amount, date?}`. Writes both transfers atomically.
+  - 422 unless the card is a `Liabilities`/`Credit Card` asset, the source is a `Fluid` asset that isn't USD-denominated (the amount is TWD), and `amount > 0`.
+  - The source side uses the source's `current_price` as `buy_price`, matching how balance adjustments already write cash rows.
+- `GET /periods/current` and `GET /periods`: each period gains `card_spent_source: "manual" | "cards"`. When tracking is on, `card_spent` in the response is the derived value, or derived + stored for the cut-over period.
+  - `/current` also returns the current period's derived `card_spent` when `entry` is null, as a top-level `card_spent`, so the dashboard line works before `other_spent` has ever been saved.
+  - `updated_at` becomes the latest of the row's `updated_at` and the newest card transaction in the period (R6 staleness).
+- `PUT /periods/...`: `card_spent` is rejected (422) for periods that are fully derived. `other_spent` stays editable.
+
+## UI changes
+- **＋ → 更新本期支出** (when tracking is on): one row per credit card, 「目前總欠款（已用額度）」, prefilled with its current balance, plus 其他支出. Saving a card writes the same set-balance adjustment the asset page's QuickAdjust does (`amount = new − current`, non-transfer). The sheet shows the resulting 本期信用卡 total.
+- **＋ → 繳卡費** (new action): card, paying account (TWD `Fluid` only), amount, date (defaults to today). The hint reads 「繳多少填多少；繳卡費不算支出」.
+- **預算 gear**: the toggle 「以信用卡欠款計算本期支出」, with a note that explains the habit change: 「信用卡餘額請填總欠款，繳卡費用 ＋ → 繳卡費」. Turning it on stamps `card_tracking_since = today` and opens 更新本期支出 so the cards get re-entered right away. Turning it off clears the setting, and stored values are used again.
+- **過去幾期**: derived periods show 「依信用卡計算」 and only let you edit 其他支出.
+- **Asset page**: a credit card's detail view shows transfers (payments) marked as such. `AssetHistoryView` already distinguishes `is_transfer`.
+
+## Known limitations (accepted)
+- **Updates count on the day they're entered.** Spending from before the period boundary, entered after it, counts in the new period. Updating on or just before the start day avoids this; the 3-day staleness hint already nudges toward frequent updates.
+- **Deleting one side of a payment** from an asset's history leaves the other side. This matches how transactions are deleted today; the history marks both as transfers, so the pair can be found.
+- **A payment entered as a plain balance change** (instead of 繳卡費) reads as a negative spend. The 預算 gear note and the 繳卡費 hint are the only guard.
+
+## Test plan additions
+- Derivation: spending, refunds and fees count; transfers don't; only Credit Card liabilities count; the period boundaries are inclusive; periods before the cut-over use stored values; the cut-over period is split; tracking off uses stored values everywhere.
+- Card payment: both rows are written with `is_transfer`; the whole write rolls back if either side fails; each validation returns 422; net worth doesn't change.
+- `PUT` rejects `card_spent` on derived periods; staleness uses the newest card transaction.
+- UI: the update sheet writes set-balance diffs per card; 繳卡費 validates and saves; toggling tracking stamps or clears the setting.
+
+## Decisions (confirmed with the owner, 2027-01-01)
+1. **Every `Credit Card` liability counts**, which today means both of the owner's cards.
+2. **Accrual for installments is accepted**: an installment purchase counts in full in the period it's made.

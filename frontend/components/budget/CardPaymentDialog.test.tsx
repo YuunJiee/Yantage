@@ -1,0 +1,52 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { PrivacyProvider } from '@/components/PrivacyProvider';
+
+const api = vi.hoisted(() => ({ createCardPayment: vi.fn() }));
+const dash = vi.hoisted(() => ({ assets: [] as unknown[] }));
+vi.mock('@/lib/api', () => api);
+vi.mock('swr', () => ({ mutate: vi.fn() }));
+vi.mock('@/lib/hooks', () => ({
+    SWR_KEYS: { dashboard: 'dashboard', spendingCurrent: 'current', spendingPeriods: 'periods' },
+    useDashboard: () => dash,
+}));
+
+import { CardPaymentDialog } from './CardPaymentDialog';
+
+const renderDialog = (onOpenChange = vi.fn()) =>
+    render(<PrivacyProvider><CardPaymentDialog open onOpenChange={onOpenChange} /></PrivacyProvider>);
+
+beforeEach(() => {
+    api.createCardPayment.mockClear();
+    dash.assets = [
+        { id: 1, name: '聯邦卡', category: 'Liabilities', sub_category: 'Credit Card', transactions: [{ id: 1, asset_id: 1, amount: 9702, buy_price: 1, date: '' }] },
+        { id: 2, name: '台新', category: 'Fluid' },
+        { id: 3, name: '就學貸款', category: 'Liabilities', sub_category: 'Loan' },
+    ];
+});
+
+describe('CardPaymentDialog (docs/specs/monthly-review.md Revision 2)', () => {
+    it('pays the card from a cash account', async () => {
+        const onOpenChange = vi.fn();
+        renderDialog(onOpenChange);
+        expect(screen.getByText('目前欠款 $9,702')).toBeInTheDocument();
+        const save = screen.getByRole('button', { name: '儲存' });
+        expect(save).toBeDisabled();
+        fireEvent.change(screen.getByLabelText('繳款金額'), { target: { value: '9702' } });
+        fireEvent.click(save);
+        await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+        expect(api.createCardPayment).toHaveBeenCalledWith(expect.objectContaining({ card_asset_id: 1, from_asset_id: 2, amount: 9702 }));
+    });
+
+    it('rejects a zero amount', () => {
+        renderDialog();
+        fireEvent.change(screen.getByLabelText('繳款金額'), { target: { value: '0' } });
+        expect(screen.getByRole('button', { name: '儲存' })).toBeDisabled();
+    });
+
+    it('explains when there is no credit card yet', () => {
+        dash.assets = [{ id: 2, name: '台新', category: 'Fluid' }];
+        renderDialog();
+        expect(screen.getByText(/還沒有信用卡/)).toBeInTheDocument();
+    });
+});

@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { SpendingDialog } from '@/components/budget/SpendingDialog';
 import {
     computeSpendingBudget, computePeriodStatus, daysSinceUpdate, localToday, SPENDING_STALE_DAYS,
+    currentSpent, needsFirstEntry,
 } from '@/components/budget/spendingMetrics';
 
 /** 「今天還能花 · 本期預算剩 · 還剩 N 天」 under the net-worth hero (docs/specs/monthly-review.md). */
@@ -30,10 +31,10 @@ export function SpendingLine() {
     const today = localToday();
     const entry = current.entry;
     const dialog = (
-        <SpendingDialog open={isDialogOpen} onOpenChange={setIsDialogOpen} period={entry} isCurrent />
+        <SpendingDialog open={isDialogOpen} onOpenChange={setIsDialogOpen} period={entry} isCurrent cardSource={current.card_spent_source} />
     );
 
-    if (!entry) {
+    if (needsFirstEntry(current)) {
         return (
             <section aria-label="本期支出" className="flex h-9 items-center text-sm text-muted-foreground">
                 本期還沒記錄支出 ·
@@ -45,11 +46,11 @@ export function SpendingLine() {
         );
     }
 
-    const spent = entry.card_spent + entry.other_spent;
+    const spent = currentSpent(current);
     const status = computePeriodStatus({
         periodStart: current.period_start, periodEnd: current.period_end, spendingBudget, spent, today,
     });
-    const staleDays = daysSinceUpdate(entry.updated_at, today);
+    const staleDays = current.updated_at ? daysSinceUpdate(current.updated_at, today) : null;
 
     return (
         <section aria-label="本期支出" className="space-y-1.5">
@@ -62,7 +63,7 @@ export function SpendingLine() {
                         {' · '}本期預算剩 <span className="tabular-nums">{privateMoney(status.remaining)}</span></>
                     )}
                     {' · '}還剩 {status.daysLeft} 天
-                    {staleDays > SPENDING_STALE_DAYS && <span className="text-amber-700"> · 更新於 {staleDays} 天前</span>}
+                    {staleDays !== null && staleDays > SPENDING_STALE_DAYS && <span className="text-amber-700"> · 更新於 {staleDays} 天前</span>}
                 </Link>
                 <button type="button" onClick={() => setIsDialogOpen(true)} aria-label="更新本期支出"
                     className="shrink-0 rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">

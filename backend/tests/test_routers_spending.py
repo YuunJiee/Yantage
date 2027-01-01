@@ -24,7 +24,10 @@ def test_current_without_entry_reports_bounds_and_creates_nothing(client, db, to
     _set_start_day(db, 11)
     r = client.get("/api/spending/periods/current")
     assert r.status_code == 200
-    assert r.json() == {"period_start": "2026-12-11", "period_end": "2027-01-10", "entry": None}
+    assert r.json() == {
+        "period_start": "2026-12-11", "period_end": "2027-01-10",
+        "card_spent": 0, "card_spent_source": "manual", "updated_at": None, "entry": None,
+    }
     assert db.query(models.SpendingPeriod).count() == 0
 
 

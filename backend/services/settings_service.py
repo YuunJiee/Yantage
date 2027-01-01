@@ -20,6 +20,8 @@ DEFAULT_SETTINGS: dict[str, str] = {
     "emergency_fund_monthly_expense": "30000",
     "emergency_fund_target_months": "6",
     "emergency_fund_cash": "0",
+    # ISO date; empty = card spend typed by hand (docs/specs/monthly-review.md Revision 2).
+    "card_tracking_since": "",
 }
 
 

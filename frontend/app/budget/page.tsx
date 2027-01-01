@@ -29,6 +29,7 @@ import { BudgetCategoryFormSheet, type BudgetFormState } from '@/components/budg
 import { SpendingDialog } from '@/components/budget/SpendingDialog';
 import {
     computeSpendingBudget, computeFixedBudget, computePeriodStatus, computeSavingsRate, formatPeriodRange, localToday,
+    currentSpent as computeCurrentSpent, needsFirstEntry,
 } from '@/components/budget/spendingMetrics';
 
 export default function BudgetPage() {
@@ -124,7 +125,8 @@ export default function BudgetPage() {
     const spendingBudget = computeSpendingBudget(categories);
     const afterFixed = totalIncome - computeFixedBudget(categories);
     const currentEntry = spendingCurrent?.entry ?? null;
-    const currentSpent = currentEntry ? currentEntry.card_spent + currentEntry.other_spent : 0;
+    const currentSpent = spendingCurrent ? computeCurrentSpent(spendingCurrent) : 0;
+    const cardSource = spendingCurrent?.card_spent_source ?? 'manual';
     const periodStatus = spendingCurrent ? computePeriodStatus({
         periodStart: spendingCurrent.period_start, periodEnd: spendingCurrent.period_end,
         spendingBudget, spent: currentSpent, today: localToday(),
@@ -173,14 +175,14 @@ export default function BudgetPage() {
                                 {formatPeriodRange(spendingCurrent.period_start, spendingCurrent.period_end)} · 還剩 {periodStatus.daysLeft} 天
                             </span>
                         </h2>
-                        {currentEntry && (
+                        {!needsFirstEntry(spendingCurrent) && (
                             <button type="button" onClick={openCurrentSpending} className="-my-1 flex items-center gap-1 py-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
                                 <Pencil className="w-3.5 h-3.5" /> 更新
                             </button>
                         )}
                     </div>
 
-                    {!currentEntry ? (
+                    {needsFirstEntry(spendingCurrent) ? (
                         <div className="rounded-2xl border border-dashed border-border px-4 py-8 text-center">
                             <p className="text-sm text-muted-foreground mb-3">本期還沒記錄支出</p>
                             <Button variant="outline" onClick={openCurrentSpending}>記錄本期支出</Button>
@@ -214,7 +216,7 @@ export default function BudgetPage() {
                                 />
                             </div>
                             <p className="text-[11px] text-muted-foreground mt-1.5 tabular-nums">
-                                信用卡 {privateMoney(currentEntry.card_spent)} · 其他 {privateMoney(currentEntry.other_spent)}
+                                信用卡{cardSource === 'cards' && '（依卡片計算）'} {privateMoney(spendingCurrent.card_spent)} · 其他 {privateMoney(currentEntry?.other_spent ?? 0)}
                                 {spendingBudget > 0 && !periodStatus.overspent && <> · 本期預算剩 {privateMoney(periodStatus.remaining)}</>}
                             </p>
                         </>
@@ -234,7 +236,10 @@ export default function BudgetPage() {
                                             onClick={() => setSpendingDialog({ open: true, period: p, isCurrent: false })}
                                             className="grid w-full grid-cols-3 items-center gap-2 px-4 py-3 text-left hover:bg-muted/40 transition-colors"
                                         >
-                                            <span className="text-sm font-medium tabular-nums">{formatPeriodRange(p.period_start, p.period_end)}</span>
+                                            <span className="text-sm font-medium tabular-nums">
+                                                {formatPeriodRange(p.period_start, p.period_end)}
+                                                {p.card_spent_source === 'cards' && <span className="block text-[10px] font-normal text-muted-foreground">依信用卡計算</span>}
+                                            </span>
                                             <span className={cn('text-sm tabular-nums', spendingBudget > 0 && spent > spendingBudget && 'text-trend-down')}>
                                                 {privateMoney(spent)}
                                                 <span className="text-muted-foreground text-xs"> / {privateMoney(spendingBudget)}</span>
@@ -421,6 +426,7 @@ export default function BudgetPage() {
                 onOpenChange={(open) => setSpendingDialog(d => ({ ...d, open }))}
                 period={spendingDialog.period}
                 isCurrent={spendingDialog.isCurrent}
+                cardSource={spendingDialog.isCurrent ? cardSource : (spendingDialog.period?.card_spent_source ?? 'manual')}
             />
 
             {/* Income Dialog */}

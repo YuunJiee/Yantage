@@ -1,11 +1,18 @@
-from datetime import date
+from datetime import date, datetime
 
 from sqlalchemy.orm import Session
 
 from .. import models, schemas
-from ..repositories.spending_repo import SpendingRepository
+from ..constants import AssetCategory
+from ..repositories.asset_repo import AssetRepository
+from ..repositories.spending_repo import CREDIT_CARD, SpendingRepository
 from ..utils.budget_period import period_bounds
+from ..utils.currency import is_usd_denominated
 from .settings_service import get_setting_or_default
+
+
+class SpendingError(ValueError):
+    """A write the spending rules refuse; the router turns it into a 422."""
 
 
 def _today() -> date:
@@ -22,7 +29,15 @@ def _start_day(db: Session) -> int:
     return day if 1 <= day <= 31 else 1
 
 
-def _current(db: Session) -> tuple[date, date, models.SpendingPeriod | None]:
+def _tracking_since(db: Session) -> date | None:
+    setting = get_setting_or_default(db, "card_tracking_since")
+    try:
+        return date.fromisoformat(setting.value) if setting and setting.value else None
+    except ValueError:
+        return None
+
+
+def _current_bounds(db: Session) -> tuple[date, date, models.SpendingPeriod | None]:
     repo = SpendingRepository(db)
     today = _today()
     row = repo.get_containing(today)
@@ -33,22 +48,89 @@ def _current(db: Session) -> tuple[date, date, models.SpendingPeriod | None]:
     return start, end, None
 
 
+def _fully_derived(start: date, since: date | None) -> bool:
+    return since is not None and since <= start
+
+
+def _resolve(db: Session, start: date, end: date, row: models.SpendingPeriod | None):
+    """(card_spent, source, updated_at) for a period — docs/specs/monthly-review.md Revision 2."""
+    since = _tracking_since(db)
+    stored = row.card_spent if row else 0.0
+    row_updated = row.updated_at if row else None
+    if since is None or end < since:
+        return stored, "manual", row_updated
+    repo = SpendingRepository(db)
+    # The cut-over period keeps what was typed before the switch and adds card changes from then on.
+    from_day = start if _fully_derived(start, since) else since
+    card = repo.card_spend(from_day, end) + (0.0 if _fully_derived(start, since) else stored)
+    latest = repo.latest_card_change(from_day, end)
+    updated = max((d for d in (row_updated, latest) if d is not None), default=None)
+    return card, "cards", updated
+
+
+def _period(db: Session, row: models.SpendingPeriod) -> schemas.SpendingPeriod:
+    card, source, updated = _resolve(db, row.period_start, row.period_end, row)
+    return schemas.SpendingPeriod(
+        id=row.id, period_start=row.period_start, period_end=row.period_end,
+        card_spent=card, card_spent_source=source, other_spent=row.other_spent, updated_at=updated or row.updated_at,
+    )
+
+
 def get_current(db: Session) -> schemas.SpendingCurrent:
-    start, end, row = _current(db)
-    return schemas.SpendingCurrent(period_start=start, period_end=end, entry=row)
+    start, end, row = _current_bounds(db)
+    card, source, updated = _resolve(db, start, end, row)
+    return schemas.SpendingCurrent(
+        period_start=start, period_end=end, card_spent=card, card_spent_source=source,
+        updated_at=updated, entry=_period(db, row) if row else None,
+    )
+
+
+def list_periods(db: Session, limit: int) -> list[schemas.SpendingPeriod]:
+    return [_period(db, row) for row in SpendingRepository(db).list_recent(limit)]
+
+
+def _check_card_write(db: Session, start: date, card_spent: float | None) -> None:
+    if card_spent is not None and _fully_derived(start, _tracking_since(db)):
+        raise SpendingError("card_spent is derived from credit-card liabilities for this period")
 
 
 def update_current(db: Session, data: schemas.SpendingCurrentUpdate) -> schemas.SpendingCurrent:
-    start, end, row = _current(db)
+    start, end, row = _current_bounds(db)
+    _check_card_write(db, start, data.card_spent)
     if row is None:
+        if data.card_spent is None and not _fully_derived(start, _tracking_since(db)):
+            raise SpendingError("card_spent is required while card spend is entered by hand")
         row = models.SpendingPeriod(
-            period_start=start, period_end=end, card_spent=data.card_spent, other_spent=data.other_spent or 0,
+            period_start=start, period_end=end,
+            card_spent=data.card_spent or 0, other_spent=data.other_spent or 0,
         )
         db.add(row)
     else:
-        row.card_spent = data.card_spent
+        if data.card_spent is not None:
+            row.card_spent = data.card_spent
         if data.other_spent is not None:
             row.other_spent = data.other_spent
+        row.updated_at = datetime.now()
     db.commit()
     db.refresh(row)
-    return schemas.SpendingCurrent(period_start=start, period_end=end, entry=row)
+    return get_current(db)
+
+
+def update_period(db: Session, period_id: int, data: schemas.SpendingPeriodUpdate) -> schemas.SpendingPeriod | None:
+    repo = SpendingRepository(db)
+    row = repo.get(period_id)
+    if row is None:
+        return None
+    _check_card_write(db, row.period_start, data.card_spent)
+    return _period(db, repo.update(period_id, data))
+
+
+def record_card_payment(db: Session, data: schemas.CardPaymentCreate) -> None:
+    assets = AssetRepository(db)
+    card = assets.get(data.card_asset_id)
+    source = assets.get(data.from_asset_id)
+    if card is None or card.category != AssetCategory.LIABILITIES.value or card.sub_category != CREDIT_CARD:
+        raise SpendingError("card_asset_id must be a credit-card liability")
+    if source is None or source.category != AssetCategory.FLUID.value or is_usd_denominated(source):
+        raise SpendingError("from_asset_id must be a TWD cash account")
+    SpendingRepository(db).add_card_payment(card, source, data.amount, data.date or datetime.now())

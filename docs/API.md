@@ -74,6 +74,9 @@ Actual spending per budget period: two hand-entered totals per period, with boun
 | GET | `/periods?limit=6` | Stored periods, newest first | — → `SpendingPeriod[]` |
 | PUT | `/periods/{period_id}` | Correct a stored period (e.g. with the final statement amount) | `SpendingPeriodUpdate` → `SpendingPeriod` |
 | DELETE | `/periods/{period_id}` | Delete a stored period | — → 204 |
+| POST | `/card-payments` | Pay a credit card from a TWD cash account: two `is_transfer` transactions, not spending | `CardPaymentCreate` → 204 |
+
+With `card_tracking_since` set, `card_spent` in every response is derived from non-transfer changes on `Credit Card` liabilities (`card_spent_source: "cards"`), and typing `card_spent` for a fully derived period is a 422 — see `monthly-review.md` Revision 2.
 
 ## Subscriptions (split-bill tracking) — `/api/subscriptions`
 

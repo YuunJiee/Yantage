@@ -1,9 +1,12 @@
-from datetime import date
+from datetime import date, datetime, time
 
 from sqlalchemy.orm import Session
 
 from .. import models
+from ..constants import AssetCategory
 from .base import CrudRepository
+
+CREDIT_CARD = "Credit Card"
 
 
 class SpendingRepository(CrudRepository[models.SpendingPeriod]):
@@ -27,3 +30,34 @@ class SpendingRepository(CrudRepository[models.SpendingPeriod]):
 
     def list_recent(self, limit: int) -> list[models.SpendingPeriod]:
         return self._base_query().order_by(models.SpendingPeriod.period_start.desc()).limit(limit).all()
+
+    def _card_changes(self, start: date, end: date):
+        """Non-transfer balance changes on credit-card liabilities, start..end inclusive."""
+        return (
+            self.db.query(models.Transaction)
+            .join(models.Asset, models.Transaction.asset_id == models.Asset.id)
+            .filter(
+                models.Asset.category == AssetCategory.LIABILITIES.value,
+                models.Asset.sub_category == CREDIT_CARD,
+                models.Transaction.is_transfer.isnot(True),
+                models.Transaction.date >= datetime.combine(start, time.min),
+                models.Transaction.date <= datetime.combine(end, time.max),
+            )
+        )
+
+    def card_spend(self, start: date, end: date) -> float:
+        return float(sum(t.amount for t in self._card_changes(start, end)))
+
+    def latest_card_change(self, start: date, end: date) -> datetime | None:
+        latest = self._card_changes(start, end).order_by(models.Transaction.date.desc()).first()
+        return latest.date if latest else None
+
+    def add_card_payment(self, card: models.Asset, source: models.Asset, amount: float, when: datetime) -> None:
+        """Both sides of a card payment in one commit, so neither can exist alone."""
+        self.db.add_all([
+            models.Transaction(asset_id=card.id, amount=-amount, buy_price=card.current_price or 1,
+                               date=when, is_transfer=True, note="繳卡費"),
+            models.Transaction(asset_id=source.id, amount=-amount, buy_price=source.current_price or 1,
+                               date=when, is_transfer=True, note=f"繳卡費 · {card.name}"),
+        ])
+        self.db.commit()

@@ -1,9 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { mutate } from 'swr';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
+import { SpendingDialog } from '@/components/budget/SpendingDialog';
+import { localToday } from '@/components/budget/spendingMetrics';
 import { updateSetting } from '@/lib/api';
-import { useSetting } from '@/lib/hooks';
+import { SWR_KEYS, useSetting, useSpendingCurrent } from '@/lib/hooks';
 
 /** 預算 page gear: period start day and emergency-fund months (docs/specs/navigation.md). */
 export function BudgetSettings() {
@@ -14,6 +18,16 @@ export function BudgetSettings() {
     const [monthsDraft, setMonths] = useState<string | null>(null);
     const startDay = startDayDraft ?? startDaySetting ?? '1';
     const months = monthsDraft ?? monthsSetting ?? '6';
+    const { value: trackingSince, refresh: refreshTracking } = useSetting('card_tracking_since');
+    const { current } = useSpendingCurrent();
+    const [reenterCards, setReenterCards] = useState(false);
+
+    const toggleTracking = async (on: boolean) => {
+        // Stamping today is the cut-over: periods before it keep their typed numbers (monthly-review.md Revision 2).
+        await updateSetting('card_tracking_since', on ? localToday() : '');
+        await Promise.all([refreshTracking(), mutate(SWR_KEYS.spendingCurrent), mutate(SWR_KEYS.spendingPeriods)]);
+        if (on) setReenterCards(true);
+    };
 
     const saveStartDay = async (val: string) => {
         setStartDay(val);
@@ -36,6 +50,17 @@ export function BudgetSettings() {
 
     return (
         <div className="rounded-2xl border border-border bg-card divide-y divide-border/50">
+            <div className="px-4 py-3 space-y-1.5">
+                <div className="flex items-center justify-between gap-4">
+                    <label htmlFor="card-tracking" className="text-sm font-medium">以信用卡欠款計算本期支出</label>
+                    <Switch id="card-tracking" checked={!!trackingSince} onCheckedChange={toggleTracking} />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                    {trackingSince
+                        ? `自 ${trackingSince} 起。信用卡餘額請填總欠款，繳卡費用 ＋ → 繳卡費。`
+                        : '開啟後不用再填本期已刷：信用卡餘額改填總欠款（已用額度），繳卡費用 ＋ → 繳卡費。'}
+                </p>
+            </div>
             <div className="flex items-center justify-between gap-4 px-4 py-3">
                 <div>
                     <label htmlFor="budget-start-day" className="text-sm font-medium">每月結算日</label>
@@ -82,6 +107,13 @@ export function BudgetSettings() {
                     }}
                 />
             </div>
+            <SpendingDialog
+                open={reenterCards}
+                onOpenChange={setReenterCards}
+                period={current?.entry ?? null}
+                isCurrent
+                cardSource="cards"
+            />
         </div>
     );
 }

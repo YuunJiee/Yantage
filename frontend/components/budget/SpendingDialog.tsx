@@ -10,10 +10,12 @@ import { MoneyInput } from "@/components/ui/MoneyInput";
 import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { useToast } from "@/components/ui/toast";
 import { useFormSubmit } from "@/lib/useFormSubmit";
-import { SWR_KEYS } from "@/lib/hooks";
-import { updateSpendingCurrent, updateSpendingPeriod, deleteSpendingPeriod } from "@/lib/api";
-import type { SpendingPeriod } from "@/lib/types";
-import { formatPeriodRange } from "./spendingMetrics";
+import { usePrivateMoney } from "@/lib/usePrivateMoney";
+import { SWR_KEYS, useDashboard } from "@/lib/hooks";
+import { toLocalIso } from "@/lib/utils";
+import { updateSpendingCurrent, updateSpendingPeriod, deleteSpendingPeriod, createTransaction } from "@/lib/api";
+import type { CardSpentSource, SpendingPeriod } from "@/lib/types";
+import { formatPeriodRange, creditCards, assetBalance } from "./spendingMetrics";
 
 interface SpendingDialogProps {
     open: boolean;
@@ -22,36 +24,62 @@ interface SpendingDialogProps {
     period: SpendingPeriod | null;
     /** The current period is written through /periods/current (creating its row); past ones by id, and can be deleted. */
     isCurrent: boolean;
+    /** 'cards': card spend comes from the credit-card liabilities, so the sheet updates those instead (Revision 2). */
+    cardSource: CardSpentSource;
 }
 
-const refreshSpending = () => Promise.all([mutate(SWR_KEYS.spendingCurrent), mutate(SWR_KEYS.spendingPeriods)]);
+const refreshSpending = () => Promise.all([
+    mutate(SWR_KEYS.spendingCurrent), mutate(SWR_KEYS.spendingPeriods), mutate(SWR_KEYS.dashboard),
+]);
 
-export function SpendingDialog({ open, onOpenChange, period, isCurrent }: SpendingDialogProps) {
+export function SpendingDialog({ open, onOpenChange, period, isCurrent, cardSource }: SpendingDialogProps) {
     const title = isCurrent || !period ? '更新本期支出' : `修改 ${formatPeriodRange(period.period_start, period.period_end)}`;
     return (
         <Sheet isOpen={open} onClose={() => onOpenChange(false)} title={title}>
-            {/* Remounted on every open/close, so each opening starts from the period's stored values
+            {/* Remounted on every open/close, so each opening starts from the stored values
                 while the content still stays through the close animation. */}
-            <SpendingForm key={String(open)} onOpenChange={onOpenChange} period={period} isCurrent={isCurrent} />
+            <SpendingForm key={String(open)} onOpenChange={onOpenChange} period={period} isCurrent={isCurrent} cardSource={cardSource} />
         </Sheet>
     );
 }
 
-function SpendingForm({ onOpenChange, period, isCurrent }: Omit<SpendingDialogProps, 'open'>) {
+function SpendingForm({ onOpenChange, period, isCurrent, cardSource }: Omit<SpendingDialogProps, 'open'>) {
     const { toast } = useToast();
-    const [card, setCard] = useState(period ? String(period.card_spent) : "");
+    const privateMoney = usePrivateMoney();
+    const { assets } = useDashboard();
+    const cards = creditCards(assets);
+    const fromCards = cardSource === 'cards';
+    const editsCards = fromCards && isCurrent;
+
+    const [card, setCard] = useState(period && !fromCards ? String(period.card_spent) : "");
     const [other, setOther] = useState(period && period.other_spent ? String(period.other_spent) : "");
+    const [owed, setOwed] = useState<Record<number, string>>(
+        () => Object.fromEntries(cards.map(c => [c.id, String(assetBalance(c))])),
+    );
     const [confirmDelete, setConfirmDelete] = useState(false);
 
     const cardValue = parseFloat(card);
     const otherValue = other === "" ? 0 : parseFloat(other);
-    const isValid = card !== "" && cardValue >= 0 && otherValue >= 0;
+    const owedValid = cards.every(c => owed[c.id] === undefined || owed[c.id] === "" || parseFloat(owed[c.id]) >= 0);
+    const isValid = otherValue >= 0 && (fromCards ? owedValid : card !== "" && cardValue >= 0);
 
     const { submit: handleSave, loading: saving, error: saveError } = useFormSubmit(async () => {
         if (!isValid) return;
-        const data = { card_spent: cardValue, other_spent: otherValue };
-        if (isCurrent) await updateSpendingCurrent(data);
-        else if (period) await updateSpendingPeriod(period.id, data);
+        if (editsCards) {
+            // Same set-balance adjustment QuickAdjust writes; the backend sums these into card spend.
+            const date = toLocalIso();
+            for (const c of cards) {
+                const raw = owed[c.id];
+                if (raw === undefined || raw === "") continue;
+                const diff = parseFloat(raw) - assetBalance(c);
+                if (diff !== 0) await createTransaction(c.id, { amount: diff, buy_price: c.current_price || 1, date });
+            }
+            await updateSpendingCurrent({ other_spent: otherValue });
+        } else {
+            const data = fromCards ? { other_spent: otherValue } : { card_spent: cardValue, other_spent: otherValue };
+            if (isCurrent) await updateSpendingCurrent(data);
+            else if (period) await updateSpendingPeriod(period.id, data);
+        }
         await refreshSpending();
         onOpenChange(false);
     });
@@ -74,17 +102,35 @@ function SpendingForm({ onOpenChange, period, isCurrent }: Omit<SpendingDialogPr
     const loading = saving || deleting;
 
     return (
-        <form
-            onSubmit={(e) => { e.preventDefault(); handleSave(); }}
-            className="grid gap-4 py-4"
-        >
-            <div className="space-y-2">
-                <Label htmlFor="spending-card">信用卡本期已刷</Label>
-                <MoneyInput id="spending-card" value={card} onChange={(e) => setCard(e.target.value)} />
-                <p className="text-xs text-muted-foreground">
-                    {isCurrent ? '銀行 App 裡的未出帳金額；帳單出來後可改成帳單金額' : '這一期的帳單金額'}
-                </p>
-            </div>
+        <form onSubmit={(e) => { e.preventDefault(); handleSave(); }} className="grid gap-4 py-4">
+            {editsCards ? (
+                cards.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">還沒有信用卡。到 資產 新增一個「信用卡」類型的負債。</p>
+                ) : (
+                    <div className="space-y-3">
+                        {cards.map(c => (
+                            <div key={c.id} className="space-y-2">
+                                <Label htmlFor={`owed-${c.id}`}>{`${c.name}・目前總欠款`}</Label>
+                                <MoneyInput id={`owed-${c.id}`} value={owed[c.id] ?? ""} onChange={(e) => setOwed(o => ({ ...o, [c.id]: e.target.value }))} />
+                            </div>
+                        ))}
+                        <p className="text-xs text-muted-foreground">銀行 App 裡的「已用額度」。繳卡費請用 ＋ → 繳卡費，不要在這裡扣。</p>
+                    </div>
+                )
+            ) : fromCards ? (
+                <div className="flex items-center justify-between rounded-xl bg-muted/50 px-4 py-3 text-sm">
+                    <span className="text-muted-foreground">信用卡（依卡片計算）</span>
+                    <span className="tabular-nums font-medium">{privateMoney(period?.card_spent ?? 0)}</span>
+                </div>
+            ) : (
+                <div className="space-y-2">
+                    <Label htmlFor="spending-card">信用卡本期已刷</Label>
+                    <MoneyInput id="spending-card" value={card} onChange={(e) => setCard(e.target.value)} />
+                    <p className="text-xs text-muted-foreground">
+                        {isCurrent ? '銀行 App 裡的未出帳金額；帳單出來後可改成帳單金額' : '這一期的帳單金額'}
+                    </p>
+                </div>
+            )}
             <div className="space-y-2">
                 <Label htmlFor="spending-other">其他支出</Label>
                 <MoneyInput id="spending-other" value={other} onChange={(e) => setOther(e.target.value)} placeholder="0" />

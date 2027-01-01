@@ -98,7 +98,7 @@ describe('BudgetPage — spending periods (docs/specs/monthly-review.md)', () =>
 
     it('prompts to record when the current period has no entry', () => {
         reset();
-        state.current.current = { ...current, entry: null };
+        state.current.current = { ...current, card_spent: 0, card_spent_source: 'manual', updated_at: null, entry: null };
         renderPage();
         expect(screen.getByRole('button', { name: '記錄本期支出' })).toBeInTheDocument();
     });
@@ -108,7 +108,7 @@ describe('BudgetPage — spending periods (docs/specs/monthly-review.md)', () =>
         state.budgets.categories = [{ id: 1, name: 'x', budget_amount: 30000, group_name: 'Living' }];
         state.income.incomeItems = [{ id: 1, name: '薪水', amount: 50000 }];
         const currentRow = row(3, '2026-12-11', '2027-01-10', 4000);
-        state.current.current = { ...current, entry: currentRow };
+        state.current.current = { ...current, card_spent: 4000, card_spent_source: 'manual', updated_at: null, entry: currentRow };
         state.periods.periods = [currentRow, row(2, '2026-11-11', '2026-12-10', 35000)];
         renderPage();
         expect(screen.getByText('過去幾期')).toBeInTheDocument();

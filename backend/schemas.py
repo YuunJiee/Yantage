@@ -1,7 +1,7 @@
 import json
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-from typing import List, Optional
+from typing import List, Literal, Optional
 from datetime import date, datetime
 
 from .constants import AssetCategory, Provider, GoalType, BudgetGroup
@@ -256,10 +256,12 @@ class BudgetCategory(BaseModel):
 # Spending periods (docs/specs/monthly-review.md). Same split as above: the
 # >= 0 rule lives only on the write schemas, never on SpendingPeriod.
 class SpendingCurrentUpdate(BaseModel):
-    card_spent: float = Field(ge=0)
+    # Required only while card spend is typed by hand; with card tracking on
+    # it is derived and sending it is refused (service layer).
+    card_spent: Optional[float] = Field(default=None, ge=0)
     other_spent: Optional[float] = Field(default=None, ge=0)
 
-    _not_null = field_validator('other_spent')(_reject_null)
+    _not_null = field_validator('card_spent', 'other_spent')(_reject_null)
 
 class SpendingPeriodUpdate(BaseModel):
     card_spent: Optional[float] = Field(default=None, ge=0)
@@ -267,11 +269,15 @@ class SpendingPeriodUpdate(BaseModel):
 
     _not_null = field_validator('card_spent', 'other_spent')(_reject_null)
 
+CardSpentSource = Literal["manual", "cards"]
+
 class SpendingPeriod(BaseModel):
     id: int
     period_start: date
     period_end: date
+    # Resolved: the stored number, or derived from credit-card liabilities (Revision 2).
     card_spent: float
+    card_spent_source: CardSpentSource = "manual"
     other_spent: float
     updated_at: datetime
 
@@ -280,7 +286,16 @@ class SpendingPeriod(BaseModel):
 class SpendingCurrent(BaseModel):
     period_start: date
     period_end: date
+    card_spent: float
+    card_spent_source: CardSpentSource
+    updated_at: Optional[datetime] = None
     entry: Optional[SpendingPeriod] = None
+
+class CardPaymentCreate(BaseModel):
+    card_asset_id: int
+    from_asset_id: int
+    amount: float = Field(gt=0)
+    date: Optional[datetime] = None
 
 class SystemSettingBase(BaseModel):
     key: str

@@ -104,7 +104,7 @@ export const deleteIncomeItem = (id: number) =>
 // ── Spending periods ──────────────────────────────────────────────────────────
 export const fetchSpendingCurrent = () => apiFetch<SpendingCurrent>('/spending/periods/current');
 
-export const updateSpendingCurrent = (data: { card_spent: number; other_spent?: number }) =>
+export const updateSpendingCurrent = (data: { card_spent?: number; other_spent?: number }) =>
     apiFetch<SpendingCurrent>('/spending/periods/current', { method: 'PUT', ...json(data) });
 
 export const fetchSpendingPeriods = (limit = 7) =>
@@ -115,6 +115,10 @@ export const updateSpendingPeriod = (id: number, data: { card_spent?: number; ot
 
 export const deleteSpendingPeriod = (id: number) =>
     apiFetch(`/spending/periods/${id}`, { method: 'DELETE' });
+
+/** Pays a card from a cash account as two transfers — not spending (Revision 2). */
+export const createCardPayment = (data: { card_asset_id: number; from_asset_id: number; amount: number; date?: string }) =>
+    apiFetch('/spending/card-payments', { method: 'POST', ...json(data) });
 
 // ── Assets ────────────────────────────────────────────────────────────────────
 export function createAsset(assetData: {

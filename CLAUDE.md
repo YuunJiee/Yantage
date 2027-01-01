@@ -101,7 +101,7 @@ frontend/
 │   │   ├── AppHeader.tsx          # 頁首：返回/分頁名、隱私、重整（總覽）、該頁齒輪
 │   │   └── pageSettings.tsx       # 路由 → 該頁齒輪裡的設定元件
 │   ├── settings/                  # 各頁齒輪裡的設定
-│   │   ├── BudgetSettings.tsx     # 每月結算日、緊急預備金目標
+│   │   ├── BudgetSettings.tsx     # 以信用卡欠款計算本期支出、每月結算日、緊急預備金目標
 │   │   └── AssetSettings.tsx      # 串接整合、價格更新頻率、資產類別顯示
 │   ├── ClientLayout.tsx
 │   ├── DashboardClient.tsx        # 總覽：NetWorthHero + SpendingLine + SortableSections
@@ -128,7 +128,8 @@ frontend/
 │   │   ├── constants.ts           # COLOR_OPTIONS / MACRO_GROUPS / GROUP_ZH / 差額與緊急預備金門檻常數
 │   │   ├── budgetMetrics.ts       # 純函式：差額/緊急預備金/投資佔比計算
 │   │   ├── spendingMetrics.ts     # 純函式：支出預算/每日可花/儲蓄率（本期支出）
-│   │   ├── SpendingDialog.tsx     # 更新本期或修改過去一期的支出
+│   │   ├── SpendingDialog.tsx     # 更新本期或修改過去一期的支出（追蹤信用卡時改填各卡總欠款）
+│   │   ├── CardPaymentDialog.tsx  # ＋ → 繳卡費：卡片與現金帳戶各一筆轉帳，不算支出
 │   │   ├── BudgetCategoryFormSheet.tsx
 │   │   └── IncomeItemDialog.tsx
 │   ├── subscriptions/             # app/subscriptions/page.tsx 的子元件

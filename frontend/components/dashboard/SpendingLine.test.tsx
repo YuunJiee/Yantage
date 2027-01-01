@@ -9,22 +9,26 @@ const state = {
 };
 
 vi.mock('@/lib/hooks', () => ({
-    SWR_KEYS: { spendingCurrent: 'current', spendingPeriods: 'periods' },
+    SWR_KEYS: { spendingCurrent: 'current', spendingPeriods: 'periods', dashboard: 'dashboard' },
     useSpendingCurrent: () => state.current,
     useBudgetCategories: () => state.budgets,
+    useDashboard: () => ({ assets: [] }),
 }));
 
 vi.mock('@/lib/api', () => ({
     updateSpendingCurrent: vi.fn(),
     updateSpendingPeriod: vi.fn(),
     deleteSpendingPeriod: vi.fn(),
+    createTransaction: vi.fn(),
 }));
 
 import { SpendingLine } from './SpendingLine';
 
 const budget = (amount: number, group_name = 'Living') => ({ id: 1, name: 'x', budget_amount: amount, group_name });
-const entry = (card: number, updated_at = '2027-01-01T09:00:00') =>
-    ({ id: 1, period_start: '2026-12-11', period_end: '2027-01-10', card_spent: card, other_spent: 0, updated_at });
+const cur = (card: number, updated_at = '2027-01-01T09:00:00', source: 'manual' | 'cards' = 'manual'): SpendingCurrent => ({
+    period_start: '2026-12-11', period_end: '2027-01-10', card_spent: card, card_spent_source: source, updated_at,
+    entry: { id: 1, period_start: '2026-12-11', period_end: '2027-01-10', card_spent: card, card_spent_source: source, other_spent: 0, updated_at },
+});
 
 function PrivacyOn() {
     const { isPrivacyMode, togglePrivacyMode } = usePrivacy();
@@ -38,10 +42,7 @@ function renderLine() {
 beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2027, 0, 1, 12));
-    state.current = {
-        current: { period_start: '2026-12-11', period_end: '2027-01-10', entry: entry(4000) },
-        isLoading: false, isError: false,
-    };
+    state.current = { current: cur(4000), isLoading: false, isError: false };
     state.budgets = { categories: [budget(34000), budget(99999, 'Investment')], isLoading: false, isError: false };
 });
 
@@ -55,7 +56,7 @@ describe('SpendingLine (docs/specs/monthly-review.md)', () => {
     });
 
     it('prompts to record when the period has no entry, and opens the dialog', () => {
-        state.current.current = { period_start: '2026-12-11', period_end: '2027-01-10', entry: null };
+        state.current.current = { ...cur(0), updated_at: null, entry: null };
         renderLine();
         expect(screen.getByText(/本期還沒記錄支出/)).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: '記錄' }));
@@ -63,19 +64,19 @@ describe('SpendingLine (docs/specs/monthly-review.md)', () => {
     });
 
     it('reports overspending instead of an allowance', () => {
-        state.current.current!.entry = entry(36000);
+        state.current.current = cur(36000);
         renderLine();
         expect(screen.getByRole('link')).toHaveTextContent('本期已超支 $2,000 · 還剩 10 天');
     });
 
     it('flags a number that has not been updated for more than 3 days', () => {
-        state.current.current!.entry = entry(4000, '2026-12-27T09:00:00');
+        state.current.current = cur(4000, '2026-12-27T09:00:00');
         renderLine();
         expect(screen.getByRole('link')).toHaveTextContent('更新於 5 天前');
     });
 
     it('does not flag a recent update', () => {
-        state.current.current!.entry = entry(4000, '2026-12-29T09:00:00');
+        state.current.current = cur(4000, '2026-12-29T09:00:00');
         renderLine();
         expect(screen.getByRole('link')).not.toHaveTextContent('更新於');
     });
@@ -91,6 +92,13 @@ describe('SpendingLine (docs/specs/monthly-review.md)', () => {
         fireEvent.click(screen.getByRole('button', { name: 'privacy' }));
         expect(screen.getByRole('link')).not.toHaveTextContent('$');
         expect(screen.getByRole('link')).toHaveTextContent('還剩 10 天');
+    });
+
+    it('with card tracking, shows the derived spend even before anything was saved this period', () => {
+        state.current.current = { ...cur(4000, '2027-01-01T09:00:00', 'cards'), entry: null };
+        renderLine();
+        expect(screen.getByRole('link')).toHaveTextContent('今天還能花 $3,000');
+        expect(screen.queryByText(/本期還沒記錄支出/)).not.toBeInTheDocument();
     });
 
     it('says so when it cannot load', () => {

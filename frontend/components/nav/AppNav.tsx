@@ -3,16 +3,17 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Plus, Receipt, Wallet, Target } from 'lucide-react';
+import { Plus, Receipt, Wallet, Target, CreditCard } from 'lucide-react';
 import { Sheet } from '@/components/ui/sheet';
 import { SpendingDialog } from '@/components/budget/SpendingDialog';
+import { CardPaymentDialog } from '@/components/budget/CardPaymentDialog';
 import { AddAssetDialog } from '@/components/AddAssetDialog';
 import { GoalDialog } from '@/components/GoalDialog';
 import { useSpendingCurrent } from '@/lib/hooks';
 import { cn } from '@/lib/utils';
 import { TABS, activeTab, type TabId } from './navConfig';
 
-type Dialog = 'spending' | 'asset' | 'goal' | null;
+type Dialog = 'spending' | 'payment' | 'asset' | 'goal' | null;
 
 /** Bottom tab bar on phones, left rail on desktop, with the ＋ 記一筆 sheet (docs/specs/navigation.md). */
 export function AppNav() {
@@ -97,12 +98,15 @@ export function AppNav() {
             <Sheet isOpen={actionsOpen} onClose={() => setActionsOpen(false)} title="記一筆">
                 <div className="grid gap-2 py-4">
                     {action('spending', Receipt, '更新本期支出', '最常用')}
+                    {action('payment', CreditCard, '繳卡費')}
                     {action('asset', Wallet, '新增帳戶')}
                     {action('goal', Target, '新增目標')}
                 </div>
             </Sheet>
 
-            <SpendingDialog open={dialog === 'spending'} onOpenChange={(o) => !o && setDialog(null)} period={spending?.entry ?? null} isCurrent />
+            <SpendingDialog open={dialog === 'spending'} onOpenChange={(o) => !o && setDialog(null)} period={spending?.entry ?? null} isCurrent
+                cardSource={spending?.card_spent_source ?? 'manual'} />
+            <CardPaymentDialog open={dialog === 'payment'} onOpenChange={(o) => !o && setDialog(null)} />
             <AddAssetDialog isOpen={dialog === 'asset'} onClose={() => setDialog(null)} />
             <GoalDialog isOpen={dialog === 'goal'} onClose={() => setDialog(null)} initialGoal={null} />
         </>

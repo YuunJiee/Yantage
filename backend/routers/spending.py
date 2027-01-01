@@ -18,20 +18,35 @@ def get_current_period(db: Session = Depends(database.get_db)):
 
 @router.put("/periods/current", response_model=schemas.SpendingCurrent)
 def update_current_period(data: schemas.SpendingCurrentUpdate, db: Session = Depends(database.get_db)):
-    return spending_service.update_current(db, data)
+    try:
+        return spending_service.update_current(db, data)
+    except spending_service.SpendingError as e:
+        raise HTTPException(status_code=422, detail=str(e))
 
 
 @router.get("/periods", response_model=list[schemas.SpendingPeriod])
 def list_periods(limit: int = 6, db: Session = Depends(database.get_db)):
-    return SpendingRepository(db).list_recent(limit)
+    return spending_service.list_periods(db, limit)
 
 
 @router.put("/periods/{period_id}", response_model=schemas.SpendingPeriod)
 def update_period(period_id: int, data: schemas.SpendingPeriodUpdate, db: Session = Depends(database.get_db)):
-    row = SpendingRepository(db).update(period_id, data)
-    if row is None:
+    try:
+        period = spending_service.update_period(db, period_id, data)
+    except spending_service.SpendingError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    if period is None:
         raise HTTPException(status_code=404, detail="Spending period not found")
-    return row
+    return period
+
+
+@router.post("/card-payments", status_code=status.HTTP_204_NO_CONTENT)
+def create_card_payment(data: schemas.CardPaymentCreate, db: Session = Depends(database.get_db)):
+    try:
+        spending_service.record_card_payment(db, data)
+    except spending_service.SpendingError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    return None
 
 
 @router.delete("/periods/{period_id}", status_code=status.HTTP_204_NO_CONTENT)

@@ -73,11 +73,15 @@ export interface IncomeItem {
 }
 
 /** One budget period's actual spending (docs/specs/monthly-review.md). Dates are 'YYYY-MM-DD'. */
+/** 'cards' = derived from credit-card liabilities (docs/specs/monthly-review.md Revision 2). */
+export type CardSpentSource = 'manual' | 'cards';
+
 export interface SpendingPeriod {
     id: number;
     period_start: string;
     period_end: string;
     card_spent: number;
+    card_spent_source: CardSpentSource;
     other_spent: number;
     updated_at: string;
 }
@@ -85,6 +89,10 @@ export interface SpendingPeriod {
 export interface SpendingCurrent {
     period_start: string;
     period_end: string;
+    /** Resolved for the period even before any entry exists. */
+    card_spent: number;
+    card_spent_source: CardSpentSource;
+    updated_at: string | null;
     entry: SpendingPeriod | null;
 }
 
