@@ -144,3 +144,4 @@ The owner found the 緊急預備金 and 投資佔比 cards 「沒意義或占空
 - The flow lines follow: 收入 − 支出預算 − 投資（收入的 N%）− 存錢計畫 = 自由結餘.
 - The emergency fund becomes one line with a thin bar at the bottom of the card, hidden when no survival budget exists. The 投資佔比 card is removed.
 - **Group headers** show 「收入的 N%」, or the share of the budget when no income is set. Groups are ordered like the flow: 固定生存, 生活支出, 成長, 投資 (marked 不算支出), 未分類.
+- **Colour follows the group** (added the same day): a category's icon tile takes its group's bar colour, a 15% tint behind the icon in the full colour. Each group header carries the same dot. The 顏色標記 picker is removed from the category form; the stored `color` column is ignored (kept, not migrated away).

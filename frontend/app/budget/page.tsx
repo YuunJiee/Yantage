@@ -16,7 +16,7 @@ import { PageError } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import type { BudgetCategory, IncomeItem, SpendingPeriod } from '@/lib/types';
 import {
-    getColors, MACRO_GROUPS, GROUP_ZH,
+    MACRO_GROUPS, GROUP_ZH,
     DEFICIT_WARNING_THRESHOLD, DEFAULT_EMERGENCY_FUND_TARGET_MONTHS,
 } from '@/components/budget/constants';
 import {
@@ -36,7 +36,7 @@ import {
 import { judgedSpent, savingsPlanStatus, isSavingsPlan, totalPerPeriod } from '@/components/budget/savingsMetrics';
 import { RecurringSummary, RecurringRow } from '@/components/budget/RecurringSection';
 import { RecurringChargeDialog } from '@/components/budget/RecurringChargeDialog';
-import { IncomeSplitBar, type SplitSegment } from '@/components/budget/IncomeSplitBar';
+import { IncomeSplitBar, SPLIT_COLORS, type SplitSegment } from '@/components/budget/IncomeSplitBar';
 import type { RecurringCharge } from '@/lib/types';
 
 export default function BudgetPage() {
@@ -421,7 +421,8 @@ export default function BudgetPage() {
                             return (
                                 <div key={group}>
                                     <div className="flex items-center justify-between mb-2">
-                                        <h3 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
+                                        <h3 className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
+                                            <span className="h-2 w-2 rounded-full" style={{ background: SPLIT_COLORS[group as keyof typeof SPLIT_COLORS] }} aria-hidden />
                                             {GROUP_ZH[group]}{group === 'Investment' && <span className="ml-1.5 normal-case tracking-normal font-normal">不算支出</span>}
                                         </h3>
                                         <span className="text-xs text-muted-foreground tabular-nums">
@@ -431,7 +432,8 @@ export default function BudgetPage() {
                                     </div>
                                     <div className="rounded-2xl border border-border bg-card divide-y divide-border/50">
                                         {groupCats.map(cat => {
-                                            const colors = getColors(cat.color ?? null);
+                                            // Colour follows the group, as in the income bar — nothing to pick.
+                                            const tint = SPLIT_COLORS[group as keyof typeof SPLIT_COLORS] ?? SPLIT_COLORS.Unassigned;
                                             return (
                                                 <button
                                                     type="button"
@@ -439,8 +441,8 @@ export default function BudgetPage() {
                                                     onClick={() => openEditBudget(cat)}
                                                     className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/40 transition-colors"
                                                 >
-                                                    <div className={cn('w-8 h-8 rounded-xl flex items-center justify-center shrink-0', colors.bg)}>
-                                                        <AssetIcon icon={cat.icon || 'ShoppingBag'} className={cn('w-4 h-4', colors.text)} />
+                                                    <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style={{ background: `${tint}26`, color: tint }}>
+                                                        <AssetIcon icon={cat.icon || 'ShoppingBag'} className="w-4 h-4" />
                                                     </div>
                                                     <div className="min-w-0 flex-1">
                                                         <div className="text-sm font-medium truncate">{cat.name}</div>

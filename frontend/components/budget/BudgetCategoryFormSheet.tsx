@@ -8,7 +8,7 @@ import { MoneyInput } from '@/components/ui/MoneyInput';
 import { ConfirmDelete } from '@/components/ui/confirm-delete';
 import { IconPicker } from '@/components/IconPicker';
 import { cn } from '@/lib/utils';
-import { COLOR_OPTIONS, MACRO_GROUPS, GROUP_ZH } from './constants';
+import { MACRO_GROUPS, GROUP_ZH } from './constants';
 
 export interface BudgetFormState {
     name: string;
@@ -105,20 +105,6 @@ export function BudgetCategoryFormSheet({
                         onChange={e => setBudgetForm({ ...budgetForm, budget_amount: e.target.value })}
                         required
                     />
-                </div>
-
-                {/* ── 顏色 ─────────────────────────────────── */}
-                <div className="border-t border-border/20 py-5">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground mb-3">顏色標記</p>
-                    <div className="flex gap-2.5 flex-wrap">
-                        {COLOR_OPTIONS.map(c => (
-                            <button key={c.value} type="button" onClick={() => setBudgetForm({ ...budgetForm, color: c.value })}
-                                aria-label={c.name} aria-pressed={budgetForm.color === c.value}
-                                className={cn('w-7 h-7 rounded-full transition-[border-color] border-2', c.swatch,
-                                    budgetForm.color === c.value ? 'border-foreground' : 'border-black/10 hover:border-foreground/40'
-                                )} />
-                        ))}
-                    </div>
                 </div>
 
                 {/* ── 備註 ─────────────────────────────────── */}
