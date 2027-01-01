@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { fetchDashboardData, fetchForecast, fetchGoals, fetchSetting } from "@/lib/api";
+import { fetchDashboardData, fetchForecast, fetchGoals } from "@/lib/api";
 import { DashboardClient } from "@/components/DashboardClient";
 import { DashboardLoadError } from "@/components/dashboard/DashboardLoadError";
 import { PREF_COOKIES, parseStringList } from "@/lib/prefs";
@@ -16,7 +16,6 @@ export default async function Dashboard() {
       fetchDashboardData(),
       optional(fetchGoals()),
       optional(fetchForecast()),
-      optional(fetchSetting('visible_categories')),
       cookies(),
     ]);
   } catch (error) {
@@ -27,16 +26,14 @@ export default async function Dashboard() {
       </div>
     );
   }
-  const [data, goals, forecast, visibleCategories, jar] = results;
+  const [data, goals, forecast, jar] = results;
 
   return (
     <DashboardClient
       data={data}
       goals={goals}
       forecast={forecast}
-      visibleCategoriesRaw={visibleCategories?.value}
       sectionOrder={parseStringList(jar.get(PREF_COOKIES.sectionOrder)?.value)}
-      collapsedCategories={parseStringList(jar.get(PREF_COOKIES.collapsed)?.value)}
     />
   );
 }

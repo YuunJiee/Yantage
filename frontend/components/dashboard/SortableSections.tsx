@@ -11,15 +11,18 @@ import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove, s
 import { CSS } from '@dnd-kit/utilities';
 import { PREF_COOKIES, parseStringList, writeCookie } from '@/lib/prefs';
 
-export type SectionId = 'goals' | 'chart' | 'performers' | 'assets';
+export type SectionId = 'goals' | 'chart' | 'performers';
 
-const DEFAULT_SECTION_ORDER: SectionId[] = ['goals', 'chart', 'performers', 'assets'];
+const DEFAULT_SECTION_ORDER: SectionId[] = ['goals', 'chart', 'performers'];
 const LEGACY_STORAGE_KEY = 'dashboard_section_order';
 
-/** A saved order is used only if it is a permutation of the known sections. */
+/** The saved order with sections that no longer exist dropped and new ones appended, so
+ *  adding or removing a section never throws away the owner's arrangement. */
 export function toSectionOrder(list: string[] | undefined): SectionId[] | undefined {
-    if (!list || list.length !== DEFAULT_SECTION_ORDER.length) return undefined;
-    return DEFAULT_SECTION_ORDER.every(id => list.includes(id)) ? (list as SectionId[]) : undefined;
+    if (!list) return undefined;
+    const known = list.filter((id, i): id is SectionId =>
+        (DEFAULT_SECTION_ORDER as string[]).includes(id) && list.indexOf(id) === i);
+    return [...known, ...DEFAULT_SECTION_ORDER.filter(id => !known.includes(id))];
 }
 
 function SortableSection({ id, children }: { id: SectionId; children: ReactNode }) {

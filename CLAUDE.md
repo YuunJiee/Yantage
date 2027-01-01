@@ -87,15 +87,25 @@ wraps a `TestClient(app)` with `get_db` overridden onto an in-memory SQLite DB (
 ```
 frontend/
 ├── app/
-│   ├── page.tsx                   # 主頁（儀表板）
-│   ├── budget/page.tsx            # 預算規劃（從設定齒輪進入）
-│   ├── history/page.tsx           # 歷史紀錄（從設定齒輪進入）
-│   ├── subscriptions/page.tsx     # 訂閱分帳（從設定齒輪進入）
-│   └── settings/page.tsx          # 設定
+│   ├── page.tsx                   # 總覽（分頁）
+│   ├── assets/page.tsx            # 資產（分頁）：資產清單、新增、串接
+│   ├── budget/page.tsx            # 預算（分頁）
+│   ├── more/page.tsx              # 更多（分頁）：分帳訂閱、設定的入口
+│   ├── history/page.tsx           # 歷史紀錄（從資產進入）
+│   ├── subscriptions/page.tsx     # 訂閱分帳（從更多進入）
+│   └── settings/page.tsx          # 全域設定（從更多進入）：匯出、重置
 ├── components/
-│   ├── TopBar.tsx                 # 頂部極簡 bar（App 名稱 + 隱私 + 設定圖示）
+│   ├── nav/                       # 導覽（docs/specs/navigation.md）
+│   │   ├── navConfig.ts           # TABS / activeTab() / parentOf()
+│   │   ├── AppNav.tsx             # 手機底部分頁 + 桌機左側欄 + ＋記一筆
+│   │   ├── AppHeader.tsx          # 頁首：返回/分頁名、隱私、重整（總覽）、該頁齒輪
+│   │   └── pageSettings.tsx       # 路由 → 該頁齒輪裡的設定元件
+│   ├── settings/                  # 各頁齒輪裡的設定
+│   │   ├── BudgetSettings.tsx     # 每月結算日、緊急預備金目標
+│   │   └── AssetSettings.tsx      # 串接整合、價格更新頻率、資產類別顯示
 │   ├── ClientLayout.tsx
-│   ├── DashboardClient.tsx        # 組裝 NetWorthHero + SortableSections + dialogs
+│   ├── DashboardClient.tsx        # 總覽：NetWorthHero + SpendingLine + SortableSections
+│   ├── AssetsClient.tsx           # 資產分頁：清單/配置切換、新增帳戶、串接
 │   ├── AddAssetDialog.tsx
 │   ├── AssetActionDialog.tsx
 │   ├── AssetAccordion.tsx
@@ -162,25 +172,23 @@ frontend/
 
 ## Design Principles
 
-- **單一主頁面**：所有常用資訊在一個可捲動頁面
-- **零導航元件**：無 Sidebar / BottomNav，僅 TopBar
-- **次要功能收起**：設定 / 預算 / 歷史 / 訂閱透過右上角齒輪進入
+- **手機優先**：底部分頁（總覽／資產／＋／預算／更多），桌機改成左側欄；＋ 放最常做的事（更新本期支出）
+- **設定跟著功能走**：各頁右上角齒輪只放該頁的設定；全域設定（匯出、重置）在 更多 → 設定
+- **不常用的頁面收進更多**：分帳訂閱、設定；歷史紀錄從資產進入
 - **zh-TW only**：無多語言切換
 
 ### 主頁面結構
 ```
 ┌─────────────────────────────┐
-│  Yantage           👁  ⚙   │  ← TopBar
+│  總覽                ↻  👁  │  ← AppHeader
 ├─────────────────────────────┤
-│  淨值大數字 + 月變動          │
+│  淨值大數字 + 未實現損益       │
 │  今天還能花 · 本期預算剩       │
-│  資產分佈（圓餅圖）            │
-│  淨值趨勢折線圖 [區間選擇]     │
-│  風險指標：年化報酬率/最大回撤  │
-│  表現最佳 / 最差              │
-│  目標進度                    │
+│  目標進度 ┐                  │
+│  淨值趨勢 ├ 可拖拉排序         │
+│  表現最佳/最差 ┘              │
 ├─────────────────────────────┤
-│  [+ 新增資產]  [管理資產 →]   │  ← 底部操作列
+│ 總覽  資產  (＋)  預算  更多  │  ← AppNav（桌機為左側欄）
 └─────────────────────────────┘
 ```
 

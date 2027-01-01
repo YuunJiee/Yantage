@@ -31,6 +31,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Without cover, iOS reports env(safe-area-inset-bottom) as 0 in the home-screen app and the tab bar sits under the home indicator.
+  viewportFit: "cover",
 };
 
 import { ClientLayout } from "@/components/ClientLayout";
