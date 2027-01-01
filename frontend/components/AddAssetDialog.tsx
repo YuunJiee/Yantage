@@ -146,7 +146,7 @@ export function AddAssetDialog({ isOpen, onClose, defaultCategory }: AddAssetDia
 
             mutate(SWR_KEYS.dashboard);
             onClose();
-            toast('資產新增成功', 'success');
+            toast('已新增資產', 'success');
             setFormData(emptyAddAssetForm());
             setMarket('TW');
         } catch (error) {
@@ -257,7 +257,7 @@ export function AddAssetDialog({ isOpen, onClose, defaultCategory }: AddAssetDia
 
                 {/* ── 持倉 & 成本 ───────────────────────── */}
                 <div className="border-t border-border/20 py-5">
-                    {(formData.category === 'Stock' || formData.category === 'Crypto') && <SectionLabel>{formData.category === 'Stock' ? '持股' : '持倉'}</SectionLabel>}
+                    {(formData.category === 'Stock' || formData.category === 'Crypto') && <SectionLabel>{formData.category === 'Stock' ? '持股' : '持有'}</SectionLabel>}
                     <div className="grid grid-cols-2 gap-3">
                         <div className={`space-y-1.5 ${formData.category !== 'Stock' && formData.category !== 'Crypto' ? 'col-span-2' : ''}`}>
                             <label htmlFor="asset-amount" className="block text-sm font-medium">

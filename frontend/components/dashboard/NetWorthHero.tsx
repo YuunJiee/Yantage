@@ -40,7 +40,7 @@ export function NetWorthHero({ data }: { data: DashboardData }) {
     return (
         <>
             <section>
-                <p className="text-xs font-semibold text-muted-foreground mb-3">淨資產</p>
+                <p className="text-xs font-semibold text-muted-foreground mb-3">淨值</p>
                 <p className="font-display text-[clamp(2rem,10vw,3.25rem)] font-medium tracking-tight leading-none break-all">
                     {privateMoney(data.net_worth, '••••••')}
                 </p>
@@ -93,7 +93,7 @@ export function NetWorthHero({ data }: { data: DashboardData }) {
             </section>
 
             {isStale && (
-                <p className="border-l-2 border-amber-400 pl-3 text-sm font-medium text-amber-700">儀表板已 {diffDays} 天未更新</p>
+                <p className="border-l-2 border-amber-400 pl-3 text-sm font-medium text-amber-700">資料已經 {diffDays} 天沒更新</p>
             )}
         </>
     );

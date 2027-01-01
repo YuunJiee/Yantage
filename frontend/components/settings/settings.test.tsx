@@ -74,8 +74,8 @@ describe('BudgetSettings — card tracking (docs/specs/monthly-review.md Revisio
 describe('AssetSettings (docs/specs/navigation.md)', () => {
     it('opens the integration dialog', () => {
         render(<AssetSettings />);
-        fireEvent.click(screen.getByText('串接整合'));
-        expect(screen.getAllByText('串接整合').length).toBeGreaterThan(1);
+        fireEvent.click(screen.getByText('串接'));
+        expect(screen.getAllByText('串接').length).toBeGreaterThan(1);
     });
 
     it('holds the price refresh interval and category visibility', () => {

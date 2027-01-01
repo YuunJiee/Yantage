@@ -8,7 +8,7 @@ interface IntegrationDialogProps {
 
 export function IntegrationDialog({ isOpen, onClose }: IntegrationDialogProps) {
     return (
-        <Sheet isOpen={isOpen} onClose={onClose} title="串接整合">
+        <Sheet isOpen={isOpen} onClose={onClose} title="串接">
             <IntegrationManager />
         </Sheet>
     );

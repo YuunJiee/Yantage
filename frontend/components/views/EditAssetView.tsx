@@ -115,7 +115,7 @@ export function EditAssetView({ asset, onClose, onBack }: EditAssetViewProps) {
 
                 {isManaged && (
                     <div className="bg-blue-500/10 text-blue-600 px-4 py-3 rounded-xl text-sm font-medium mb-4 flex items-center gap-2">
-                        🔒 此資產由整合自動管理，已停用手動編輯以確保數據一致性。
+                        🔒 這個資產由串接自動同步，不能手動修改。
                     </div>
                 )}
 
@@ -165,7 +165,7 @@ export function EditAssetView({ asset, onClose, onBack }: EditAssetViewProps) {
 
                     {(formData.category === 'Stock' || formData.category === 'Crypto') && (
                         <div className="space-y-2">
-                            <Label htmlFor="edit-asset-ticker">{formData.category === 'Crypto' ? '幣種代號' : '股票代號'}</Label>
+                            <Label htmlFor="edit-asset-ticker">{formData.category === 'Crypto' ? '代號' : '股票代號'}</Label>
                             <Input id="edit-asset-ticker"
                                 className="h-11 rounded-xl"
                                 value={formData.ticker}

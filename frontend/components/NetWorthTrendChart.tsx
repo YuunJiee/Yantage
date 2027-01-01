@@ -96,7 +96,7 @@ export function NetWorthTrendChart({ className }: NetWorthTrendChartProps) {
                 ) : data.length === 0 ? (
                     <div className="h-full w-full flex flex-col items-center justify-center text-muted-foreground gap-1.5">
                         <p className="text-sm">尚無資料</p>
-                        <p className="text-xs opacity-60">新增資產以查看趨勢</p>
+                        <p className="text-xs opacity-60">新增資產後就會有趨勢</p>
                     </div>
                 ) : (
                     <ResponsiveContainer width="100%" height="100%" minWidth={0} debounce={50}>

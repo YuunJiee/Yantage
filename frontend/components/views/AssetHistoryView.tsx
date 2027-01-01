@@ -41,7 +41,7 @@ export function AssetHistoryView({ asset, onEdit, onAdjustBalance }: Omit<AssetH
             {/* Action toolbar */}
             <div className="flex items-center justify-between">
                 {isManaged ? (
-                    <span className="text-xs text-muted-foreground">由整合自動管理</span>
+                    <span className="text-xs text-muted-foreground">由串接自動同步</span>
                 ) : (
                     <span />
                 )}
@@ -68,7 +68,7 @@ export function AssetHistoryView({ asset, onEdit, onAdjustBalance }: Omit<AssetH
             {/* Summary */}
             <div className="grid grid-cols-2 divide-x divide-border/50 pb-4 border-b border-border/50">
                 <div className="pr-4">
-                    <div className="text-xs text-muted-foreground mb-1">目前持倉</div>
+                    <div className="text-xs text-muted-foreground mb-1">目前持有</div>
                     <div className="font-display text-xl font-medium tabular-nums">
                         {totalQuantity.toLocaleString(undefined, {
                             minimumFractionDigits: isCrypto ? 8 : 0,
@@ -77,7 +77,7 @@ export function AssetHistoryView({ asset, onEdit, onAdjustBalance }: Omit<AssetH
                     </div>
                 </div>
                 <div className="pl-4">
-                    <div className="text-xs text-muted-foreground mb-1">市值 (TWD)</div>
+                    <div className="text-xs text-muted-foreground mb-1">市值（TWD）</div>
                     <div className="font-display text-xl font-medium tabular-nums">
                         ${totalValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
                     </div>
@@ -127,7 +127,7 @@ export function AssetHistoryView({ asset, onEdit, onAdjustBalance }: Omit<AssetH
                                                     })}
                                                 </span>
                                                 {isTransfer && (
-                                                    <span className="text-[10px] text-blue-500 font-medium">轉移</span>
+                                                    <span className="text-[10px] text-blue-500 font-medium">轉帳</span>
                                                 )}
                                             </div>
                                             <div className="text-[11px] text-muted-foreground">

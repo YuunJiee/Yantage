@@ -161,7 +161,7 @@ export default function HistoryPage() {
                     </div>
 
                     {filteredTransactions.length === 0 ? (
-                        <p className="text-sm text-muted-foreground py-12 text-center">此區間無交易紀錄</p>
+                        <p className="text-sm text-muted-foreground py-12 text-center">這段期間沒有交易紀錄</p>
                     ) : (
                         <>
                             {/* Mobile list */}

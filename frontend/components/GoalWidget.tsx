@@ -28,7 +28,7 @@ export function GoalWidget({ dashboardData, onEditGoal, onAddGoal }: {
             className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl border border-dashed border-destructive/40 text-destructive hover:border-destructive/60 transition-colors"
         >
             <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span className="text-sm">目標載入失敗，點擊重試</span>
+            <span className="text-sm">存錢計畫載入失敗，點這裡重試</span>
         </button>
     );
 

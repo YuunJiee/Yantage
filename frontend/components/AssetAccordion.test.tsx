@@ -42,7 +42,7 @@ describe('AssetAccordion keyboard semantics', () => {
     it('header action is its own named button and does not toggle the section', () => {
         const onAction = vi.fn();
         renderAccordion(onAction);
-        fireEvent.click(screen.getByRole('button', { name: '管理加密貨幣連接' }));
+        fireEvent.click(screen.getByRole('button', { name: '管理串接' }));
         expect(onAction).toHaveBeenCalledOnce();
         expect(screen.getByRole('button', { name: /流動資金/ })).toHaveAttribute('aria-expanded', 'true');
     });

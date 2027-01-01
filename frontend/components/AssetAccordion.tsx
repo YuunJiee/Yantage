@@ -144,7 +144,7 @@ export function AssetAccordion({ category, title, totalAmount, assets, onActionC
                             type="button"
                             onClick={(e) => { e.stopPropagation(); onActionClick(); }}
                             className="relative z-10 p-1.5 rounded-full hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                            aria-label="管理加密貨幣連接"
+                            aria-label="管理串接"
                         >
                             <span className="w-3.5 h-3.5 block [&>svg]:w-3.5 [&>svg]:h-3.5">{actionIcon}</span>
                         </button>

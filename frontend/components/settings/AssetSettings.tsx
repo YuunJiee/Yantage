@@ -36,7 +36,7 @@ export function AssetSettings() {
                 >
                     <span className="flex items-center gap-3">
                         <LinkIcon className="w-4 h-4 text-muted-foreground" />
-                        <span className="text-sm font-medium">串接整合</span>
+                        <span className="text-sm font-medium">串接</span>
                     </span>
                     <ChevronRight className="w-4 h-4 text-muted-foreground/50" />
                 </button>

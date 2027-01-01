@@ -148,7 +148,7 @@ export function IntegrationManager() {
                                 )}
                                 {pendingDeleteId === conn.id ? (
                                     <ConfirmDelete
-                                        label="將一併刪除此連線同步的所有資產與交易紀錄，且無法復原"
+                                        label="這個串接同步進來的資產和交易紀錄會一起刪除，無法復原"
                                         onConfirm={() => handleDelete(conn.id)}
                                         onCancel={() => setPendingDeleteId(null)}
                                         loading={deleting}
@@ -199,11 +199,11 @@ export function IntegrationManager() {
                         <>
                             <div className="space-y-2">
                                 <Label htmlFor="integration-key">API Key</Label>
-                                <Input id="integration-key" placeholder="輸入 API Key..." value={apiKey} onChange={e => setApiKey(e.target.value)} className="font-mono" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+                                <Input id="integration-key" placeholder="貼上 API Key" value={apiKey} onChange={e => setApiKey(e.target.value)} className="font-mono" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="integration-secret">API Secret</Label>
-                                <Input id="integration-secret" type="password" placeholder="輸入 Secret..." value={apiSecret} onChange={e => setApiSecret(e.target.value)} className="font-mono" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+                                <Input id="integration-secret" type="password" placeholder="貼上 Secret" value={apiSecret} onChange={e => setApiSecret(e.target.value)} className="font-mono" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
                                 <p className="text-xs text-muted-foreground">請建立只有讀取權限的 API Key</p>
                             </div>
                         </>

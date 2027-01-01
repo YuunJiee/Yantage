@@ -26,7 +26,7 @@ export function NotificationSettings() {
         try {
             if (on) {
                 const result = await enablePush();
-                if (result === 'denied') toast('通知權限被拒絕，請到瀏覽器的網站設定打開', 'error');
+                if (result === 'denied') toast('通知權限被封鎖了，請到瀏覽器的網站設定裡開啟', 'error');
                 setEnabled(result === 'granted');
             } else {
                 await disablePush();

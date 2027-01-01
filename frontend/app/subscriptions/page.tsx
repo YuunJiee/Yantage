@@ -42,7 +42,7 @@ export default function SubscriptionsPage() {
             {!isLoading && subs.length === 0 && (
                 <div className="text-center py-16 space-y-2">
                     <p className="text-sm text-muted-foreground">尚無分帳訂閱</p>
-                    <p className="text-xs text-muted-foreground">點擊「新增訂閱」開始管理</p>
+                    <p className="text-xs text-muted-foreground">按「新增訂閱」開始記錄</p>
                 </div>
             )}
 

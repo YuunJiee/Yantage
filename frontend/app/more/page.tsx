@@ -86,7 +86,7 @@ export default function MorePage() {
                     <Row icon={Wallet} label="資產" onClick={() => setOpen('assets')}
                         hint={`${connections.length} 個串接 · 價格每 ${interval ?? '60'} 分鐘更新 · 目標配置${Object.keys(parseAllocationTargets(allocation)).length ? '已設定' : '未設定'}`} />
                     <Row icon={Bell} label="手機通知" onClick={() => setOpen('notifications')} hint={pushHint} />
-                    <Row icon={Database} label="資料" hint="匯出 JSON / CSV、系統重置" href="/settings" />
+                    <Row icon={Database} label="資料" hint="匯出 JSON／CSV、清除所有資料" href="/settings" />
                 </div>
             </section>
 

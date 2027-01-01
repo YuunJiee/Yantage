@@ -55,7 +55,7 @@ export function IconPicker({ value, onChange, className, iconClassName, defaultI
             <PopoverContent className="w-[260px] p-3 bg-card border-border" align="start">
                 <div className="mb-3">
                     <Input
-                        placeholder="搜尋圖示..."
+                        placeholder="搜尋圖示…"
                         aria-label="搜尋圖示"
                         value={search}
                         onChange={e => setSearch(e.target.value)}

@@ -79,7 +79,7 @@ export function InvestmentDetailsFields({
             {source === 'wallet' && (
                 <div className="grid grid-cols-2 gap-3 pl-3 border-l-2 border-primary/20">
                     <div className="space-y-1.5">
-                        <label htmlFor="asset-connection" className="block text-sm font-medium">連接</label>
+                        <label htmlFor="asset-connection" className="block text-sm font-medium">串接</label>
                         <CustomSelect id="asset-connection" value={selectedConnectionId} onChange={setSelectedConnectionId}
                             options={connections.map(c => ({ value: c.id.toString(), label: c.name || `連接 ${c.id}` }))} />
                     </div>
@@ -107,7 +107,7 @@ export function InvestmentDetailsFields({
             {/* Ticker */}
             <div className="space-y-1.5">
                 <label htmlFor="asset-ticker" className="block text-sm font-medium">
-                    {formData.category === 'Crypto' ? '幣種代號' : '股票代號'}
+                    {formData.category === 'Crypto' ? '代號' : '股票代號'}
                 </label>
                 <div className="relative">
                     <Input id="asset-ticker"

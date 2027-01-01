@@ -61,7 +61,7 @@ export const SUB_CATEGORIES: Record<string, string[]> = {
 /** zh-TW display labels for sub-categories. */
 export const SUB_CATEGORY_ZH: Record<string, string> = {
     'Cash': '現金', 'E-Wallet': '電子錢包', 'Debit Card': '簽帳金融卡', 'Other': '其他',
-    'Coin': '幣', 'Token': '代幣', 'Stablecoin': '穩定幣', 'DeFi': 'DeFi', 'NFT': 'NFT',
+    'Coin': '原生幣', 'Token': '代幣', 'Stablecoin': '穩定幣', 'DeFi': 'DeFi', 'NFT': 'NFT',
     'TW Stock': '台股', 'US Stock': '美股', 'ETF': 'ETF', 'Bond': '債券',
     'Mutual Fund': '共同基金', 'Fund': '基金', 'Stock': '股票', 'Crypto': '加密貨幣',
     'Other Investment': '其他投資', 'Real Estate': '房地產', 'Car': '車輛',
@@ -73,9 +73,9 @@ export const getSubCategoryLabel = (key: string) => SUB_CATEGORY_ZH[key] ?? key;
 
 /** Time range options shared by the trend chart and history page. */
 export const CHART_RANGES = [
-    { key: '30d', label: '30天' },
-    { key: '3mo', label: '3個月' },
-    { key: '6mo', label: '6個月' },
-    { key: '1y', label: '1年' },
+    { key: '30d', label: '30 天' },
+    { key: '3mo', label: '3 個月' },
+    { key: '6mo', label: '6 個月' },
+    { key: '1y', label: '1 年' },
     { key: 'all', label: '全部' },
 ] as const;

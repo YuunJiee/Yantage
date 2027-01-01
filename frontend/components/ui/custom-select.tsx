@@ -36,7 +36,7 @@ export function CustomSelect({ value, onChange, options, placeholder, disabled =
                     !hasValue && "text-muted-foreground"
                 )}
             >
-                {!hasValue && <option value="" disabled>{placeholder || '選擇...'}</option>}
+                {!hasValue && <option value="" disabled>{placeholder || '請選擇'}</option>}
                 {options.map(option => (
                     <option key={option.value} value={option.value}>{option.label}</option>
                 ))}

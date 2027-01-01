@@ -59,8 +59,8 @@ export default function SettingsPage() {
                         <div>
                             <p className="text-sm font-medium text-red-700">系統重置</p>
                             <p className="text-xs text-muted-foreground mt-0.5">
-                                {resetStep === 0 && '刪除所有資產、交易紀錄和目標'}
-                                {resetStep === 1 && '確定要刪除所有資料？此操作無法復原。'}
+                                {resetStep === 0 && '刪除所有資產、交易紀錄和存錢計畫'}
+                                {resetStep === 1 && '確定要刪除所有資料？刪除後無法復原。'}
                                 {resetStep === 2 && '最後確認：所有資料將永久消失。'}
                             </p>
                         </div>

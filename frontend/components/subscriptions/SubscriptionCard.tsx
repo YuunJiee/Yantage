@@ -350,7 +350,7 @@ export function SubscriptionCard({
 
                     {showCycles && (
                         sortedCycles.length === 0 ? (
-                            <p className="text-xs text-muted-foreground py-2">尚無收款紀錄，點擊「新增週期」開始追蹤。</p>
+                            <p className="text-xs text-muted-foreground py-2">還沒有收款紀錄，按「新增週期」開始記錄。</p>
                         ) : (
                             <div className="space-y-2">
                                 {sortedCycles.map(cycle => (

@@ -161,10 +161,10 @@ export default function BudgetPage() {
     const openCurrentSpending = () => setSpendingDialog({ open: true, period: currentEntry, isCurrent: true });
 
     const deficitStatus = deficit > 0
-        ? { icon: ShieldCheck, color: 'text-trend-up', label: '安全 · 可儲蓄' }
+        ? { icon: ShieldCheck, color: 'text-trend-up', label: '有結餘' }
         : deficit > DEFICIT_WARNING_THRESHOLD
-            ? { icon: AlertTriangle, color: 'text-amber-700', label: '小赤字 · 警告' }
-            : { icon: AlertCircle, color: 'text-red-700', label: '大赤字 · 危險' };
+            ? { icon: AlertTriangle, color: 'text-amber-700', label: '小幅赤字' }
+            : { icon: AlertCircle, color: 'text-red-700', label: '赤字偏高' };
     const DeficitIcon = deficitStatus.icon;
     const groupedBudgets = groupBudgetsByMacroGroup(categories);
     const money0 = (n: number) => privateMoney(n, '••••', { maximumFractionDigits: 0 });

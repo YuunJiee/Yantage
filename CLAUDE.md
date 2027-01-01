@@ -112,7 +112,7 @@ frontend/
 │   ├── settings/                  # 各頁齒輪裡的設定
 │   │   ├── BudgetSettings.tsx     # 以信用卡欠款計算本期支出、每月結算日、緊急預備金目標
 │   │   ├── HomeSettings.tsx       # 總覽齒輪：淨值目標、大盤
-│   │   ├── AssetSettings.tsx      # 串接整合、價格更新頻率、目標配置、資產類別顯示
+│   │   ├── AssetSettings.tsx      # 串接、價格更新頻率、目標配置、資產類別顯示
 │   │   └── NotificationSettings.tsx  # 更多 → 設定 → 手機通知（Web Push 開關 + 測試）
 │   ├── ClientLayout.tsx
 │   ├── DashboardClient.tsx        # 總覽：NetWorthHero + SpendingLine + SortableSections
